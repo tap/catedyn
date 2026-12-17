@@ -1,0 +1,174 @@
+== m4-softfp
+closed_gate_f32: 224005657 insns, checksum 8fba740275e5146e
+closed_gate_q31: 14685409 insns, checksum ed5a4e3a6ebe2d3a
+closed_hard_expander_f32: 221219807 insns, checksum 8fba740275e5146e
+closed_hard_expander_q31: 14429029 insns, checksum ed5a4e3a6ebe2d3a
+gate0_f32: 221824331 insns, checksum 6c6ea44b211709f7
+gate0_q31: 14923472 insns, checksum b07c2cdbba8fe50b
+gate_f32: 216784368 insns, checksum 6fdcfb180bbf79ad
+gate_key1_f32: 219653789 insns, checksum 6fdcfb180bbf79ad
+gate_key1_q31: 15287433 insns, checksum 3feff3f28ce25e62
+gate_q31: 14474434 insns, checksum 3feff3f28ce25e62
+hard_expander_f32: 223043711 insns, checksum 6c6ea44b211709f7
+hard_expander_key1_f32: 226063765 insns, checksum 6c6ea44b211709f7
+hard_expander_key1_q31: 15421061 insns, checksum b07c2cdbba8fe50b
+hard_expander_q31: 14659568 insns, checksum b07c2cdbba8fe50b
+overhead_f32: 19496563 insns, checksum 1587ab930b0403c3
+overhead_q31: 675680 insns, checksum 3435b28bf796c053
+-- sketch_equal
+  float       0 of 128000 samples differ, the first at frame -1
+  double      0 of 128000 samples differ, the first at frame -1
+  q15         0 of 128000 samples differ, the first at frame -1
+  q31         0 of 128000 samples differ, the first at frame -1
+  Q4.27       0 of 128000 samples differ, the first at frame -1
+-- sketch_equal_fused
+  float       0 of 128000 samples differ, the first at frame -1
+  double      0 of 128000 samples differ, the first at frame -1
+  q15         0 of 128000 samples differ, the first at frame -1
+  q31         0 of 128000 samples differ, the first at frame -1
+  Q4.27       0 of 128000 samples differ, the first at frame -1
+== m4f
+closed_gate_f32: 15342614 insns, checksum 8fba740275e5146e
+closed_gate_q31: 14685420 insns, checksum ed5a4e3a6ebe2d3a
+closed_hard_expander_f32: 15149613 insns, checksum 8fba740275e5146e
+closed_hard_expander_q31: 14429040 insns, checksum ed5a4e3a6ebe2d3a
+gate0_f32: 16476361 insns, checksum 6409363e527aaadd
+gate0_q31: 14980017 insns, checksum b07c2cdbba8fe50b
+gate_f32: 16341326 insns, checksum fc0423780574a33b
+gate_key1_f32: 17216360 insns, checksum fc0423780574a33b
+gate_key1_q31: 15287443 insns, checksum 3feff3f28ce25e62
+gate_q31: 14474444 insns, checksum 3feff3f28ce25e62
+hard_expander_f32: 16492881 insns, checksum 401e00aae145fb41
+hard_expander_key1_f32: 17437210 insns, checksum 6409363e527aaadd
+hard_expander_key1_q31: 15421071 insns, checksum b07c2cdbba8fe50b
+hard_expander_q31: 14659578 insns, checksum b07c2cdbba8fe50b
+overhead_f32: 2729774 insns, checksum 1587ab930b0403c3
+overhead_q31: 675691 insns, checksum 3435b28bf796c053
+-- sketch_equal
+  float       0 of 128000 samples differ, the first at frame -1
+  double      0 of 128000 samples differ, the first at frame -1
+  q15         0 of 128000 samples differ, the first at frame -1
+  q31         0 of 128000 samples differ, the first at frame -1
+  Q4.27       0 of 128000 samples differ, the first at frame -1
+-- sketch_equal_fused
+  float       0 of 128000 samples differ, the first at frame -1
+  double      0 of 128000 samples differ, the first at frame -1
+  q15         0 of 128000 samples differ, the first at frame -1
+  q31         0 of 128000 samples differ, the first at frame -1
+  Q4.27       0 of 128000 samples differ, the first at frame -1
+== m33
+closed_gate_f32: 15406621 insns, checksum 8fba740275e5146e
+closed_gate_q31: 14559422 insns, checksum ed5a4e3a6ebe2d3a
+closed_hard_expander_f32: 15213620 insns, checksum 8fba740275e5146e
+closed_hard_expander_q31: 14237045 insns, checksum ed5a4e3a6ebe2d3a
+gate0_f32: 16540366 insns, checksum 6409363e527aaadd
+gate0_q31: 14812491 insns, checksum b07c2cdbba8fe50b
+gate_f32: 16405363 insns, checksum fc0423780574a33b
+gate_key1_f32: 17280396 insns, checksum fc0423780574a33b
+gate_key1_q31: 15102506 insns, checksum 3feff3f28ce25e62
+gate_q31: 14352505 insns, checksum 3feff3f28ce25e62
+hard_expander_f32: 16557886 insns, checksum 401e00aae145fb41
+hard_expander_key1_f32: 17501214 insns, checksum 6409363e527aaadd
+hard_expander_key1_q31: 15363019 insns, checksum b07c2cdbba8fe50b
+hard_expander_q31: 14597290 insns, checksum b07c2cdbba8fe50b
+overhead_f32: 2729811 insns, checksum 1587ab930b0403c3
+overhead_q31: 675696 insns, checksum 3435b28bf796c053
+-- sketch_equal
+  float       0 of 128000 samples differ, the first at frame -1
+  double      0 of 128000 samples differ, the first at frame -1
+  q15         0 of 128000 samples differ, the first at frame -1
+  q31         0 of 128000 samples differ, the first at frame -1
+  Q4.27       0 of 128000 samples differ, the first at frame -1
+-- sketch_equal_fused
+  float       0 of 128000 samples differ, the first at frame -1
+  double      0 of 128000 samples differ, the first at frame -1
+  q15         0 of 128000 samples differ, the first at frame -1
+  q31         0 of 128000 samples differ, the first at frame -1
+  Q4.27       0 of 128000 samples differ, the first at frame -1
+== m55
+closed_gate_f32: 9255069 insns, checksum 8fba740275e5146e
+closed_gate_q31: 15779428 insns, checksum ed5a4e3a6ebe2d3a
+closed_hard_expander_f32: 9062068 insns, checksum 8fba740275e5146e
+closed_hard_expander_q31: 15427837 insns, checksum ed5a4e3a6ebe2d3a
+gate0_f32: 10783196 insns, checksum 556695db0b0d16f0
+gate0_q31: 15950597 insns, checksum b07c2cdbba8fe50b
+gate_f32: 10795067 insns, checksum e032ecaaa4dbc228
+gate_key1_f32: 11675102 insns, checksum e032ecaaa4dbc228
+gate_key1_q31: 16031963 insns, checksum 3feff3f28ce25e62
+gate_q31: 15585913 insns, checksum 3feff3f28ce25e62
+hard_expander_f32: 10801606 insns, checksum a782980bb4c614b8
+hard_expander_key1_f32: 11745044 insns, checksum 556695db0b0d16f0
+hard_expander_key1_q31: 16421294 insns, checksum b07c2cdbba8fe50b
+hard_expander_q31: 15841923 insns, checksum b07c2cdbba8fe50b
+overhead_f32: 2606813 insns, checksum 1587ab930b0403c3
+overhead_q31: 676698 insns, checksum 3435b28bf796c053
+-- sketch_equal
+  float       0 of 128000 samples differ, the first at frame -1
+  double      0 of 128000 samples differ, the first at frame -1
+  q15         0 of 128000 samples differ, the first at frame -1
+  q31         0 of 128000 samples differ, the first at frame -1
+  Q4.27       0 of 128000 samples differ, the first at frame -1
+-- sketch_equal_fused
+  float       0 of 128000 samples differ, the first at frame -1
+  double      0 of 128000 samples differ, the first at frame -1
+  q15         0 of 128000 samples differ, the first at frame -1
+  q31         0 of 128000 samples differ, the first at frame -1
+  Q4.27       0 of 128000 samples differ, the first at frame -1
+== hexagon
+closed_gate_f32: 20085938 insns, checksum 8fba740275e5146e
+closed_gate_q31: 7111935 insns, checksum ed5a4e3a6ebe2d3a
+closed_hard_expander_f32: 19703937 insns, checksum 8fba740275e5146e
+closed_hard_expander_q31: 6876941 insns, checksum ed5a4e3a6ebe2d3a
+gate0_f32: 20289520 insns, checksum 556695db0b0d16f0
+gate0_q31: 7270716 insns, checksum b07c2cdbba8fe50b
+gate_f32: 20271506 insns, checksum e032ecaaa4dbc228
+gate_key1_f32: 20781506 insns, checksum e032ecaaa4dbc228
+gate_key1_q31: 7600237 insns, checksum 3feff3f28ce25e62
+gate_q31: 7103231 insns, checksum 3feff3f28ce25e62
+hard_expander_f32: 19803064 insns, checksum 556695db0b0d16f0
+hard_expander_key1_f32: 20327064 insns, checksum 556695db0b0d16f0
+hard_expander_key1_q31: 7455849 insns, checksum b07c2cdbba8fe50b
+hard_expander_q31: 7047848 insns, checksum b07c2cdbba8fe50b
+overhead_f32: 418580 insns, checksum 1587ab930b0403c3
+overhead_q31: 177366 insns, checksum 3435b28bf796c053
+-- sketch_equal
+  float       0 of 128000 samples differ, the first at frame -1
+  double      0 of 128000 samples differ, the first at frame -1
+  q15         0 of 128000 samples differ, the first at frame -1
+  q31         0 of 128000 samples differ, the first at frame -1
+  Q4.27       0 of 128000 samples differ, the first at frame -1
+-- sketch_equal_fused
+  float       0 of 128000 samples differ, the first at frame -1
+  double      0 of 128000 samples differ, the first at frame -1
+  q15         0 of 128000 samples differ, the first at frame -1
+  q31         0 of 128000 samples differ, the first at frame -1
+  Q4.27       0 of 128000 samples differ, the first at frame -1
+== host
+closed_gate_f32: 10546952 insns, checksum 8fba740275e5146e
+closed_gate_q31: 12242049 insns, checksum ed5a4e3a6ebe2d3a
+closed_hard_expander_f32: 10098952 insns, checksum 8fba740275e5146e
+closed_hard_expander_q31: 11407569 insns, checksum ed5a4e3a6ebe2d3a
+gate0_f32: 11543478 insns, checksum 1e805bf307aed91d
+gate0_q31: 12522399 insns, checksum b07c2cdbba8fe50b
+gate_f32: 11547288 insns, checksum d1b94682819d6b12
+gate_key1_f32: 11251630 insns, checksum d1b94682819d6b12
+gate_key1_q31: 11874978 insns, checksum 3feff3f28ce25e62
+gate_q31: 12216296 insns, checksum 3feff3f28ce25e62
+hard_expander_f32: 11626705 insns, checksum 1e805bf307aed91d
+hard_expander_key1_f32: 11288585 insns, checksum 1e805bf307aed91d
+hard_expander_key1_q31: 11646037 insns, checksum b07c2cdbba8fe50b
+hard_expander_q31: 11382021 insns, checksum b07c2cdbba8fe50b
+overhead_f32: 2195095 insns, checksum 1587ab930b0403c3
+overhead_q31: 1043089 insns, checksum 3435b28bf796c053
+-- sketch_equal
+  float       0 of 128000 samples differ, the first at frame -1
+  double      0 of 128000 samples differ, the first at frame -1
+  q15         0 of 128000 samples differ, the first at frame -1
+  q31         0 of 128000 samples differ, the first at frame -1
+  Q4.27       0 of 128000 samples differ, the first at frame -1
+-- sketch_equal_fused
+  float       0 of 128000 samples differ, the first at frame -1
+  double      0 of 128000 samples differ, the first at frame -1
+  q15         0 of 128000 samples differ, the first at frame -1
+  q31         0 of 128000 samples differ, the first at frame -1
+  Q4.27       0 of 128000 samples differ, the first at frame -1

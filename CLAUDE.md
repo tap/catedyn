@@ -18,6 +18,25 @@ dynamics carried (`bench/icount/`), their 29 rows built by `bench/CMakeLists.txt
 catenae's six keys beside catenae's rows of the same names at the pin, equal to the instruction and
 checksum or a finding (`.github/workflows/bench.yml`).
 
+**The gate**, catedyn's first design and the roadmap's first stage, is decided (Y12, 2026-12-17):
+`docs/design/gate.md`, over the maintainer's answers of 2026-12-17 (G1 to G12) and a throwaway
+sketch (`docs/sketches/gate/`, measured on the host and counted on catenae's six keys). It was
+audited the same day (`docs/audits/2026-12-17-gate-design.md`, 33 findings, 6 major; the lead's
+checks are `docs/sketches/gate/audit/`), the maintainer answered its six questions each as
+recommended (the design's G13 to G18), and the design and its sketch are revised by them and by
+every finding (`docs/audits/2026-12-17-gate-design-response.md`). Its first pull request, the stage
+in float and double, is written: `gate<S, Ch, Detect, Chunk>` (`include/catedyn/gate.h`), the
+expander's reduction with its override while open, `is_open(state)`, and its design `gate_design<S>`
+(`gate_design.h`, the designer `src/gate_design.cpp`); its battery in an image of its own,
+`catedyn_tests_gate` (`tests/test_gate.cpp`, `test_gate_limits.cpp`, over `tests/gate_support.h`),
+its requirements `requirements/gate.sdoc` (CDY-GATE-001 to 018, its limits 011 to 018), three
+compile-fail cases (`gate_*`) and a link case at each level; and its own rows
+(`bench/icount/gate_main.cpp` and `gate_design_main.cpp`, the design `examples/gate_tables.h`), built
+into `bench/own` and gated against `bench/baselines.json` (`bench/README.md`), apart from the 29
+compared rows, now built into `bench/carried`. Two findings are catenae's, raised as rows of the
+breakout's section 4: the expander's fixed-point release whose first step floors to 0, and the
+carried ratchet's comment that every detector releases.
+
 ## How to work here
 
 - **The carried files are not edited by hand.** `scripts/carry.py --list` names them;
@@ -50,14 +69,16 @@ ctest --test-dir build --output-on-failure       # -DCATEDYN_CHECK_PIN=OFF off t
 python3 scripts/carry.py --check                 # the carried files (clang-format-18 on PATH)
 
 cmake -S . -B build-bench -DCMAKE_BUILD_TYPE=Release -DCATEDYN_BUILD_TESTS=OFF -DCATEDYN_BUILD_BENCH=ON
-cmake --build build-bench                        # the 29 rows, then catenae's of the same names:
+cmake --build build-bench                        # the 29 carried rows and the own, then catenae's:
 cmake -S ../catenae -B build-catenae -DCMAKE_BUILD_TYPE=Release -DCATENAE_BUILD_TESTS=OFF \
       -DCATENAE_BUILD_EXAMPLES=OFF -DCATENAE_BUILD_BENCH=ON
 cmake --build build-catenae --target $(sed 's/^/catenae_icount_/' build-bench/bench/icount_scenarios.txt)
 python3 ../catenae/scripts/icount.py --key host --build-dir build-catenae --prefix catenae_icount_ \
       --report-only --record catenae-host.json
-python3 ../catenae/scripts/icount.py --key host --build-dir build-bench --prefix catedyn_icount_ \
+python3 ../catenae/scripts/icount.py --key host --build-dir build-bench/bench/carried --prefix catedyn_icount_ \
       --compare-json catenae-host.json          # valgrind on PATH; a QEMU key takes --plugin
+python3 ../catenae/scripts/icount.py --key host --build-dir build-bench/bench/own --prefix catedyn_icount_ \
+      --baselines bench/baselines.json          # catedyn's own rows (bench/README.md)
 
 C=../catenae/scripts
 python3 $C/check_guards.py --root .

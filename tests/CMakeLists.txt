@@ -34,14 +34,25 @@ catenae_add_test_image(catedyn_tests_detect
 target_link_libraries(catedyn_tests_detect PRIVATE catedyn)
 target_include_directories(catedyn_tests_detect PRIVATE ../examples)
 
+# The gate, catedyn's own: its reduction, the expander at no hysteresis, its designer, its forms
+# and its limits, an image of its own as each stage's is. The rows' counted signal and design are
+# the bench's and the examples'.
+catenae_add_test_image(catedyn_tests_gate
+    SOURCES
+        test_gate.cpp
+        test_gate_limits.cpp)
+target_link_libraries(catedyn_tests_gate PRIVATE catedyn)
+target_include_directories(catedyn_tests_gate PRIVATE ../examples ../bench/icount)
+
 # What must not compile: the carried cases, over catedyn's own fixtures where a case takes a stage
 # with a control, a key or a backing.
 catenae_add_compile_fail_cases(catedyn DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/compile_fail"
     INCLUDE_DIRECTORIES "${CMAKE_CURRENT_SOURCE_DIR}/fixtures" LINK_LIBRARIES catedyn)
 
-# What must and must not link: the designer's object at each level, into a probe at each level.
+# What must and must not link: the designers' object at each level, into a probe of the dynamics'
+# designer and one of the gate's at each level.
 foreach(_level IN ITEMS boundary audit)
-    add_library(catedyn_at_${_level} OBJECT EXCLUDE_FROM_ALL ../src/dynamics_design.cpp)
+    add_library(catedyn_at_${_level} OBJECT EXCLUDE_FROM_ALL ../src/dynamics_design.cpp ../src/gate_design.cpp)
     target_link_libraries(catedyn_at_${_level} PRIVATE catenae_link_headers_${_level} catedyn_headers
                                                        catenae::library_warnings catenae::no_exceptions
                                                        catenae::contraction)
@@ -57,5 +68,13 @@ foreach(_object IN ITEMS boundary audit)
                               SOURCES "${CMAKE_CURRENT_SOURCE_DIR}/link/calls_designer.cpp" LEVEL ${_image}
                               LINK_LIBRARIES catedyn_headers catedyn_at_${_object} ${_expect}
                               NAME link.catedyn.${_object}_into_${_image})
+        set(_expect)
+        if(NOT _object STREQUAL _image)
+            set(_expect EXPECT "catedyn::${_image}::detail::gate_numbers_of|gate_numbers_of@detail@${_image}@catedyn")
+        endif()
+        catenae_add_link_case(catedyn_link_gate_${_object}_into_${_image}
+                              SOURCES "${CMAKE_CURRENT_SOURCE_DIR}/link/calls_gate_designer.cpp" LEVEL ${_image}
+                              LINK_LIBRARIES catedyn_headers catedyn_at_${_object} ${_expect}
+                              NAME link.catedyn.gate_${_object}_into_${_image})
     endforeach()
 endforeach()

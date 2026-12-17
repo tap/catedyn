@@ -262,10 +262,12 @@ jobs:
       - name: The carried files are the script's output from catenae at the pin
         run: python3 scripts/carry.py --check
 
+      # A sketch under docs/sketches/ is throwaway evidence for a design and is never formatted,
+      # as catenae's pre-commit hook leaves its own.
       - name: clang-format over the files written here
         if: ${{ !cancelled() }}
         run: |
-          git ls-files '*.h' '*.cpp' | grep -vxF -f <(python3 scripts/carry.py --list) \
+          git ls-files '*.h' '*.cpp' | grep -v '^docs/sketches/' | grep -vxF -f <(python3 scripts/carry.py --list) \
             | xargs clang-format-18 --dry-run --Werror
 
       - name: Compile database (Clang)
