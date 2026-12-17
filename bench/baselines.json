@@ -1,1 +1,55 @@
-{}
+{
+  "hexagon": {
+    "callmax_design_gate": 1152,
+    "closed_gate_f32": 20087901,
+    "closed_hard_expander_f32": 19703901,
+    "gate_f32": 20174554,
+    "gate_key1_f32": 20698554,
+    "hard_expander_f32": 19803028,
+    "hard_expander_key1_f32": 20327028
+  },
+  "host": {
+    "closed_gate_f32": 10354952,
+    "closed_hard_expander_f32": 10098952,
+    "gate_f32": 11436180,
+    "gate_key1_f32": 11251630,
+    "hard_expander_f32": 11626705,
+    "hard_expander_key1_f32": 11288585
+  },
+  "m33": {
+    "callmax_design_gate": 11080,
+    "closed_gate_f32": 15405620,
+    "closed_hard_expander_f32": 15213620,
+    "gate_f32": 16660691,
+    "gate_key1_f32": 17458989,
+    "hard_expander_f32": 16557886,
+    "hard_expander_key1_f32": 17501214
+  },
+  "m4-softfp": {
+    "callmax_design_gate": 11963,
+    "closed_gate_f32": 223940659,
+    "closed_hard_expander_f32": 221219807,
+    "gate_f32": 220223015,
+    "gate_key1_f32": 223117172,
+    "hard_expander_f32": 223043711,
+    "hard_expander_key1_f32": 226063765
+  },
+  "m4f": {
+    "callmax_design_gate": 11065,
+    "closed_gate_f32": 15341613,
+    "closed_hard_expander_f32": 15149613,
+    "gate_f32": 16595686,
+    "gate_key1_f32": 17394953,
+    "hard_expander_f32": 16492881,
+    "hard_expander_key1_f32": 17437210
+  },
+  "m55": {
+    "callmax_design_gate": 852,
+    "closed_gate_f32": 9254068,
+    "closed_hard_expander_f32": 9062068,
+    "gate_f32": 11051507,
+    "gate_key1_f32": 11904086,
+    "hard_expander_f32": 10801606,
+    "hard_expander_key1_f32": 11745044
+  }
+}

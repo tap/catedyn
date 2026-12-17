@@ -24,7 +24,7 @@ checksum, or a finding. They have no baselines here; catenae's are theirs.
 | `callmax_design_gate` | the worst single `gate_design<float>::from_spec()` of four (`gate_design_main.cpp`; QEMU keys only) |
 
 A baseline is never typed in: it is copied from the `own-<key>.json` artifacts of the Bench run that
-measured it, and the run is named here. To count them on the host (valgrind on `PATH`):
+measured it, and the run is named here. The gate's are Bench run 50109638975's, on all six keys. To count them on the host (valgrind on `PATH`):
 
 ```sh
 cmake -S . -B build-bench -DCMAKE_BUILD_TYPE=Release -DCATEDYN_BUILD_TESTS=OFF -DCATEDYN_BUILD_BENCH=ON
