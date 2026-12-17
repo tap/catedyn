@@ -10,6 +10,9 @@ nothing is copied from it unread. It goes when the gate's last pull request land
   threshold.
 - `tables.cpp` writes `gate_tables.h`, the workload's designs as constants.
 - `measure.cpp` prints `measure.txt`: the design's measures 1 to 4.
+- `audit/lead.cpp` and `audit/fma_main.cpp` are the lead's checks for the design's audit
+  (`docs/audits/2026-12-17-gate-design.md`): `build-gate/lead SECTION` on the host, and the targets
+  `lead_fma` and `lead_fma_nocontract` built for a key as `count.sh` builds it.
 - `count_main.cpp` is the workload, eight scenarios on catedyn's ratchet's signal, and `count.sh`
   counts them with catedyn's expander rows on catenae's six keys into `counts.txt`.
 

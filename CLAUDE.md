@@ -20,8 +20,10 @@ checksum or a finding (`.github/workflows/bench.yml`).
 
 **The gate**, catedyn's first design and the roadmap's first stage, is drafted:
 `docs/design/gate.md`, over the maintainer's answers of 2026-12-17 (G1 to G12) and a throwaway
-sketch (`docs/sketches/gate/`, measured on the host and counted on catenae's six keys), not yet
-audited. Its records are catedyn's: its audit goes in `docs/audits/`, its decision becomes Y12.
+sketch (`docs/sketches/gate/`, measured on the host and counted on catenae's six keys). It was
+audited the same day (`docs/audits/2026-12-17-gate-design.md`, 33 findings, 6 major; the lead's
+checks are `docs/sketches/gate/audit/`), and its six questions, Q1 to Q6, are the maintainer's.
+Its records are catedyn's: its response goes in `docs/audits/`, its decision becomes Y12.
 
 ## How to work here
 
