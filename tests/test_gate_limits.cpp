@@ -69,7 +69,7 @@ namespace {
                 }
                 EXPECT_GT(openings(hz, h, below, 0.0), 1u) << hz << " Hz, H " << h;
                 std::printf("[ measured ] %6.0f Hz, H %2.0f dB: W %.2f frames, a hold of %u keeps it open\n", hz, h, w,
-                            above);
+                            static_cast<unsigned>(above));
             }
         }
     }
@@ -104,8 +104,8 @@ namespace {
                 });
             first[k] = envelope(first_close);
             last[k]  = envelope(last_open + 1);
-            std::printf("[ measured ] hold %3u: first closes at %.1f dB, last at %.1f dB, %zu frames reopened\n",
-                        holds[k], first[k], last[k], reopened[k]);
+            std::printf("[ measured ] hold %3u: first closes at %.1f dB, last at %.1f dB, %lu frames reopened\n",
+                        static_cast<unsigned>(holds[k]), first[k], last[k], static_cast<unsigned long>(reopened[k]));
         }
         EXPECT_GT(first[0], -10.0);
         EXPECT_GT(last[0], -51.0);
@@ -149,6 +149,14 @@ namespace {
                + amplitude(-62.0) * std::sin(2.0 * k_pi * 60.0 * t);
     }
 
+    /// The seconds of the swing the chatter test runs: 10, the requirement's, or 4 under emulation,
+    /// whose legs run the double gate in software.
+#if defined(CATENAE_TEST_EMULATED)
+    constexpr std::size_t k_swing_seconds = 4;
+#else
+    constexpr std::size_t k_swing_seconds = 10;
+#endif
+
     /// The openings of the trigger, and the rises of the reduction through 3 dB after the first
     /// second, over the swing, release 4800.
     std::array<std::size_t, 2> chatter(double h, std::uint32_t hold) {
@@ -156,7 +164,7 @@ namespace {
         std::size_t rises  = 0;
         bool        was    = false;
         double      before = 40.0;
-        trace<double>(gate<double, 1>(design_of<double>(spec(h, hold))), 480000, swing,
+        trace<double>(gate<double, 1>(design_of<double>(spec(h, hold))), 48000 * k_swing_seconds, swing,
                       [&](std::size_t i, bool open, double db, double) {
                           opened += open && !was ? 1u : 0u;
                           rises += i >= 48000 && db > 3.0 && !(before > 3.0) ? 1u : 0u;
@@ -166,21 +174,24 @@ namespace {
         return {opened, rises};
     }
 
-    // measure 2 of the design, over 10 s: the gate stays open through the swing only where T_c is
+    // measure 2 of the design, over 10 s (4 under emulation): the gate stays open through the swing only where T_c is
     // below the trough's sum with the hum (-50.36 dB) and the hold bridges the frames between its
     // peaks, both. 3 dB with a hold of 48 and no hysteresis with 480 close in every swing; 6 dB with
     // 48 and 1 dB with 480 stay open.
     // @relation(CDY-GATE-013, scope=function)
     TEST(gate_limits, ChatterNeedsBothConditions) {
-        constexpr std::size_t swings = 2 * 10;
+        constexpr std::size_t swings = 2 * k_swing_seconds;
         EXPECT_NEAR(20.0 * std::log10(amplitude(-53.0) + amplitude(-62.0)), -50.36, 0.005);
         const auto short3 = chatter(3.0, 48);
         const auto none   = chatter(0.0, 480);
         const auto both6  = chatter(6.0, 48);
         const auto both1  = chatter(1.0, 480);
-        std::printf("[ measured ] openings / rises through 3 dB: H 3 hold 48 %zu / %zu, H 0 hold 480 %zu / %zu, H 6 "
-                    "hold 48 %zu / %zu, H 1 hold 480 %zu / %zu\n",
-                    short3[0], short3[1], none[0], none[1], both6[0], both6[1], both1[0], both1[1]);
+        std::printf("[ measured ] openings / rises through 3 dB: H 3 hold 48 %lu / %lu, H 0 hold 480 %lu / %lu, H 6 "
+                    "hold 48 %lu / %lu, H 1 hold 480 %lu / %lu\n",
+                    static_cast<unsigned long>(short3[0]), static_cast<unsigned long>(short3[1]),
+                    static_cast<unsigned long>(none[0]), static_cast<unsigned long>(none[1]),
+                    static_cast<unsigned long>(both6[0]), static_cast<unsigned long>(both6[1]),
+                    static_cast<unsigned long>(both1[0]), static_cast<unsigned long>(both1[1]));
         EXPECT_EQ(short3[0], swings + 1);
         EXPECT_EQ(short3[1], swings - 2);
         EXPECT_EQ(none[0], swings + 1);

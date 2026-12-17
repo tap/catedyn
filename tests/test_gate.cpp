@@ -190,9 +190,10 @@ namespace {
         }
         const double g_db = 20.0 * std::log10(peak_g);
         const double e_db = 20.0 * std::log10(peak_e);
-        std::printf("[ measured ] at -53 dB: the gate %.1f dB, the expander %.1f dB; open to frame %zu, %zu frames "
+        std::printf("[ measured ] at -53 dB: the gate %.1f dB, the expander %.1f dB; open to frame %lu, %lu frames "
                     "open from 19200; the reduction %.1f dB at 19200, %.1f at 24000, %.1f at 40000\n",
-                    g_db, e_db, last_open, open_after, reduction[19200], reduction[24000], reduction[40000]);
+                    g_db, e_db, static_cast<unsigned long>(last_open), static_cast<unsigned long>(open_after),
+                    reduction[19200], reduction[24000], reduction[40000]);
         EXPECT_NEAR(g_db, -53.0, 0.05);
         EXPECT_LT(e_db, -80.0);
         EXPECT_EQ(open_after, 0u);
@@ -318,19 +319,18 @@ namespace {
                  detect_test::run_keyed(expander<sample, 2, detect::key<1, bq>, 9>(e, hp), x, 2, k, 1, seed));
         }
         // The rows' signal through the rows' design read at no hysteresis.
-        auto counted = [](bool closed) {
-            std::vector<sample> v;
-            std::uint32_t       seed = 1;
-            sample              frames[128];
+        auto counted = [](bool closed, std::vector<sample>& v) {
+            std::uint32_t seed = 1;
+            sample        frames[128];
             for (int call = 0; call < 256; ++call) {
                 gate_signal::fill(call, closed, seed, frames);
                 v.insert(v.end(), frames, frames + 128);
             }
-            return v;
         };
         const auto rows = design_of<sample>(spec(0.0, 480, 480.0));
         for (const bool closed : {false, true}) {
-            const auto c = counted(closed);
+            std::vector<sample> c;
+            counted(closed, c);
             same(detect_test::run_over(gate<sample, 2>(rows), c, 2, 1),
                  detect_test::run_over(expander<sample, 2>(rows.expander()), c, 2, 1));
         }
