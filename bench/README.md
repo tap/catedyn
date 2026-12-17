@@ -27,7 +27,7 @@ checksum, or a finding. They have no baselines here; catenae's are theirs.
 
 A baseline is never typed in: it is copied from the `own-<key>.json` artifacts of the Bench run that
 measured it, and the run is named here. The gate's float rows are Bench run 50109638975's, on all six
-keys; its q31 rows wait for the first Bench run that measures them. To count them on the host
+keys, and its q31 rows Bench run 50158243295's, in which the float rows counted as before. To count them on the host
 (valgrind on `PATH`):
 
 ```sh

@@ -39,7 +39,7 @@ Q4.27 by the expander's integer method, T_c in Q7.24 as T_o's bits less the hyst
 a release whose first step from an open gate floors to 0 refused from a spec or a table
 (CDY-GATE-019 to 025, its limits 021 to 025); the typed battery runs in all five formats, the
 fixed-point limits in `test_gate_limits.cpp`; and the q31 rows and `callmax_design_q31_gate`, their
-baselines to be copied from the first Bench run that measures them. Two findings are catenae's, raised as rows of the
+baselines Bench run 50158243295's. Two findings are catenae's, raised as rows of the
 breakout's section 4: the expander's fixed-point release whose first step floors to 0, and the
 carried ratchet's comment that every detector releases.
 
