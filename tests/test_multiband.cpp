@@ -58,13 +58,13 @@ namespace {
 
     // The stereo input to four channels, each pair a band's, and the pairs summed.
     const catenae::mix<float, 2, 4> fan({1, 0, 0, 1, 1, 0, 0, 1}, 0);
-    const catenae::mix<float, 4, 2> sum({1, 0, 1, 0, 0, 1, 0, 1}, 0);
+    const catenae::mix<float, 4, 2> join({1, 0, 1, 0, 0, 1, 0, 1}, 0);
 
     const auto low  = section(catenae::biquad_response::lowpass) | section(catenae::biquad_response::lowpass);
     const auto high = section(catenae::biquad_response::highpass) | section(catenae::biquad_response::highpass);
 
-    const auto split     = fan | two_bands(low, high) | sum;
-    const auto multiband = fan | two_bands(low | squash(low_db), high | squash(high_db)) | sum;
+    const auto split     = fan | two_bands(low, high) | join;
+    const auto multiband = fan | two_bands(low | squash(low_db), high | squash(high_db)) | join;
 
     // A tone through a chain, a second of it: its RMS over the last half second, dB re the input's.
     template <typename Chain>

@@ -51,7 +51,7 @@ jobs:
             os: ubuntu-24.04
             cxx: clang++-18
           - name: Windows MSVC
-            os: windows-2022
+            os: windows-latest
             cxx: ""
           - name: macOS AppleClang
             os: macos-latest
