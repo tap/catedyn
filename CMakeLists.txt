@@ -8,6 +8,7 @@ cmake_minimum_required(VERSION 3.25)
 project(catedyn VERSION 0.0.0 LANGUAGES CXX)
 
 option(CATEDYN_BUILD_TESTS "Build catedyn's battery" ${PROJECT_IS_TOP_LEVEL})
+option(CATEDYN_BUILD_BENCH "Build the ratchet's workloads of the dynamics, counted beside catenae's (bench/)" OFF)
 
 # The standard and the flags, as catenae's own build has them: no exceptions and no RTTI anywhere,
 # the test framework included.
@@ -42,4 +43,7 @@ endif()
 if(CATEDYN_BUILD_TESTS)
     enable_testing()
     add_subdirectory(tests)
+endif()
+if(CATEDYN_BUILD_BENCH)
+    add_subdirectory(bench)
 endif()

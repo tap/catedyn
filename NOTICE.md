@@ -15,10 +15,13 @@ markers is the script's too.
 
 <!-- carried: begin, written by scripts/carry.py -->
 
-Carried from catenae at `7e224fbd6a723ccb212aa825c7f4071e82c1293c` by `scripts/carry.py`, 63 files:
+Carried from catenae at `7e224fbd6a723ccb212aa825c7f4071e82c1293c` by `scripts/carry.py`, 66 files:
 
 | In catedyn | From catenae |
 |---|---|
+| `bench/icount/agc_main.cpp` | `bench/icount/agc_main.cpp` |
+| `bench/icount/dynamics_design_main.cpp` | `bench/icount/dynamics_design_main.cpp` |
+| `bench/icount/dynamics_main.cpp` | `bench/icount/dynamics_main.cpp` |
 | `examples/ducking.h` | `examples/ducking.h` |
 | `examples/dynamics_tables.h` | `examples/dynamics_tables.h` |
 | `examples/leveling.h` | `examples/leveling.h` |
@@ -98,3 +101,5 @@ These are catedyn's own files, written by hand, that take something of catenae's
 | `scripts/fetch_catenae.sh` | The form of catenae's `scripts/fetch_cmsis.sh`: a fetch by commit, checked against it. |
 | `.github/workflows/ci.yml` | catenae's legs, their install steps and the Hexagon toolchain's pin, from its `.github/workflows/ci.yml`. |
 | `.clang-format`, `.clang-tidy`, `.gitignore` | catenae's, copied whole. |
+| `bench/CMakeLists.txt` | The rows of catenae's `bench/CMakeLists.txt` that build the three workloads of the dynamics, each scenario's name and definitions as catenae's. |
+| `.github/workflows/bench.yml` | catenae's keys, their toolchains, the counting plugin and the plugin-enabled qemu-hexagon, with their pins, from its `.github/workflows/bench.yml`. |

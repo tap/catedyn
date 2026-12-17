@@ -13,7 +13,10 @@ roadmap. catenae's `docs/design/breakout.md` is the plan that made it.
 from catenae at the commit `catenae.pin` names by `scripts/carry.py`, with their batteries in
 three images, 34 compile-fail cases, four link cases, a compressor of two bands composed from
 catenae's holders (`tests/test_multiband.cpp`), and CI on every leg at both levels with a nightly
-against catenae's `main`.
+against catenae's `main`. **CB6, the rows, is written**: the ratchet's three workloads of the
+dynamics carried (`bench/icount/`), their 29 rows built by `bench/CMakeLists.txt` and counted on
+catenae's six keys beside catenae's rows of the same names at the pin, equal to the instruction and
+checksum or a finding (`.github/workflows/bench.yml`).
 
 ## How to work here
 
@@ -45,6 +48,16 @@ cmake -S . -B build -DCMAKE_BUILD_TYPE=Release   # -DCATENAE_CHECKS=audit
 cmake --build build                              # -DCATEDYN_CATENAE_ROOT=DIR for another checkout
 ctest --test-dir build --output-on-failure       # -DCATEDYN_CHECK_PIN=OFF off the pin
 python3 scripts/carry.py --check                 # the carried files (clang-format-18 on PATH)
+
+cmake -S . -B build-bench -DCMAKE_BUILD_TYPE=Release -DCATEDYN_BUILD_TESTS=OFF -DCATEDYN_BUILD_BENCH=ON
+cmake --build build-bench                        # the 29 rows, then catenae's of the same names:
+cmake -S ../catenae -B build-catenae -DCMAKE_BUILD_TYPE=Release -DCATENAE_BUILD_TESTS=OFF \
+      -DCATENAE_BUILD_EXAMPLES=OFF -DCATENAE_BUILD_BENCH=ON
+cmake --build build-catenae --target $(sed 's/^/catenae_icount_/' build-bench/bench/icount_scenarios.txt)
+python3 ../catenae/scripts/icount.py --key host --build-dir build-catenae --prefix catenae_icount_ \
+      --report-only --record catenae-host.json
+python3 ../catenae/scripts/icount.py --key host --build-dir build-bench --prefix catedyn_icount_ \
+      --compare-json catenae-host.json          # valgrind on PATH; a QEMU key takes --plugin
 
 C=../catenae/scripts
 python3 $C/check_guards.py --root .
