@@ -11,10 +11,11 @@
 /// at 0. The expander's detector then runs on r unchanged: a frame whose r is at most y1 sets y1 = r
 /// and restarts the hold; a frame whose r is above it counts the hold down, then moves y1 toward r by
 /// the release; y follows y1 by the attack; and the frame is multiplied by exp(-y), or at y = 0
-/// copied. So a frame at or above T_o opens the gate, one at or above T_c keeps it open, and when the
-/// hold runs out below T_c the release begins and the gate is closed: from then only T_o opens it,
-/// however far the release has gone. Closing runs through the attack's one-pole too. At no
-/// hysteresis T_c is T_o and the hold at 0 changes nothing: the gate is the expander, bit for bit.
+/// copied; in q15, q31 and Q4.27 the expander's integer method, levels in bits as Q7.24, the one-poles
+/// floored toward less reduction and the gain 2^-y in Q4.27. So a frame at or above T_o opens the gate, one at or above
+/// T_c keeps it open, and when the hold runs out below T_c the release begins and the gate is closed: from then only
+/// T_o opens it, however far the release has gone. Closing runs through the attack's one-pole too. At no hysteresis T_c
+/// is T_o and the hold at 0 changes nothing: the gate is the expander, bit for bit.
 ///
 /// `is_open(state)` reads the trigger, y1 at 0, the hold included and ahead of the gain: open through
 /// the attack while the output is still cut, closed from the release's first frame. It is read on the
@@ -36,15 +37,19 @@
 /// | Latency     | exactly 0; a filter's delays the detection                                                   |
 /// | Tail        | 0 frames: silence in is silence out; residue 0                                               |
 /// | New design  | from the next call, the state as it stands: an open gate stays open                          |
-/// | Formats     | float and double                                                                             |
+/// | Formats     | float, double, q15, q31 and Q4.27; a level exists only at an integer magnitude, so in fixed  |
+/// |             | point a hysteresis separates only the magnitudes between the thresholds, in q15 often none   |
 /// | Contraction | pinned with it off; under a caller's flags a fused multiply-add may move the detector's last  |
 /// |             | bits, so a fused float build may differ from the expander by ulps                            |
 /// | Limits      | the hold a steady tone needs, ceil(W) frames; a hold that does not bridge the dips; chatter; |
 /// |             | a NaN sample; a step within rounding at T_o or T_c; a filter's latency; a silent key; a      |
-/// |             | flush behind a matched latency                                                               |
+/// |             | flush behind a matched latency; in fixed point the longest release made, the magnitudes      |
+/// |             | between the thresholds, q31's copy below -100 dBFS, Q4.27's copy at its rail, and a close    |
+/// |             | settling short of the range                                                                  |
 ///
-/// Its requirements, @reqref{CDY-GATE-001} to @reqref{CDY-GATE-018}, are in `requirements/gate.sdoc`,
-/// its limits @reqref{CDY-GATE-011} to @reqref{CDY-GATE-018}.
+/// Its requirements, @reqref{CDY-GATE-001} to @reqref{CDY-GATE-025}, are in `requirements/gate.sdoc`,
+/// its limits @reqref{CDY-GATE-011} to @reqref{CDY-GATE-018} and @reqref{CDY-GATE-021} to
+/// @reqref{CDY-GATE-025}.
 //
 // Copyright 2026 Timothy Place
 
@@ -81,6 +86,7 @@ class gate : public detail::detect_rest<false, typename detail::detect_key_of<S,
     using level_type                    = typename design_type::value_type;
     using numbers_type                  = typename design_type::numbers_type;
     using expander_numbers_type         = expander_numbers<level_type>;
+    static constexpr bool k_is_fixed    = catenae::format_traits<S>::is_fixed_point;
     static constexpr bool k_is_filtered = detail::k_detect_is_filtered<Detect>;
     static constexpr bool k_is_keyed    = detail::k_detect_is_keyed<Detect>;
     using parts                         = detail::detect_parts<S, k_detected, filter_type, Chunk, k_is_keyed>;
@@ -88,14 +94,14 @@ class gate : public detail::detect_rest<false, typename detail::detect_key_of<S,
     /// The detector and its hold.
     struct plain_state {
         level_type    held;    ///< y1, the release stage: 0 is open
-        level_type    reduced; ///< y, the reduction applied, nepers
+        level_type    reduced; ///< y, the reduction applied, nepers or bits in Q7.24
         std::uint32_t hold;    ///< frames before a rise in y1 may begin
     };
 
     /// The detector and its hold, then the filter's.
     struct filtered_state {
         level_type            held;    ///< y1, the release stage: 0 is open
-        level_type            reduced; ///< y, the reduction applied, nepers
+        level_type            reduced; ///< y, the reduction applied, nepers or bits in Q7.24
         std::uint32_t         hold;    ///< frames before a rise in y1 may begin
         typename parts::state filter;  ///< the filter's own
     };
@@ -205,15 +211,25 @@ class gate : public detail::detect_rest<false, typename detail::detect_key_of<S,
     }
 
   private:
-    /// The level of a frame of `k_detected` detected values.
-    template <typename V>
+    /// The level of a frame of `k_detected` detected values, of `Bits` fraction bits in fixed point.
+    template <int Bits, typename V>
     static level_type level(const V* detected) noexcept {
-        return detail::frame_level<V, k_detected>(detected);
+        if constexpr (k_is_fixed) {
+            return detail::frame_level_fixed<V, k_detected, Bits>(detected);
+        }
+        else {
+            return detail::frame_level<V, k_detected>(detected);
+        }
     }
 
     /// Silence's level: a frame of zeros'.
     static level_type silence() noexcept {
-        return std::log(detail::k_dynamics_floor<level_type>);
+        if constexpr (k_is_fixed) {
+            return detail::k_dynamics_fixed_floor;
+        }
+        else {
+            return std::log(detail::k_dynamics_floor<level_type>);
+        }
     }
 
     /// The reduction at level x, the release stage at `held`: the expander's, held at 0 while the
@@ -228,13 +244,19 @@ class gate : public detail::detect_rest<false, typename detail::detect_key_of<S,
     }
 
     /// A frame of the reduction `r`: the expander's detector, then every channel times the gain, or
-    /// the input copied where y is 0, at rest and open.
+    /// the input copied where y is 0, at rest and open; the gain 2^-y in Q4.27 in fixed point.
     static void frame(level_type r, const expander_numbers_type& n, level_type& held, level_type& y,
                       std::uint32_t& hold, const value_type* from, value_type* to) noexcept {
         detail::detect_fall(r, held, y, hold, n);
         if (y <= level_type{0}) {
             for (std::size_t c = 0; c < Ch; ++c) {
                 to[c] = from[c];
+            }
+        }
+        else if constexpr (k_is_fixed) {
+            const std::int32_t g = catenae::exp2_q4_27(-y);
+            for (std::size_t c = 0; c < Ch; ++c) {
+                to[c] = catenae::apply_q4_27(from[c], g);
             }
         }
         else {
@@ -260,7 +282,7 @@ class gate : public detail::detect_rest<false, typename detail::detect_key_of<S,
         if constexpr (k_is_filtered) {
             detail::detect_filtered<S, k_detected, filter_type, Chunk, k_is_keyed>(
                 m_held.filter, st.filter, ws, detected, frames, [&](std::size_t f, const auto* copy) noexcept {
-                    frame(reduction(level(copy), held, n), e, held, y, hold, from + f * Ch, to + f * Ch);
+                    frame(reduction(level<27>(copy), held, n), e, held, y, hold, from + f * Ch, to + f * Ch);
                 });
         }
         else {
@@ -275,7 +297,7 @@ class gate : public detail::detect_rest<false, typename detail::detect_key_of<S,
             }
             else {
                 for (std::size_t f = 0; f < frames; ++f) {
-                    const level_type x = level(detected + f * k_detected);
+                    const level_type x = level<catenae::format_traits<S>::fraction_bits>(detected + f * k_detected);
                     frame(reduction(x, held, n), e, held, y, hold, from + f * Ch, to + f * Ch);
                 }
             }

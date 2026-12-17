@@ -123,7 +123,8 @@ difference of one instruction fails the job, and is a finding. The same job gate
 rows, which catenae has none of, against `bench/baselines.json` within `icount.py`'s tolerance, as
 catenae's ratchet gates its own: built into a directory of their own, `bench/own` in the build
 (the compared rows' is `bench/carried`), and not written to the list from which catenae's rows are
-built (Y12). They are the gate's, seven on the QEMU keys and six on the host (`bench/README.md`).
+built (Y12). They are the gate's, in float and q31, fourteen on the QEMU keys and twelve on the host
+(`bench/README.md`).
 
 ## 7. Milestones
 
@@ -133,7 +134,7 @@ The breakout plan's rows that are catedyn's:
 |---|---|---|
 | CB5 | **The seed**: the carry and its check, the build over catenae at the pin, the requirements as `CDY-` and their trace, the tree's file for the source checks, CI on every leg with the nightly, and a compressor of two bands composed from catenae's holders. | Written. |
 | CB6 | **The rows**: the ratchet's three workloads carried, counted in one Bench job beside catenae's at the pin, counts and checksums compared exactly. | Written. |
-| The gate | `expander`'s sibling with hysteresis, the roadmap's first: a design, an audit, a decision, then the stage. | Decided (Y12): `docs/design/gate.md`, over the maintainer's G1 to G18, audited on 2026-12-17 (`docs/audits/2026-12-17-gate-design.md`, 33 findings, 6 major) and revised by every finding (`docs/audits/2026-12-17-gate-design-response.md`). Its first pull request, the stage in float and double, is written; its second, fixed point, follows. |
+| The gate | `expander`'s sibling with hysteresis, the roadmap's first: a design, an audit, a decision, then the stage. | Decided (Y12): `docs/design/gate.md`, over the maintainer's G1 to G18, audited on 2026-12-17 (`docs/audits/2026-12-17-gate-design.md`, 33 findings, 6 major) and revised by every finding (`docs/audits/2026-12-17-gate-design-response.md`). Its first pull request, the stage in float and double, is catedyn's pull request 3; its second, fixed point (q15, q31 and Q4.27, a release that never moves refused, its q31 rows), is written. |
 | CB8 | **The pages and the probes**: the examples' programs (with a flush-to-zero helper of catedyn's own), the C ABI's sections, the notebooks, catedyn's guide (Dynamics, Leveling, keyed dynamics), and the probe sets with their ceilings and link gates. | |
 
 After catenae's removal (its CB9) the carry is retired, the carried files become catedyn's own,

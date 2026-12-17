@@ -1,7 +1,9 @@
 /// @file test_gate_limits.cpp
 /// @brief The gate's limits (include/catedyn/gate.h's card): the hold a steady tone needs, a hold
 /// that does not bridge a note's dips, chatter, a NaN sample, a step within rounding at either
-/// threshold, a filter's latency, a silent key, and a flush behind a matched latency.
+/// threshold, a filter's latency, a silent key, and a flush behind a matched latency; and in fixed
+/// point the longest release made, the magnitudes between the thresholds, q31's copy, Q4.27's rail
+/// and a close settling short of the range.
 //
 // Copyright 2026 Timothy Place
 
@@ -11,6 +13,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <cstdio>
+#include <initializer_list>
 #include <limits>
 #include <memory>
 #include <type_traits>
@@ -21,6 +24,7 @@
 #include "catedyn/gate.h"
 #include "catenae/chain.h"
 #include "catenae/delay.h"
+#include "catenae/gain.h"
 #include "catenae_test/harness.h"
 #include "detect_support.h"
 #include "gate_support.h"
@@ -30,7 +34,12 @@ namespace {
     using catedyn::gate;
     namespace detect = catedyn::detect;
 
+    using catedyn::gate_design;
+    using catenae::status;
+    using detect_test::in_format;
+    using detect_test::in_full_scales;
     using gate_test::amplitude;
+    using gate_test::db_of;
     using gate_test::design_of;
     using gate_test::k_pi;
     using gate_test::k_rate;
@@ -302,25 +311,221 @@ namespace {
             detect_test::run_keyed(gate<float, 2, detect::key<2>>(d), x, 2, late_input, 2, 1)));
     }
 
+    template <typename T>
+    class gate_limits_every_format : public ::testing::Test {};
+
+    using every_format = ::testing::Types<float, double, catenae::q15, catenae::q31, catenae::q4_27>;
+    TYPED_TEST_SUITE(gate_limits_every_format, every_format, );
+
     // A silent key, by run and by run_held, keeps the gate closed: its gain the range, whatever its
-    // input.
+    // input, to 1e-5 of the sample and in fixed point a step of its rounding.
     // @relation(CDY-GATE-017, scope=function)
-    TYPED_TEST(gate_limits_formats, ASilentKeyKeepsItClosed) {
-        using sample                = TypeParam;
-        const auto                d = design_of<sample>(spec(6.0, 48, 480.0, -40.0, 24.0));
-        const auto                x = detect_test::programme<sample>(12000, 2);
-        const std::vector<sample> zeros(x.size() / 2, sample(0));
-        const std::vector<sample> none;
+    TYPED_TEST(gate_limits_every_format, ASilentKeyKeepsItClosed) {
+        using sample             = TypeParam;
+        using raw                = catenae::storage_t<sample>;
+        const auto             d = design_of<sample>(spec(6.0, 48, 480.0, -40.0, 24.0));
+        const auto             x = detect_test::programme<sample>(12000, 2);
+        const std::vector<raw> zeros(x.size() / 2, raw{0});
+        const std::vector<raw> none;
+        const double           cut = amplitude(-40.0);
+        const double step = catenae::format_traits<sample>::is_fixed_point ? in_full_scales<sample>(raw{1}) : 0.0;
         for (const auto& k : {zeros, none}) {
             const auto y = detect_test::run_keyed(gate<sample, 2, detect::key<1>>(d), x, 2, k, 1, 1);
             for (std::size_t i = 0; i < x.size(); ++i) {
-                if (std::fabs(static_cast<double>(x[i])) > 1e-6) {
-                    EXPECT_NEAR(20.0 * std::log10(std::fabs(static_cast<double>(y[i]) / static_cast<double>(x[i]))),
-                                -40.0, 1e-4)
-                        << i;
-                }
+                const double v = in_full_scales<sample>(x[i]);
+                EXPECT_NEAR(in_full_scales<sample>(y[i]), v * cut, 1e-5 * std::fabs(v) * cut + step) << i;
             }
         }
+    }
+
+    // ---- Fixed point. ----
+
+    /// Whether a gate in S is made of a range of `range` dB and a release of `release` frames.
+    template <typename S>
+    bool made(double range, double release) {
+        return gate_design<S>::from_spec(spec(6.0, 0, release).with_range_db(range)).has_value();
+    }
+
+    // The longest release a fixed-point design makes, by range: the largest whose first step from 0
+    // toward the range does not floor to 0, the same in the three formats. At it, a q31 gate closes
+    // after a burst, on its release's first frame.
+    // @relation(CDY-GATE-021, scope=function)
+    TEST(gate_limits, TheLongestReleaseMadeIsByRange) {
+        struct row {
+            double range;
+            double longest;
+        };
+        for (const row r : {row{0.1, 2.787e5}, row{1.0, 2.787e6}, row{6.0, 1.671e7}, row{20.0, 5.578e7},
+                            row{40.0, 1.101e8}, row{60.0, 1.718e8}}) {
+            double lo = 1.0;
+            double hi = 1e10;
+            ASSERT_TRUE(made<catenae::q31>(r.range, lo));
+            ASSERT_FALSE(made<catenae::q31>(r.range, hi));
+            while (hi - lo > lo * 1e-9) {
+                const double mid                             = 0.5 * (lo + hi);
+                (made<catenae::q31>(r.range, mid) ? lo : hi) = mid;
+            }
+            std::printf("[ measured ] a range of %4.1f dB: the longest release made %.4g frames, %.1f s at 48 kHz\n",
+                        r.range, lo, lo / k_rate);
+            EXPECT_NEAR(lo / r.longest, 1.0, 5e-4) << r.range;
+            EXPECT_TRUE(made<catenae::q15>(r.range, lo));
+            EXPECT_TRUE(made<catenae::q4_27>(r.range, lo));
+            EXPECT_FALSE(made<catenae::q15>(r.range, hi));
+            EXPECT_FALSE(made<catenae::q4_27>(r.range, hi));
+            const gate<catenae::q31, 1>           g(design_of<catenae::q31>(spec(6.0, 0, lo).with_range_db(r.range)));
+            typename gate<catenae::q31, 1>::state st{};
+            typename gate<catenae::q31, 1>::workspace ws{};
+            g.reset(st);
+            for (int f = 0; f < 200; ++f) {
+                const std::int32_t in  = f < 100 ? in_format<catenae::q31>(0.5) : 0;
+                std::int32_t       out = 0;
+                static_cast<void>(
+                    g.run(st, ws, catenae::span<const std::int32_t>(&in, 1), catenae::span<std::int32_t>(&out, 1)));
+                EXPECT_EQ((gate<catenae::q31, 1>::is_open(st)), f < 100) << r.range << ", frame " << f;
+            }
+        }
+    }
+
+    /// q15's magnitudes that a gate of T_o `to` dB and hysteresis `h` dB separates: an open gate stays
+    /// open on a frame of one, and a closed one does not open.
+    std::size_t separated_in_q15(double to, double h) {
+        using gate_t = gate<catenae::q15, 1>;
+        const gate_t g(design_of<catenae::q15>(spec(h, 0, 1.0, to, 1.0)));
+        auto         open_after = [&](std::initializer_list<std::int16_t> frames) {
+            typename gate_t::state     st{};
+            typename gate_t::workspace ws{};
+            g.reset(st);
+            for (const std::int16_t v : frames) {
+                std::int16_t out = 0;
+                static_cast<void>(
+                    g.run(st, ws, catenae::span<const std::int16_t>(&v, 1), catenae::span<std::int16_t>(&out, 1)));
+            }
+            return gate_t::is_open(st);
+        };
+        std::size_t n = 0;
+        for (int m = 1; m < 32768; ++m) {
+            const auto v = static_cast<std::int16_t>(m);
+            n += open_after({32767, v}) && !open_after({v}) ? 1u : 0u;
+        }
+        return n;
+    }
+
+    // In q15 a level exists only at an integer magnitude, so a hysteresis separates only those between
+    // the thresholds: the design's table, measured on the stage.
+    // @relation(CDY-GATE-022, scope=function)
+    TEST(gate_limits, Q15SeparatesOnlyItsMagnitudesBetweenTheThresholds) {
+        struct row {
+            double      to;
+            std::size_t n[6];
+        };
+        const double hs[6] = {0.25, 0.5, 1.0, 2.0, 3.0, 6.0};
+        for (const row& r :
+             {row{-70.0, {0, 1, 1, 2, 3, 5}}, row{-80.0, {0, 0, 1, 1, 1, 2}}, row{-85.0, {0, 0, 0, 0, 0, 1}}}) {
+            for (std::size_t k = 0; k < 6; ++k) {
+                const std::size_t n = separated_in_q15(r.to, hs[k]);
+                std::printf("[ measured ] q15, T_o %.0f dB, H %.2f dB: %lu magnitudes between the thresholds\n", r.to,
+                            hs[k], static_cast<unsigned long>(n));
+                EXPECT_EQ(n, r.n[k]) << r.to << ", " << hs[k];
+            }
+        }
+    }
+
+    // q31 with a filter takes its level of the Q4.27 copy, as the expander does. A square wave a level
+    // at least the copy's bound clear of either threshold at -100 dB is gated as without the filter,
+    // bit for bit; far below, at -130 dB, a magnitude whose own level is T_o reads below it in the copy,
+    // and the gate given it through a filter stays shut where without one it opens.
+    // @relation(CDY-GATE-023, scope=function)
+    TEST(gate_limits, Q31sCopyDecidesAsItsOwnBitsWithinTheBound) {
+        using passing               = detect_test::pass<catenae::q4_27, 1>;
+        using plain                 = gate<catenae::q31, 1>;
+        using copied                = gate<catenae::q31, 1, detect::input<passing>>;
+        const auto                d = design_of<catenae::q31>(spec(6.0, 48, 480.0, -100.0, 24.0));
+        std::vector<std::int32_t> x(24000);
+        for (std::size_t f = 0; f < x.size(); ++f) {
+            static constexpr double levels[] = {-94.0, -103.0, -112.0, -103.0, -94.0, -103.01, -106.5};
+            const std::int32_t      m        = in_format<catenae::q31>(amplitude(levels[(f / 3000) % 7]));
+            x[f]                             = (f % 2 == 0) ? m : -m;
+        }
+        EXPECT_TRUE(catenae_test::bit_equal(detect_test::run_over(plain(d), x, 1, 1),
+                                            detect_test::run_over(copied(d, passing{}), x, 1, 1)));
+        // Below the bound: T_o and T_c the own levels of two magnitudes near -130 dB whose copies, four
+        // bits shorter, read lower.
+        auto level = [](std::int32_t m) { return catedyn::detail::frame_level_fixed<std::int32_t, 1, 31>(&m); };
+        auto copy  = [](std::int32_t m) {
+            const std::int32_t c = catedyn::detail::detect_copy<catenae::q31>(m);
+            return catedyn::detail::frame_level_fixed<std::int32_t, 1, 27>(&c);
+        };
+        std::int32_t m = in_format<catenae::q31>(amplitude(-130.0));
+        while (!(copy(m) < level(m))) {
+            ++m;
+        }
+        auto n                              = d.numbers();
+        n.expander.threshold                = level(m);
+        n.close                             = n.expander.threshold - 16777216;
+        const auto                      low = gate_design<catenae::q31>::from_table(n);
+        const std::vector<std::int32_t> square(4000, m);
+        const auto                      a = detect_test::reductions(plain(low), square, 1);
+        const auto                      b = detect_test::reductions(copied(low, passing{}), square, 1);
+        std::printf("[ measured ] q31 at %.2f dBFS: its own level %.5f dB, its copy's %.5f dB\n", db_of(level(m)),
+                    db_of(level(m)), db_of(copy(m)));
+        EXPECT_EQ(a.back(), 0.0);
+        EXPECT_EQ(b.back(), static_cast<double>(n.expander.range));
+    }
+
+    // Q4.27 has no headroom for a filter above full scale: +18 dBFS through a boost of 12 dB reads at
+    // the rail, +24.08 dB, so a gate of T_o +26 dB and 6 dB of hysteresis stays shut where float opens.
+    // @relation(CDY-GATE-024, scope=function)
+    TEST(gate_limits, Q427ReadsAFilterAboveFullScaleAtItsRail) {
+        const double          boost       = amplitude(12.0);
+        constexpr std::size_t frames      = 4800;
+        using gain_float                  = catenae::gain<float, 2>;
+        using gain_fixed                  = catenae::gain<catenae::q4_27, 2>;
+        const auto                      s = spec(6.0, 48, 480.0, 26.0, 24.0);
+        const std::vector<float>        xf(2 * frames, 8.0f);
+        const std::vector<std::int32_t> xq(2 * frames, std::int32_t{8} << 27);
+        const auto                      yf = detect_test::run_over(
+            gate<float, 2, detect::input<gain_float>>(design_of<float>(s), gain_float(static_cast<float>(boost), 0u)),
+            xf, 2, 1);
+        const auto yq = detect_test::run_over(
+            gate<catenae::q4_27, 2, detect::input<gain_fixed>>(
+                design_of<catenae::q4_27>(s), gain_fixed(static_cast<std::int32_t>(boost * 134217728.0), 0u)),
+            xq, 2, 1);
+        const double cut_float = -20.0 * std::log10(static_cast<double>(yf.back()) / 8.0);
+        const double cut_fixed = -20.0 * std::log10(static_cast<double>(yq.back()) / static_cast<double>(xq.back()));
+        std::printf("[ measured ] +18 dBFS through +12 dB, T_o +26 dB: float cuts %.2f dB, Q4.27 %.2f dB\n", cut_float,
+                    cut_fixed);
+        EXPECT_NEAR(cut_float, 0.0, 1e-4);
+        EXPECT_NEAR(cut_fixed, 40.0, 0.01);
+    }
+
+    /// How far short of its range of 40 dB, in dB, a mono q31 gate of release `release` frames settles
+    /// over `frames` frames of silence after 100 frames at -6 dB.
+    double short_of_the_range(double release, std::size_t frames) {
+        const auto d     = design_of<catenae::q31>(spec(6.0, 0, release, -50.0, 48.0));
+        double     last  = 0.0;
+        double     ahead = 0.0;
+        trace<catenae::q31>(
+            gate<catenae::q31, 1>(d), 100 + frames, [](std::size_t i) { return i < 100 ? 0.5 : 0.0; },
+            [&](std::size_t i, bool, double db, std::int32_t) {
+                ahead = i + 10000 == 100 + frames ? db : ahead;
+                last  = db;
+            });
+        EXPECT_EQ(last, ahead) << "not yet settled";
+        return db_of(d.numbers().expander.range) - last;
+    }
+
+    // In fixed point the release and the attack are floored one-poles, so a gate closing on silence
+    // settles short of its range by about the steps of Q7.24 that each floors away, release + attack.
+    // @relation(CDY-GATE-025, scope=function)
+    TEST(gate_limits, AFixedPointCloseSettlesShortOfItsRange) {
+        const double at_4800 = short_of_the_range(4800.0, 200000);
+        std::printf("[ measured ] q31, release 4800: %.4f dB short of the range\n", at_4800);
+        EXPECT_NEAR(at_4800, 0.0017, 0.00005);
+#if !defined(CATENAE_TEST_EMULATED)
+        const double at_48000 = short_of_the_range(48000.0, 2000000);
+        std::printf("[ measured ] q31, release 48000: %.4f dB short of the range\n", at_48000);
+        EXPECT_NEAR(at_48000, 0.0172, 0.00005);
+#endif
     }
 
     // A delay of 300 frames ahead of a keyed gate, its key delayed by the caller to match: a hit that
