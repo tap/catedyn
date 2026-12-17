@@ -82,6 +82,12 @@ guide and probes (G11, section 12), and not a look-ahead, which is composed (G4)
   Settings for Drum Recordings Containing Bleed from Secondary Sources", EURASIP J. Adv. Signal
   Process., 2010, article 465417: a gate on a drum's own microphone, its thresholds, hold and times
   set from the recording. The example's gate keyed by a kick is not theirs (G11).
+- P. White, "Advanced Gating Techniques, Part 1", Sound On Sound, April 2001, and M. Senior and
+  P. White, Part 2, May 2001: a gate's two thresholds a few dB apart, the signal falling a few dB
+  below the opening one before the gate may close, a hold as the least time the gate stays open,
+  timed from the signal's fall below the threshold, both against chatter, and a gate triggered by
+  a drum, its key. Published before December 2006, so more than 20 years before this design; it is
+  the gate's behaviour (G1) and its keyed form as practice of that time.
 
 The two books were not read for this design; their entries above are their records. The audit's
 behaviour reviewer recalls DAFX 4.2.3's `noisegt.m`, unverified, as departing from G1 and G2 in two
@@ -90,17 +96,36 @@ restarted while the level lies between the thresholds. If so, the gate departs f
 by G1 and G2, and a smoothed level can be had through `detect::input<F>` with a filter of the
 caller's own. The card cites neither book for the gate's shape until it is read (section 15).
 
-Two United States patents a search found are near the idea and name neither a second threshold
-nor a gate with hysteresis, by their abstracts:
-- US 5,334,947, "Logic enhanced noise gate" (Werrbach, Aphex Systems), filed 1993-07-06 and granted
-  1994-08-02: one threshold, a set and reset latch and a hold timer, close to section 4's latch.
-- US 5,404,054, "Method and apparatus for controlling programmable hysteresis" (Kotowski, Silicon
-  Systems), filed 1992-08-06 and granted 1995-04-04: programmable hysteresis for threshold detectors,
-  its use electronic ignition.
+### 2.3 Prior art and patents
 
-Both were filed before 1995-06-08, so both terms have ended, under either rule of the term.
+Neither book was read, and the DAFX code was not reached: its function is `noisegt(x, holdtime,
+ltrhold, utrhold, release, attack, a, Fs)`, two thresholds and a hold by its signature, but its body
+and the edition it first appeared in are unconfirmed. Sound On Sound's articles of 2001 are the
+earliest source read that describes the gate as G1 has it. Every other part of the gate is older or
+published: a detector of the frame's peak, attack and release as one-poles in the log domain
+(Giannoulis, Massberg and Reiss, a tutorial of established practice), a key.
 
-### 2.3 What the work changes
+The patents read on 2026-12-17, by Google Patents' records and their claims:
+
+| Patent | Its subject | Status |
+|---|---|---|
+| US 5,334,947, "Logic enhanced noise gate" (Werrbach, Aphex), filed 1993-07-06 | A gate's gain set by a latch and reset when a hold has run out and the level is below one threshold | Expired 2013-07-06 |
+| US 5,404,054, "Method and apparatus for controlling programmable hysteresis" (Kotowski, Silicon Systems), filed 1992-08-06 | A threshold detector's time-varying hysteresis, for ignition; no gain | Expired 2012-08-06 |
+| US 6,094,490, "Noise gate apparatus for digital audio processor" (Kim, LG Semicon), filed 1997-11-25 | A gate triggered by sample-to-sample change, not a level | Expired 2017-11-25 |
+| EP 0 374 326, "Audio noise gates" (Scholz, Clack), filed 1988-12-22 | A gate that rolls off high frequencies | Withdrawn 1996 |
+| US 10,657,779, US 10,854,051 and US 11,120,673 (Lofelt, now Meta), filed 2019-06-07 | Haptic processing: each independent claim produces haptic output or data from audio through an analytics processor, predictive algorithms or a transient detector, the last with actuators; a noise gate appears in dependent claims and the specifications | In force to 2039 (11,120,673 recorded as lapsed for fees) |
+
+The Lofelt claims were read from the issued patents' pages of claims. The gate produces no haptic
+output, has no analytics processor, predicts nothing and detects no transient, so it practises no
+independent claim of theirs. The four older patents have ended or were withdrawn.
+
+This is a record of what was read, not a freedom-to-operate search: the patents were found by
+keyword searches of the web, not by a search of a patent classification, and no other patent in
+force was read. What protects the gate is that its behaviour was published in 2001, more than 20
+years ago: a patent filed before then has ended, and one filed after cannot validly claim it. An
+attorney's opinion is the maintainer's to seek if catedyn ships in a product.
+
+### 2.4 What the work changes
 
 catedyn writes `include/catedyn/gate.h`, `include/catedyn/gate_design.h`, `src/gate_design.cpp`,
 the battery, `requirements/gate.sdoc` and the rows, each by hand, listed in `NOTICE.md` as written
@@ -436,7 +461,7 @@ makes, by range, the same in the three formats (`measure 5`):
 | At 48 kHz | 5.8 s | 58.1 s | 348.2 s | 1162.1 s | 2294.3 s | 3579.1 s |
 
 At the longest release made, a q31 gate closes after a burst, as float does (`measure 5`). The
-carried expander makes such a spec and stays open; that is catenae's finding (section 2.3). A q31
+carried expander makes such a spec and stays open; that is catenae's finding (section 2.4). A q31
 gate closed throughout settles short of its range by the floors of its release and attack, 0.0017
 dB at a release of 4800 frames and 0.0172 dB at 48,000, as the expander's does (the audit's
 numerics reviewer).
@@ -548,7 +573,7 @@ None is open. The draft's Q1 is G13.
    filter and without), a link case for its designer at each level, the float rows of section 10.4
    with the build's own directory and the Bench job's gate (G17), `bench/baselines.json`,
    `bench/README.md`, and `NOTICE.md`, `PLAN.md` (Y12) and `CLAUDE.md`. Its description states the
-   findings raised in catenae (section 2.3). When it lands the breakout's proof is whole.
+   findings raised in catenae (section 2.4). When it lands the breakout's proof is whole.
 2. **Fixed point** (G5): q15, q31 and Q4.27, the refusal of G15, the battery's fixed-point part,
    section 9's quantization measured on the stage, and the q31 rows with
    `callmax_design_q31_gate`.
@@ -574,6 +599,8 @@ The example, its C ABI section, its notebook and its page come with catedyn's gu
 
 - Its books were not read: Reiss and McPherson's chapter 6 and DAFX 4.2.3 are cited by their
   records, and the card cites neither for the gate's shape until one is read (section 2.2).
+- No freedom-to-operate search was made; section 2.3 records the patents read and how they were
+  found.
 - The sketch builds no filtered `detect` form, and measures q31 alone of the fixed formats at a
   hysteresis above 0; q15's quantization is the audit's numbers, not the stage's.
 - The designer's cost, the worst call, `.text` and the configuration's and state's sizes on each key
