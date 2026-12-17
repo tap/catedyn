@@ -2,8 +2,9 @@
 
 # The gate: the expander's sibling, with hysteresis
 
-**Status: a draft over the maintainer's answers of 2026-12-17 (G1 to G12) and its sketch. Not yet
-audited, and nothing in the library has changed.** This is catedyn's first design, the roadmap's
+**Status: a draft over the maintainer's answers of 2026-12-17 (G1 to G12) and its sketch, audited
+the same day, the audit's six questions answered (G13 to G18) and the revision by them to come.
+Nothing in the library has changed.** This is catedyn's first design, the roadmap's
 first stage (`PLAN.md` section 8, Y11), and the gate of catenae's breakout plan
 (`docs/design/breakout.md` in catenae, E11): a stage written by hand and wholly outside catenae, so
 that what it needs of catenae and cannot reach is a finding. Its first pull request is the last
@@ -41,6 +42,19 @@ recommended.
 | G10 | The gate's own rows are gated against catedyn's own baselines, `bench/baselines.json`, by catenae's `scripts/icount.py` with the prefix `catedyn_icount_`, in the same Bench job on the six keys beside the 29 compared rows, the numbers copied from the first run that measures them. |
 | G11 | The gate's example and its guide page come with or after CB8, which starts catedyn's guide: a drum's microphone gated by its kick as the key, and the look-ahead composed with `delay` (G4). The gate's own pull requests are the stage, its battery and its rows. |
 | G12 | The design is written over a throwaway sketch, its behaviour measured and its cost counted on the five QEMU keys and the host, then audited. |
+
+The design was audited on 2026-12-17 (`docs/audits/2026-12-17-gate-design.md`), and the maintainer
+answered that record's six questions the same day, each as recommended. The document and its
+sketch are not yet revised by them.
+
+| Row | What was settled |
+|---|---|
+| G13 | (Q1) A static `gate::is_open(const state&)`. Its card says it reads the trigger, y1 at 0, the hold included and ahead of the gain; that it is read on the chain's thread between calls and reaches another thread through a mailbox; and that it means nothing before a reset. |
+| G14 | (Q2) G6's equivalence holds with contraction off, the battery's flags, as catenae's numeric contracts are pinned. The card says a consumer's float build on a target that fuses may differ from the expander by ulps, and `measure 1` runs on the Arm keys. |
+| G15 | (Q3) In fixed point the gate's designer refuses, `status::out_of_range`, a release whose first step from 0 to the range floors to 0, and the card states the bound. The expander's own gap goes to catenae as a finding, a row of the breakout's section 4. |
+| G16 | (Q4) The gate refuses an opening threshold below -192 dB at any hysteresis, and the equivalence is stated over every spec both designers accept. |
+| G17 | (Q5) catedyn's own rows are built into a directory of their own, listed apart from `icount_scenarios.txt`, and the Bench job gates them against `bench/baselines.json` with their own `--build-dir`. catenae is unchanged. |
+| G18 | (Q6) The gate's rows run a signal of their own, whose quiet stretches outlast the hold and which has a level between the thresholds after a loud one, so each row opens, holds, releases and stays closed; a row closed throughout is added; each states its frames in each phase; the expander it is compared with runs the same signal, hard, and keyed for the keyed rows. The 29 carried rows are not touched. |
 
 ## 2. Scope, sources, and what the work changes
 

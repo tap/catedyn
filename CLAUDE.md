@@ -22,7 +22,9 @@ checksum or a finding (`.github/workflows/bench.yml`).
 `docs/design/gate.md`, over the maintainer's answers of 2026-12-17 (G1 to G12) and a throwaway
 sketch (`docs/sketches/gate/`, measured on the host and counted on catenae's six keys). It was
 audited the same day (`docs/audits/2026-12-17-gate-design.md`, 33 findings, 6 major; the lead's
-checks are `docs/sketches/gate/audit/`), and its six questions, Q1 to Q6, are the maintainer's.
+checks are `docs/sketches/gate/audit/`), and the maintainer answered its six questions the same
+day, each as recommended (the design's G13 to G18); the design and its sketch are to be revised by
+them.
 Its records are catedyn's: its response goes in `docs/audits/`, its decision becomes Y12.
 
 ## How to work here

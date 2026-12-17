@@ -125,7 +125,7 @@ The breakout plan's rows that are catedyn's:
 |---|---|---|
 | CB5 | **The seed**: the carry and its check, the build over catenae at the pin, the requirements as `CDY-` and their trace, the tree's file for the source checks, CI on every leg with the nightly, and a compressor of two bands composed from catenae's holders. | Written. |
 | CB6 | **The rows**: the ratchet's three workloads carried, counted in one Bench job beside catenae's at the pin, counts and checksums compared exactly. | Written. |
-| The gate | `expander`'s sibling with hysteresis, the roadmap's first: a design, an audit, a decision, then the stage. | Designed: `docs/design/gate.md`, a draft over the maintainer's G1 to G12 and its sketch, audited on 2026-12-17 (`docs/audits/2026-12-17-gate-design.md`, 33 findings, 6 major), its six questions the maintainer's. |
+| The gate | `expander`'s sibling with hysteresis, the roadmap's first: a design, an audit, a decision, then the stage. | Designed: `docs/design/gate.md`, a draft over the maintainer's G1 to G12 and its sketch, audited on 2026-12-17 (`docs/audits/2026-12-17-gate-design.md`, 33 findings, 6 major), its six questions answered as recommended (the design's G13 to G18), its revision by them to come. |
 | CB8 | **The pages and the probes**: the examples' programs (with a flush-to-zero helper of catedyn's own), the C ABI's sections, the notebooks, catedyn's guide (Dynamics, Leveling, keyed dynamics), and the probe sets with their ceilings and link gates. | |
 
 After catenae's removal (its CB9) the carry is retired, the carried files become catedyn's own,

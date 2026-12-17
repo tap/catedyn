@@ -540,7 +540,8 @@ holds. It is catenae's file, carried, so the finding is catenae's, not the gate'
 
 ## What is the maintainer's
 
-Each choice comes with the lead's recommendation. None is acted on in this change. The draft put
+Each choice comes with the lead's recommendation. None is acted on in this change. The maintainer
+answered all six the same day, each as recommended: they are the design's G13 to G18. The draft put
 one question, Q1, which the audit's findings bear on; the audit's own are numbered from Q2.
 
 | | Choice | Recommended |
