@@ -1,0 +1,134 @@
+# catedyn: the plan
+
+catedyn is dynamics processing for audio written on catenae: stages that measure a level, of
+their input or of a key, compute a gain from it and apply it. It is catenae's breakout of its
+dynamics (catenae's decision D66 and its plan, `docs/design/breakout.md`, whose E1 to E35 are the
+maintainer's), and a library like any other written on catenae: it meets catenae's public
+contracts and uses nothing private to it. This file says what is decided for catedyn; catenae's
+`PLAN.md` and its breakout plan say why.
+
+## 1. Decisions
+
+Each is the maintainer's, and settled. The E numbers are the breakout plan's.
+
+| | Decision |
+|---|---|
+| Y1 | **The line** (E2). A stage that measures a level, of its input or of a key, computes a gain from it and applies it belongs here. `compressor`, `limiter`, `expander` and `agc`, with `detect` and everything of theirs, are its first stages. |
+| Y2 | **Namespace `catedyn::`**, opened by `CATEDYN_BEGIN_NAMESPACE` and closed by `CATEDYN_END_NAMESPACE` (`include/catedyn/namespace.h`), an inline namespace inside it spelled by catenae's `CATENAE_CHECKS_NAMESPACE`, so a compiled function's name carries the check level and an object built at one level does not link into an image built at the other (E9). A trait of catenae's is specialised in `namespace catenae`. |
+| Y3 | **catenae is a checkout at a pin** (E26). No submodule and no `FetchContent`. The pin is `catenae.pin`; the checkout is `../catenae`, or where `CATEDYN_CATENAE_ROOT` names it; an including project's own `catenae::catenae` wins; configure stops when the checkout is not at the pin, unless `-DCATEDYN_CHECK_PIN=OFF` (`cmake/catedyn_catenae.cmake`). `scripts/fetch_catenae.sh` fetches it. |
+| Y4 | **The carried files are a script's output** (E20). Until the stages leave catenae, catenae's copy is the source: the library, its batteries, its compile-fail cases, the examples' table headers and the requirement documents are `scripts/carry.py`'s output from catenae at the pin, made again when the pin moves, never edited by hand. A fix is made in catenae. CI runs `scripts/carry.py --check`. |
+| Y5 | **The requirements are `CDY-`** (E28), their numbers kept while the script runs and closed up once when it is retired, `NOTICE.md` then listing each identifier that moved. A carried test that cites a requirement of catenae's that stays keeps its `CAT-`. |
+| Y6 | **catenae's rules, by name** (E31), as section 3 lists them, with the few it does not adopt and why. |
+| Y7 | **CMake alone**, until waf is asked for (E31). |
+| Y8 | **Every leg from the seed** (E31): section 6's. catenae's CI does not build catedyn; catedyn's nightly builds against catenae's `main` beside its pin and reports, and a break found there is raised in catenae (E30). |
+| Y9 | **No licence is chosen** (E33): no licence file and no identifier. The banner is `Copyright 2026 Timothy Place`. |
+| Y10 | **`main` is reached by pull request.** It was seeded with `README.md` and `NOTICE.md` alone (E32, `ca412f1`). |
+| Y11 | **The roadmap's order** (E34): the gate, the broadcast chain, the ducker, the multiband compressor (section 8). |
+
+## 2. What is here
+
+`include/catedyn/` and `src/` are the library: `compressor`, `limiter`, `expander` and their
+designs (`dynamics_design.h`, the designer `src/dynamics_design.cpp`), their kernel
+(`detail/dynamics_kernel.h`), the leveler `agc` and its design, and `detect`, what a stage takes
+its level of. `catedyn/catedyn.h` includes every public header. `tests/` is the battery in three
+images (`catedyn_tests_dynamics`, `catedyn_tests_agc`, `catedyn_tests_detect`), with the
+compile-fail cases (`tests/compile_fail/`), the link cases (`tests/link/`) and catedyn's own
+fixtures (`tests/fixtures/catedyn_fixtures/`). `examples/` holds the table headers the battery
+includes. `requirements/` holds the StrictDoc documents. `NOTICE.md` lists what is carried and
+what is written here from catenae's.
+
+Written here, not carried: the build (`CMakeLists.txt`, `cmake/`, `tests/CMakeLists.txt`), the
+namespace's macros and the umbrella, the fixtures, `examples/loudness.h` (a K-weighting table),
+the composition of two bands (`tests/test_multiband.cpp`), the tables' test
+(`tests/test_tables.cpp`), the link probe, the scripts, `workshop.toml` and the workflows.
+
+## 3. The rules adopted from catenae
+
+catedyn adopts these of catenae's decisions by name, as catenae's `PLAN.md` words them, with
+catedyn's names where they name catenae's:
+
+- D2: strict C++17, one code path, clean at 17, 20 and 23.
+- D21 and D22: no exceptions, no RTTI, no heap; what can fail returns a `status` or an
+  `expected`, outside the audio path.
+- D34, D50 and D54: a stage is a configuration; its state and its workspace are plain
+  aggregates. D49: the configuration resets the state.
+- D6, D13, D29 and D42: channel counts, formats, ratios and layouts are compile-time; a chain
+  is a type. D35 and D10: a stage publishes how its output arrives.
+- D27: run-time checks where a caller's buffers enter, the library's promises at the audit
+  level.
+- D24 and D36: a stage is `<name><S, ...>`, the sample type first and always written.
+- D4: templates whose numbers matter are headers, the rest one static library.
+- D40: include guards, `CATEDYN_<PATH>_<FILE>_H`. D20 and D30: naming and formatting, by
+  catenae's `.clang-format` and `.clang-tidy`.
+- D31: warnings are errors under catenae's sets. D23: MISRA C++:2023 and ASIL B in mind,
+  nothing claimed.
+- D12: published literature only, cited; honest limits stated and pinned by a test.
+- D32: a header's requirements are a StrictDoc document, each limit a requirement a test pins.
+- D53: a guide chapter is written by a spawned agent on the Fable model.
+- STYLE.md and the glossary's words; one home per fact; a measured number quoted with the
+  command that reproduces it, and never typed in.
+
+Not adopted: D26, the amalgamation (catedyn ships none); D28, the FFT back ends (catedyn has
+no transform); waf (Y7). D3's rule of no submodules holds by Y3.
+
+## 4. Build and test
+
+```sh
+scripts/fetch_catenae.sh                       # catenae at the pin, into ../catenae
+cmake -S . -B build -DCMAKE_BUILD_TYPE=Release # -DCATENAE_CHECKS=audit, -DCATENAE_CXX_STANDARD=20
+cmake --build build
+ctest --test-dir build --output-on-failure     # -L compile_fail, -L link
+python3 scripts/carry.py --check               # the carried files are the script's output
+python3 scripts/carry.py                       # write them again, after the pin moves
+```
+
+catenae's source checks read this tree's `workshop.toml` when given `--root .`:
+`check_guards.py`, `check_layout.py`, `check_umbrella.py`, `check_detail.py`,
+`check_requirements.py` (the trace, with catenae's `CAT-` read from `../catenae`), and with a
+Clang compile database `check_naming.py` and `check_shifts.py`. The cross legs take catenae's
+toolchain files: `-DCMAKE_TOOLCHAIN_FILE=../catenae/cmake/arm-cortex-m4-mps2.cmake` and the
+others, as catenae's `CLAUDE.md` says.
+
+## 5. The carry
+
+`scripts/carry.py` qualifies each name of catenae's that the dynamics use unqualified
+(`scripts/carry_names.txt`, which `--discover` finds again by compiling), moves each
+specialisation of a trait of catenae's into `namespace catenae`, makes each message
+`"catedyn: ..."`, each requirement of the dynamics `CDY-`, each guard the one its new path asks
+for, and formats its output with catenae's `.clang-format`. When the pin moves the script is run
+again and its output committed with the pin, in one change.
+
+## 6. The legs
+
+Linux GCC 13 and Clang 18, Windows MSVC, macOS AppleClang, ASan with UBSan, the Cortex-M4 with
+soft float, the M4F, the M33 and the M55 under `qemu-system-arm`, and Hexagon under
+`qemu-hexagon`, each at C++17 and both check levels, against catenae at the pin
+(`.github/workflows/ci.yml`). A job checks the carry, the sources and the trace. The nightly
+builds Linux GCC 13 and Clang 18 at both levels against catenae's `main`.
+
+## 7. Milestones
+
+The breakout plan's rows that are catedyn's:
+
+| | What | State |
+|---|---|---|
+| CB5 | **The seed**: the carry and its check, the build over catenae at the pin, the requirements as `CDY-` and their trace, the tree's file for the source checks, CI on every leg with the nightly, and a compressor of two bands composed from catenae's holders. | Written. |
+| CB6 | **The rows**: the ratchet's three workloads carried, counted in one Bench job beside catenae's at the pin, counts and checksums compared exactly. | |
+| The gate | `expander`'s sibling with hysteresis, the roadmap's first: a design, an audit, a decision, then the stage. | |
+| CB8 | **The pages and the probes**: the examples' programs (with a flush-to-zero helper of catedyn's own), the C ABI's sections, the notebooks, catedyn's guide (Dynamics, Leveling, keyed dynamics), and the probe sets with their ceilings and link gates. | |
+
+After catenae's removal (its CB9) the carry is retired, the carried files become catedyn's own,
+and the requirements' numbers are closed up (Y5).
+
+## 8. The roadmap
+
+In the maintainer's order (Y11). None is designed: each gets a design and a decision of its own
+here. The breakout plan's section 8 says what each would show of the architecture and what it may
+ask of catenae.
+
+1. **A noise gate**: `expander`'s sibling with hysteresis, two thresholds.
+2. **A broadcast chain**: a high-pass, the leveler, a compressor and the look-ahead limiter, as
+   one named thing with its designs.
+3. **A ducker**: a gain that a key takes down by a set depth, with the hold a ducker is asked for.
+4. **A multiband compressor**: a band split, a compressor a band, and their sum, which
+   `tests/test_multiband.cpp` composes at two bands today.
