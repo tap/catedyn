@@ -34,13 +34,15 @@ its level of. `catedyn/catedyn.h` includes every public header. `tests/` is the 
 images (`catedyn_tests_dynamics`, `catedyn_tests_agc`, `catedyn_tests_detect`), with the
 compile-fail cases (`tests/compile_fail/`), the link cases (`tests/link/`) and catedyn's own
 fixtures (`tests/fixtures/catedyn_fixtures/`). `examples/` holds the table headers the battery
-includes. `requirements/` holds the StrictDoc documents. `NOTICE.md` lists what is carried and
+includes. `bench/` holds the ratchet's three workloads of the dynamics, 29 rows, each counted beside
+catenae's row of the same name (section 6). `requirements/` holds the StrictDoc documents. `NOTICE.md` lists what is carried and
 what is written here from catenae's.
 
 Written here, not carried: the build (`CMakeLists.txt`, `cmake/`, `tests/CMakeLists.txt`), the
 namespace's macros and the umbrella, the fixtures, `examples/loudness.h` (a K-weighting table),
 the composition of two bands (`tests/test_multiband.cpp`), the tables' test
-(`tests/test_tables.cpp`), the link probe, the scripts, `workshop.toml` and the workflows.
+(`tests/test_tables.cpp`), the link probe, the bench's build (`bench/CMakeLists.txt`), the scripts,
+`workshop.toml` and the workflows.
 
 ## 3. The rules adopted from catenae
 
@@ -106,6 +108,14 @@ soft float, the M4F, the M33 and the M55 under `qemu-system-arm`, and Hexagon un
 (`.github/workflows/ci.yml`). A job checks the carry, the sources and the trace. The nightly
 builds Linux GCC 13 and Clang 18 at both levels against catenae's `main`.
 
+The same cost is measured on catenae's six keys (`.github/workflows/bench.yml`): the Cortex-M4 with
+soft float, the M4F, the M33 and the M55 under `qemu-system-arm`, Hexagon under a plugin-enabled
+`qemu-hexagon`, and the host under callgrind. On each, one job builds catenae's rows at the pin and
+catedyn's with one toolchain, records catenae's counts and checksums with catenae's
+`scripts/icount.py --report-only --record`, and gates catedyn's against them exactly with
+`--compare-json`: 29 rows on the QEMU keys and 21 on the host, which counts no `callmax_` row. A
+difference of one instruction fails the job, and is a finding.
+
 ## 7. Milestones
 
 The breakout plan's rows that are catedyn's:
@@ -113,7 +123,7 @@ The breakout plan's rows that are catedyn's:
 | | What | State |
 |---|---|---|
 | CB5 | **The seed**: the carry and its check, the build over catenae at the pin, the requirements as `CDY-` and their trace, the tree's file for the source checks, CI on every leg with the nightly, and a compressor of two bands composed from catenae's holders. | Written. |
-| CB6 | **The rows**: the ratchet's three workloads carried, counted in one Bench job beside catenae's at the pin, counts and checksums compared exactly. | |
+| CB6 | **The rows**: the ratchet's three workloads carried, counted in one Bench job beside catenae's at the pin, counts and checksums compared exactly. | Written. |
 | The gate | `expander`'s sibling with hysteresis, the roadmap's first: a design, an audit, a decision, then the stage. | |
 | CB8 | **The pages and the probes**: the examples' programs (with a flush-to-zero helper of catedyn's own), the C ABI's sections, the notebooks, catedyn's guide (Dynamics, Leveling, keyed dynamics), and the probe sets with their ceilings and link gates. | |
 

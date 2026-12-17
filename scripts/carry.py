@@ -26,6 +26,8 @@ What is carried, and by what rules:
                 batteries, catenae's fixtures read as catedyn's, and an expected message of the
                 library's read as catedyn's.
   the tables    the examples' headers the batteries include, into examples/.
+  the workloads the ratchet's three of the dynamics, into bench/icount/: as the batteries, each
+                binary named catedyn_icount_ where catenae's is catenae_icount_.
   the documents the dynamics' requirement documents and their grammar, into requirements/.
 
 Everywhere: an include of a carried header names catedyn's, a header's guard is the one its new
@@ -66,6 +68,9 @@ CASE_HELD = re.compile(r"^(control|key|backing)_in_(agc_weighting|detect_filter)
 
 TABLES = {f"examples/{n}": f"examples/{n}" for n in
           ["dynamics_tables.h", "leveling_tables.h", "leveling.h", "ducking.h"]}
+
+# The ratchet's workloads of the dynamics, counted beside catenae's (bench/CMakeLists.txt).
+BENCH = {f"bench/icount/{n}_main.cpp": f"bench/icount/{n}_main.cpp" for n in ["agc", "dynamics", "dynamics_design"]}
 
 DOCUMENTS = {f"requirements/{n}.sdoc": f"requirements/{n}.sdoc" for n in
              ["agc", "compressor", "limiter", "expander", "dynamics_design", "detect"]}
@@ -182,6 +187,11 @@ def user(text: str, to: str, names: dict[str, set[str]]) -> str:
     return requirements(text)
 
 
+def workload(text: str, to: str, names: dict[str, set[str]]) -> str:
+    """A workload of the ratchet: as a battery, its binary catedyn_icount_ where it was catenae_icount_."""
+    return user(text, to, names).replace("catenae_icount_", "catedyn_icount_")
+
+
 def case(text: str, to: str, names: dict[str, set[str]], messages: set[str]) -> str:
     """A compile-fail case: its expected message is catedyn's where the library now says it."""
     text = user(text, to, names)
@@ -225,8 +235,8 @@ def cases(catenae: pathlib.Path) -> dict[str, str]:
 
 def carried(catenae: pathlib.Path) -> list[str]:
     """Every carried file's path in catedyn, NOTICE.md aside."""
-    return sorted([*LIBRARY.values(), *BATTERIES.values(), *TABLES.values(), *cases(catenae).values(),
-                   *DOCUMENTS.values()])
+    return sorted([*LIBRARY.values(), *BATTERIES.values(), *TABLES.values(), *BENCH.values(),
+                   *cases(catenae).values(), *DOCUMENTS.values()])
 
 
 def carry(catenae: pathlib.Path, pin: str) -> dict[str, str]:
@@ -237,6 +247,8 @@ def carry(catenae: pathlib.Path, pin: str) -> dict[str, str]:
     messages = {m.group(1) for text in out.values() for m in re.finditer(r'"catedyn: ((?:\\.|[^"\\])*)"', text)}
     for rel, to in {**BATTERIES, **TABLES}.items():
         out[to] = user((catenae / rel).read_text(), to, names)
+    for rel, to in BENCH.items():
+        out[to] = workload((catenae / rel).read_text(), to, names)
     for rel, to in cases(catenae).items():
         out[to] = case((catenae / rel).read_text(), to, names, messages)
     for rel, to in DOCUMENTS.items():
@@ -250,7 +262,7 @@ def notice(catenae: pathlib.Path, pin: str, carried: list[str]) -> str:
     """NOTICE.md with its list of carried files, between its markers, made again."""
     text = NOTICE.read_text()
     begin, end = text.index(NOTICE_BEGIN), text.index(NOTICE_END)
-    sources = {to: rel for rel, to in {**LIBRARY, **BATTERIES, **TABLES, **DOCUMENTS, **cases(catenae)}.items()}
+    sources = {to: rel for rel, to in {**LIBRARY, **BATTERIES, **TABLES, **BENCH, **DOCUMENTS, **cases(catenae)}.items()}
     rows = [f"| `{to}` | `{sources[to]}` |" for to in carried]
     listed = "\n".join([NOTICE_BEGIN, "",
                         f"Carried from catenae at `{pin}` by `scripts/carry.py`, {len(rows)} files:", "",

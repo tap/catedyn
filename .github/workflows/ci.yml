@@ -272,7 +272,7 @@ jobs:
         if: ${{ !cancelled() }}
         env:
           CXX: clang++-18
-        run: cmake -S . -B build -DCMAKE_EXPORT_COMPILE_COMMANDS=ON
+        run: cmake -S . -B build -DCMAKE_EXPORT_COMPILE_COMMANDS=ON -DCATEDYN_BUILD_BENCH=ON
 
       - name: Naming (catenae's prefixes by access)
         if: ${{ !cancelled() }}

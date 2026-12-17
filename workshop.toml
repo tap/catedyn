@@ -13,7 +13,7 @@ namespace_prefix = "CATEDYN_"            # check_layout.py: CATEDYN_BEGIN_NAMESP
 [public_surface]
 # check_detail.py: the code held to catenae's public surface, here the whole tree's: no
 # catenae/detail/ header, no catenae::detail name and none of catenae's namespace macros.
-dirs = ["include", "src", "tests", "examples"]
+dirs = ["include", "src", "tests", "examples", "bench"]
 
 [requirements]
 # check_requirements.py: catedyn's own requirements are CDY-; its tests cite catenae's too, which
