@@ -18,14 +18,17 @@ dynamics carried (`bench/icount/`), their 29 rows built by `bench/CMakeLists.txt
 catenae's six keys beside catenae's rows of the same names at the pin, equal to the instruction and
 checksum or a finding (`.github/workflows/bench.yml`).
 
-**The gate**, catedyn's first design and the roadmap's first stage, is drafted:
+**The gate**, catedyn's first design and the roadmap's first stage, is designed:
 `docs/design/gate.md`, over the maintainer's answers of 2026-12-17 (G1 to G12) and a throwaway
 sketch (`docs/sketches/gate/`, measured on the host and counted on catenae's six keys). It was
 audited the same day (`docs/audits/2026-12-17-gate-design.md`, 33 findings, 6 major; the lead's
 checks are `docs/sketches/gate/audit/`), and the maintainer answered its six questions the same
-day, each as recommended (the design's G13 to G18); the design and its sketch are to be revised by
-them.
-Its records are catedyn's: its response goes in `docs/audits/`, its decision becomes Y12.
+day, each as recommended (the design's G13 to G18). The design and its sketch are revised by them
+and by every finding (`docs/audits/2026-12-17-gate-design-response.md` says what was done for each;
+the sketch as audited is kept in `audit/`), and the design is for the maintainer to decide: its
+decision becomes Y12. Two findings are catenae's, raised with the first pull request as rows of the
+breakout's section 4: the expander's fixed-point release whose first step floors to 0, and the
+carried ratchet's comment that every detector releases.
 
 ## How to work here
 

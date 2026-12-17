@@ -19,8 +19,8 @@
 #include <vector>
 
 #include "catedyn/expander.h"
-#include "gate_sketch.h"
-#include "gate_tables.h"
+#include "gate_sketch_as_audited.h"
+#include "gate_tables_as_audited.h"
 
 namespace {
 

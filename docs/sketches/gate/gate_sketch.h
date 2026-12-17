@@ -3,15 +3,15 @@
 //
 // Copyright 2026 Timothy Place
 //
-// Not library code (docs/design/gate.md): what the design measures and counts. The gate is the
-// expander's detector (detail/dynamics_kernel.h's detect_fall: a fall overrides the release, after
-// the hold) under a reduction of two values, 0 or the range, chosen by two thresholds: at or above
-// the opening threshold it is 0; below it, 0 while the gate is open and the level at or above the
-// closing threshold; the range otherwise. Open means the release stage y1 is 0: a frame whose
-// reduction is 0 sets it there and restarts the hold, so the gate is open from the frame that opens
-// it until the hold has run out and the release has begun. At no hysteresis the closing threshold
-// is the opening one and the reduction is the expander's at a ratio of infinity and a hard knee.
-// No filter, input or key: what the design needs to measure.
+// Not library code (docs/design/gate.md): what the design measures and counts, revised by the
+// audit's answers (G13 to G18); audit/gate_sketch_as_audited.h is the sketch as audited. The gate
+// is the expander's detector (detail/dynamics_kernel.h's detect_fall: a fall overrides the
+// release, after the hold) under the expander's reduction at a ratio of infinity and a hard knee,
+// overridden to 0 while the gate is open and the level at or above the closing threshold. Open
+// means the release stage y1 is 0: a frame whose reduction is 0 sets it there and restarts the
+// hold. At no hysteresis the closing threshold is the opening one, the override never changes the
+// reduction, and the gate is the expander by construction. No filter: what the design needs to
+// measure.
 
 #ifndef GATE_SKETCH_H
 #define GATE_SKETCH_H
@@ -57,33 +57,63 @@ struct gate_design {
         return expander.numbers();
     }
 
-    /// From a spec, by the expander's designer and the hysteresis in the level's units.
-    static gate_design from_spec(const gate_spec& g) noexcept {
-        const expander_type e = *expander_type::from_spec(expander_of(g));
+    /// From a spec: the expander's designer at a ratio of infinity and a hard knee, then the
+    /// closing threshold, refused in dB in double before it is converted and checked again after.
+    /// Refused: a hysteresis negative or not finite (invalid_argument); an opening or a closing
+    /// threshold below -192 dB, and in fixed point a release whose first step from 0 to the range
+    /// floors to 0, which would never close (out_of_range); and whatever the expander refuses.
+    static catenae::expected<gate_design, catenae::status> from_spec(const gate_spec& g) noexcept {
+        if (!std::isfinite(g.hysteresis_db) || g.hysteresis_db < 0.0) {
+            return catenae::unexpected(catenae::status::invalid_argument);
+        }
+        const auto made = expander_type::from_spec(expander_of(g));
+        if (!made) {
+            return catenae::unexpected(made.error());
+        }
+        if (g.threshold_db < -192.0 || g.threshold_db - g.hysteresis_db < -192.0) {
+            return catenae::unexpected(catenae::status::out_of_range);
+        }
+        const expander_type e = *made;
+        const numbers_type& n = e.numbers();
+        value_type          close{};
         if constexpr (catenae::format_traits<S>::is_fixed_point) {
             const double bits = g.hysteresis_db / (20.0 * std::log10(2.0)) * 16777216.0;
-            return {e, e.numbers().threshold - static_cast<std::int32_t>(std::llround(bits))};
+            close             = static_cast<value_type>(static_cast<double>(n.threshold) - std::round(bits));
+            std::int32_t  y1 = 0;
+            std::int32_t  y  = 0;
+            std::uint32_t hold = 0;
+            catedyn::detail::detect_fall(n.range, y1, y, hold, n);
+            if (y1 == 0) {
+                return catenae::unexpected(catenae::status::out_of_range);
+            }
+            if (close > n.threshold || close < catedyn::detail::k_dynamics_fixed_lowest) {
+                return catenae::unexpected(catenae::status::out_of_range);
+            }
         }
         else {
             const double nepers = g.hysteresis_db * std::log(10.0) / 20.0;
-            return {e, static_cast<value_type>(static_cast<double>(e.numbers().threshold) - nepers)};
+            close               = static_cast<value_type>(static_cast<double>(n.threshold) - nepers);
+            if (close > n.threshold || close < catedyn::detail::k_dynamics_lowest<value_type>) {
+                return catenae::unexpected(catenae::status::out_of_range);
+            }
         }
+        return gate_design{e, close};
     }
 };
 
 namespace detail {
 
-    /// The gate's reduction at level x: 0 at or above the opening threshold, 0 while open (y1 at
-    /// 0) at or above the closing one, the range otherwise, a NaN level included.
+    /// The gate's reduction at level x: the expander's at a ratio of infinity and a hard knee (0
+    /// at or above the opening threshold, the range below it and at a NaN level), overridden to 0
+    /// while open (y1 at 0) at or above the closing threshold. At no hysteresis the override
+    /// changes nothing, since at or above the threshold the expander's is 0 already.
     template <typename T, typename N>
     constexpr T gate_reduction(T x, T y1, const N& n, T close) noexcept {
-        if (x >= n.threshold) {
+        const T r = catedyn::detail::expander_reduction(x, n);
+        if (r > T{0} && !(y1 > T{0}) && x >= close) {
             return T{0};
         }
-        if (!(y1 > T{0}) && x >= close) {
-            return T{0};
-        }
-        return n.range;
+        return r;
     }
 
 } // namespace detail

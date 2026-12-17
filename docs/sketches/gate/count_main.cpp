@@ -1,21 +1,29 @@
 // Copyright 2026 Timothy Place
 //
-// Throwaway: the gate counted beside the expander, on catedyn's ratchet's signal
-// (bench/icount/dynamics_main.cpp's: 1000 callbacks of 64 stereo frames of noise stepping every 8
-// callbacks through -70, -30, -12 and +6 dBFS, or -72, -30, -12 and 0 in q31), one scenario per
-// binary:
+// Throwaway: the gate counted beside the expander at a ratio of infinity and a hard knee, on the
+// gate's own signal (count_signal.h: 1000 calls of 64 stereo frames that open, hold, release and
+// close a gate of hold 480), one scenario per binary:
 //
-//   sketch_icount_gate_f32           SKETCH_KIND=0: gate<float, 2>, 6 dB of hysteresis
-//   sketch_icount_gate0_f32          1: gate<float, 2>, none
-//   sketch_icount_hard_expander_f32  2: expander<float, 2> at a ratio of infinity, a hard knee
-//   sketch_icount_gate_q31           3: gate<q31, 2>, 6 dB
-//   sketch_icount_gate0_q31          4: gate<q31, 2>, none
-//   sketch_icount_hard_expander_q31  5: expander<q31, 2>, as 2
-//   sketch_icount_gate_key1_f32      6: gate<float, 2, detect::key<1>>, 6 dB
-//   sketch_icount_gate_key1_q31      7: gate<q31, 2, detect::key<1>>, 6 dB
+//   sketch_icount_gate_f32                    SKETCH_KIND=0: gate<float, 2>, 6 dB of hysteresis
+//   sketch_icount_gate0_f32                   1: gate<float, 2>, none
+//   sketch_icount_hard_expander_f32           2: expander<float, 2>, the gate's at no hysteresis
+//   sketch_icount_gate_q31                    3: gate<q31, 2>, 6 dB
+//   sketch_icount_gate0_q31                   4: gate<q31, 2>, none
+//   sketch_icount_hard_expander_q31           5: expander<q31, 2>, as 2
+//   sketch_icount_gate_key1_f32               6: gate<float, 2, detect::key<1>>, 6 dB
+//   sketch_icount_hard_expander_key1_f32      7: expander<float, 2, detect::key<1>>, as 2
+//   sketch_icount_gate_key1_q31               8: gate<q31, 2, detect::key<1>>, 6 dB
+//   sketch_icount_hard_expander_key1_q31      9: expander<q31, 2, detect::key<1>>, as 2
+//   sketch_icount_closed_gate_f32             10: 0, every call at -72.2 dB, closed throughout
+//   sketch_icount_closed_hard_expander_f32    11: 2, the same
+//   sketch_icount_closed_gate_q31             12: 3, the same
+//   sketch_icount_closed_hard_expander_q31    13: 5, the same
+//   sketch_icount_overhead_f32                14: the signal alone, no stage
+//   sketch_icount_overhead_q31                15: the same in q31
 //
-// The gate at no hysteresis and the expander print the same checksum. The design is
-// gate_tables.h's, constant, so no designer runs where it is counted.
+// A key is the louder channel of each frame. The designs are gate_tables.h's, constant, so no
+// designer runs where a row is counted. The overhead rows are what each row's count includes of
+// the signal and the checksum.
 
 #include <array>
 #include <cinttypes>
@@ -29,6 +37,7 @@
 #include "catedyn/expander.h"
 #include "catenae/chain.h"
 #include "catenae/compiler.h"
+#include "count_signal.h"
 #include "gate_tables.h"
 
 #ifndef SKETCH_KIND
@@ -39,61 +48,51 @@ extern "C" std::uint64_t catenae_host_counted() noexcept;
 
 namespace {
 
-    constexpr int           k_blocks    = 1000;
     constexpr std::uint64_t k_fnv_basis = 14695981039346656037ull;
     constexpr std::uint64_t k_fnv_prime = 1099511628211ull;
 
-#if SKETCH_KIND == 0
+    using key1 = catedyn::detect::key<1>;
+
+#if SKETCH_KIND == 0 || SKETCH_KIND == 10
     constexpr auto k_path = catenae::chain(gate_sketch::gate<float, 2>{sketch_tables::gate_f32});
 #elif SKETCH_KIND == 1
     constexpr auto k_path = catenae::chain(gate_sketch::gate<float, 2>{sketch_tables::gate0_f32});
-#elif SKETCH_KIND == 2
+#elif SKETCH_KIND == 2 || SKETCH_KIND == 11
     constexpr auto k_path = catenae::chain(catedyn::expander<float, 2>{sketch_tables::gate0_f32.expander});
-#elif SKETCH_KIND == 3
+#elif SKETCH_KIND == 3 || SKETCH_KIND == 12
     constexpr auto k_path = catenae::chain(gate_sketch::gate<catenae::q31, 2>{sketch_tables::gate_q31});
 #elif SKETCH_KIND == 4
     constexpr auto k_path = catenae::chain(gate_sketch::gate<catenae::q31, 2>{sketch_tables::gate0_q31});
-#elif SKETCH_KIND == 5
+#elif SKETCH_KIND == 5 || SKETCH_KIND == 13
     constexpr auto k_path = catenae::chain(catedyn::expander<catenae::q31, 2>{sketch_tables::gate0_q31.expander});
 #elif SKETCH_KIND == 6
-    using keyed_t         = gate_sketch::gate<float, 2, catedyn::detect::key<1>>;
+    using keyed_t         = gate_sketch::gate<float, 2, key1>;
     constexpr auto k_path = catenae::chain(keyed_t{sketch_tables::gate_f32});
 #elif SKETCH_KIND == 7
-    using keyed_t         = gate_sketch::gate<catenae::q31, 2, catedyn::detect::key<1>>;
+    using keyed_t         = catedyn::expander<float, 2, key1>;
+    constexpr auto k_path = catenae::chain(keyed_t{sketch_tables::gate0_f32.expander});
+#elif SKETCH_KIND == 8
+    using keyed_t         = gate_sketch::gate<catenae::q31, 2, key1>;
     constexpr auto k_path = catenae::chain(keyed_t{sketch_tables::gate_q31});
+#elif SKETCH_KIND == 9
+    using keyed_t         = catedyn::expander<catenae::q31, 2, key1>;
+    constexpr auto k_path = catenae::chain(keyed_t{sketch_tables::gate0_q31.expander});
+#elif SKETCH_KIND == 14 || SKETCH_KIND == 15
 #else
-#error "SKETCH_KIND: 0 to 7"
+#error "SKETCH_KIND: 0 to 15"
 #endif
 
-    constexpr bool k_q31   = SKETCH_KIND == 3 || SKETCH_KIND == 4 || SKETCH_KIND == 5 || SKETCH_KIND == 7;
-    constexpr bool k_keyed = SKETCH_KIND >= 6;
-    using value_type       = std::conditional_t<k_q31, std::int32_t, float>;
-    using path_t           = decltype(k_path);
+    constexpr bool k_q31 = SKETCH_KIND == 3 || SKETCH_KIND == 4 || SKETCH_KIND == 5 || SKETCH_KIND == 8
+                           || SKETCH_KIND == 9 || SKETCH_KIND == 12 || SKETCH_KIND == 13 || SKETCH_KIND == 15;
+    constexpr bool k_keyed    = SKETCH_KIND >= 6 && SKETCH_KIND <= 9;
+    constexpr bool k_closed   = SKETCH_KIND >= 10 && SKETCH_KIND <= 13;
+    constexpr bool k_overhead = SKETCH_KIND >= 14;
+    using value_type          = std::conditional_t<k_q31, std::int32_t, float>;
 
+#if SKETCH_KIND < 14
+    using path_t = decltype(k_path);
     CATENAE_CONSTINIT catenae::memory_of<path_t> s_memory{};
-
-    constexpr std::array<float, 4>        k_levels   = {3.1622777e-4f, 3.1622777e-2f, 0.25118864f, 1.9952623f};
-    constexpr std::array<std::int32_t, 4> k_divisors = {4096, 32, 4, 1};
-
-    template <typename T>
-    auto level_at(int block) noexcept {
-        if constexpr (std::is_integral_v<T>) {
-            return k_divisors[static_cast<std::size_t>(block / 8) % k_divisors.size()];
-        }
-        else {
-            return k_levels[static_cast<std::size_t>(block / 8) % k_levels.size()];
-        }
-    }
-
-    template <typename T, typename L>
-    T noise(std::uint32_t seed, L level) noexcept {
-        if constexpr (std::is_same_v<T, std::int32_t>) {
-            return static_cast<std::int32_t>(seed) / level;
-        }
-        else {
-            return level * (static_cast<float>(seed >> 8) / 8388608.0f - 1.0f);
-        }
-    }
+#endif
 
 } // namespace
 
@@ -102,15 +101,16 @@ extern "C" CATENAE_PROBE_NOINLINE std::uint64_t catenae_host_counted() noexcept 
     std::array<value_type, 64 * 2> out{};
     std::uint64_t                  hash = k_fnv_basis;
     std::uint32_t                  seed = 1;
+#if SKETCH_KIND < 14
     k_path.reset(s_memory.state);
-    for (int block = 0; block < k_blocks; ++block) {
-        const auto level = level_at<value_type>(block);
-        for (value_type& v : in) {
-            seed = seed * 1664525u + 1013904223u;
-            v    = noise<value_type>(seed, level);
+#endif
+    for (int call = 0; call < gate_signal::calls; ++call) {
+        gate_signal::fill(call, k_closed, seed, in.data());
+        if constexpr (k_overhead) {
+            out = in;
         }
-        if constexpr (k_keyed) {
-#if SKETCH_KIND >= 6
+        else if constexpr (k_keyed) {
+#if SKETCH_KIND >= 6 && SKETCH_KIND <= 9
             auto magnitude = [](auto v) noexcept {
                 if constexpr (std::is_integral_v<decltype(v)>) {
                     const auto w = static_cast<std::int64_t>(v);
@@ -130,7 +130,9 @@ extern "C" CATENAE_PROBE_NOINLINE std::uint64_t catenae_host_counted() noexcept 
 #endif
         }
         else {
+#if SKETCH_KIND < 14
             k_path.process(s_memory, in, out);
+#endif
         }
         for (const std::size_t at : {std::size_t{0}, out.size() - 1}) {
             std::uint32_t bits = 0;

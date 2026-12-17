@@ -12,7 +12,7 @@
 #include <cstring>
 
 #include "catedyn/expander.h"
-#include "gate_tables.h"
+#include "gate_tables_as_audited.h"
 
 namespace {
 

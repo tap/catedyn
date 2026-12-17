@@ -12,7 +12,7 @@
 
 namespace {
 
-    constexpr gate_sketch::gate_spec k_spec{-50.0, 6.0, 40.0, 48.0, 2400u, 4800.0};
+    constexpr gate_sketch::gate_spec k_spec{-50.0, 6.0, 40.0, 48.0, 480u, 480.0};
 
     void print_float(const char* name, const gate_sketch::gate_design<float>& d) {
         const auto& n = d.numbers();
@@ -40,16 +40,16 @@ namespace {
 
 int main() {
     std::printf("// Copyright 2026 Timothy Place\n//\n// Throwaway: tables.cpp's output, the gate's design for "
-                "the workload,\n// {-50 dB, 6 dB of hysteresis, a 40 dB range, attack 48, hold 2400, release "
-                "4800}, and the\n// same at no hysteresis, the expander at a ratio of infinity and a hard knee.\n\n"
+                "the workload,\n// {-50 dB, 6 dB of hysteresis, a 40 dB range, attack 48, hold 480, release "
+                "480}, and the\n// same at no hysteresis, the expander at a ratio of infinity and a hard knee.\n\n"
                 "#ifndef GATE_TABLES_H\n#define GATE_TABLES_H\n\n#include <limits>\n\n#include \"gate_sketch.h\"\n\n"
                 "namespace sketch_tables {\n\n");
-    print_float("gate_f32", gate_sketch::gate_design<float>::from_spec(k_spec));
-    print_q31("gate_q31", gate_sketch::gate_design<catenae::q31>::from_spec(k_spec));
+    print_float("gate_f32", *gate_sketch::gate_design<float>::from_spec(k_spec));
+    print_q31("gate_q31", *gate_sketch::gate_design<catenae::q31>::from_spec(k_spec));
     gate_sketch::gate_spec none = k_spec;
     none.hysteresis_db          = 0.0;
-    print_float("gate0_f32", gate_sketch::gate_design<float>::from_spec(none));
-    print_q31("gate0_q31", gate_sketch::gate_design<catenae::q31>::from_spec(none));
+    print_float("gate0_f32", *gate_sketch::gate_design<float>::from_spec(none));
+    print_q31("gate0_q31", *gate_sketch::gate_design<catenae::q31>::from_spec(none));
     std::printf("\n} // namespace sketch_tables\n\n#endif // GATE_TABLES_H\n");
     return 0;
 }
