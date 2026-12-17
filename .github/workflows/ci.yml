@@ -1,0 +1,325 @@
+name: CI
+
+# catedyn's legs (catenae's docs/design/breakout.md, section 6): Linux GCC 13 and Clang 18, MSVC,
+# AppleClang, ASan with UBSan, the four Cortex-M legs under qemu-system-arm and Hexagon under
+# qemu-hexagon, each at both check levels, against catenae at the commit catenae.pin names
+# (scripts/fetch_catenae.sh puts it at ../catenae, where the build finds it). The cross legs take
+# their toolchain files and their install scripts from that checkout, as catenae's own legs do.
+#
+# The checks job runs the carry's --check (the carried files are scripts/carry.py's output from
+# catenae at the pin, never edited by hand), catenae's source checks over this tree
+# (workshop.toml), the requirements' trace, clang-format over the files written here and
+# clang-tidy over every unit.
+#
+# The nightly builds Linux GCC 13 and Clang 18 at both levels against catenae's main, off the
+# pin (-DCATEDYN_CHECK_PIN=OFF), so that a change to catenae that breaks catedyn is seen before
+# the pin moves to it. It runs neither the carry's --check, which is of the pin, nor the other
+# legs, which the pin's next move runs.
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    - cron: "41 13 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.event_name }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch' }}
+
+env:
+  # Four tests at a time, a runner's four processors.
+  CTEST_COMMON: --no-tests=error --output-on-failure --parallel 4
+
+jobs:
+  hosted:
+    name: ${{ matrix.name }}, C++17
+    if: github.event_name != 'schedule'
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Linux GCC 13
+            os: ubuntu-24.04
+            cxx: g++-13
+          - name: Linux Clang 18
+            os: ubuntu-24.04
+            cxx: clang++-18
+          - name: Windows MSVC
+            os: windows-latest
+            cxx: ""
+          - name: macOS AppleClang
+            os: macos-latest
+            cxx: ""
+    steps:
+      - uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6
+
+      - name: Fetch catenae at the pin
+        shell: bash
+        run: scripts/fetch_catenae.sh
+
+      - name: Compiler
+        shell: bash
+        run: |
+          if [ -n "${{ matrix.cxx }}" ]; then "${{ matrix.cxx }}" --version | head -1; fi
+          cmake --version | head -1
+
+      - name: Configure, build and test (boundary)
+        shell: bash
+        run: |
+          if [ -n "${{ matrix.cxx }}" ]; then export CXX="${{ matrix.cxx }}"; fi
+          cmake -S . -B build-boundary -DCMAKE_BUILD_TYPE=Release -DCATENAE_CHECKS=boundary
+          cmake --build build-boundary --config Release -j 4
+          ctest --test-dir build-boundary -C Release $CTEST_COMMON
+
+      - name: Configure, build and test (audit)
+        shell: bash
+        run: |
+          if [ -n "${{ matrix.cxx }}" ]; then export CXX="${{ matrix.cxx }}"; fi
+          cmake -S . -B build-audit -DCMAKE_BUILD_TYPE=Release -DCATENAE_CHECKS=audit
+          cmake --build build-audit --config Release -j 4
+          ctest --test-dir build-audit -C Release $CTEST_COMMON
+
+  # Against catenae's main, off the pin: the nightly alone.
+  nightly:
+    name: ${{ matrix.name }} against catenae's main
+    if: github.event_name == 'schedule'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Linux GCC 13
+            cxx: g++-13
+          - name: Linux Clang 18
+            cxx: clang++-18
+    env:
+      CXX: ${{ matrix.cxx }}
+    steps:
+      - uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6
+
+      - name: Fetch catenae's main
+        run: scripts/fetch_catenae.sh "" main
+
+      - name: Configure, build and test (boundary, then audit)
+        run: |
+          for level in boundary audit; do
+            cmake -S . -B build-$level -DCMAKE_BUILD_TYPE=Release -DCATENAE_CHECKS=$level -DCATEDYN_CHECK_PIN=OFF
+            cmake --build build-$level -j 4
+            ctest --test-dir build-$level $CTEST_COMMON
+          done
+
+  sanitizers:
+    name: ASan + UBSan, C++17
+    if: github.event_name != 'schedule'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    env:
+      CC: cc
+      CXX: clang++-18
+      FLAGS: -fsanitize=address,undefined -fno-sanitize-recover=all -fno-omit-frame-pointer
+      UBSAN_OPTIONS: print_stacktrace=1
+    steps:
+      - uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6
+
+      - name: Fetch catenae at the pin
+        run: scripts/fetch_catenae.sh
+
+      - name: Install Clang's runtime libraries
+        run: ../catenae/scripts/apt_install.sh --no-install-recommends libclang-rt-18-dev
+
+      - name: Configure, build and test (boundary, then audit)
+        run: |
+          for level in boundary audit; do
+            cmake -S . -B build-$level -DCMAKE_BUILD_TYPE=RelWithDebInfo -DCATENAE_CHECKS=$level \
+              -DCMAKE_CXX_FLAGS="$FLAGS" -DCMAKE_EXE_LINKER_FLAGS="$FLAGS"
+            cmake --build build-$level -j 4
+            ctest --test-dir build-$level $CTEST_COMMON
+          done
+
+  cortex-m:
+    name: ${{ matrix.name }} (QEMU)
+    if: github.event_name != 'schedule'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Cortex-M4, soft float
+            toolchain: arm-cortex-m4-mps2.cmake
+            extra: -DCATENAE_M4_FPU=OFF
+          - name: Cortex-M4F
+            toolchain: arm-cortex-m4-mps2.cmake
+            extra: -DCATENAE_M4_FPU=ON
+          - name: Cortex-M33
+            toolchain: arm-cortex-m33-mps2.cmake
+            extra: ""
+          - name: Cortex-M55
+            toolchain: arm-cortex-m55-mps3.cmake
+            extra: ""
+    steps:
+      - uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6
+
+      - name: Fetch catenae at the pin
+        run: scripts/fetch_catenae.sh
+
+      # The Arm toolchain is ~600 MB of .debs and the runners' apt mirror throttles; cached .debs
+      # make the install an index refresh, as on catenae's legs.
+      - name: Runner image (for the package cache key)
+        id: apt-image
+        run: |
+          echo "os=${ImageOS:-unknown}-${ImageVersion:-unknown}" >> "$GITHUB_OUTPUT"
+          echo "family=${ImageOS:-unknown}" >> "$GITHUB_OUTPUT"
+      - name: Cache the Arm toolchain packages
+        uses: actions/cache@27d5ce7f107fe9357f9df03efb73ab90386fccae # v5
+        with:
+          path: ~/apt-archives
+          key: apt-arm-toolchain-${{ steps.apt-image.outputs.os }}-1
+          restore-keys: apt-arm-toolchain-${{ steps.apt-image.outputs.family }}-
+      - name: Install the Arm GNU toolchain and QEMU
+        run: >
+          ../catenae/scripts/apt_install.sh --archives "$HOME/apt-archives" --no-install-recommends
+          gcc-arm-none-eabi libnewlib-arm-none-eabi libstdc++-arm-none-eabi-newlib qemu-system-arm
+
+      - name: Toolchain versions
+        run: |
+          arm-none-eabi-gcc --version | head -1
+          qemu-system-arm --version | head -1
+
+      - name: Configure, build and test under emulation (boundary, then audit)
+        run: |
+          for level in boundary audit; do
+            cmake -S . -B build-$level -DCMAKE_BUILD_TYPE=MinSizeRel -DCATENAE_CHECKS=$level \
+              -DCMAKE_TOOLCHAIN_FILE=../catenae/cmake/${{ matrix.toolchain }} ${{ matrix.extra }}
+            cmake --build build-$level -j 4
+            ctest --test-dir build-$level --no-tests=error --parallel 4 -V
+          done
+
+  hexagon:
+    name: Hexagon (QEMU)
+    if: github.event_name != 'schedule'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    env:
+      # catenae's pin of CodeLinaro's toolchain (its ci.yml), which its fetch script verifies.
+      HEXAGON_TOOLCHAIN_URL: https://artifacts.codelinaro.org/artifactory/codelinaro-toolchain-for-hexagon/22.1.8/clang+llvm-22.1.8-cross-hexagon-unknown-linux-musl.tar.zst
+      HEXAGON_TOOLCHAIN_SHA256: "bda9462a5eee4357d217341042b26c18b0d57d31ad21875e67e1286e7223a6c9"
+    steps:
+      - uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6
+
+      - name: Fetch catenae at the pin
+        run: scripts/fetch_catenae.sh
+
+      - name: Install qemu-user and the compiler's libc++
+        run: >
+          ../catenae/scripts/apt_install.sh --no-install-recommends qemu-user zstd libc++1 libc++abi1
+          libunwind-18
+
+      - name: Cache the Hexagon toolchain
+        uses: actions/cache@27d5ce7f107fe9357f9df03efb73ab90386fccae # v5
+        with:
+          path: ~/hexagon
+          key: hexagon-toolchain-${{ env.HEXAGON_TOOLCHAIN_SHA256 }}-1
+
+      - name: Fetch and verify the Hexagon toolchain
+        run: ../catenae/scripts/fetch_hexagon_toolchain.sh "$HOME/hexagon" | tail -1 >> "$GITHUB_ENV"
+
+      - name: Toolchain versions
+        run: |
+          "$HEXAGON_TOOLCHAIN_ROOT/bin/hexagon-unknown-linux-musl-clang++" --version | head -1
+          qemu-hexagon --version | head -1
+
+      - name: Configure, build and test under emulation (boundary, then audit)
+        run: |
+          for level in boundary audit; do
+            cmake -S . -B build-$level -DCMAKE_BUILD_TYPE=Release -DCATENAE_CHECKS=$level \
+              -DCMAKE_TOOLCHAIN_FILE=../catenae/cmake/hexagon-linux-musl.cmake
+            cmake --build build-$level -j 4
+            ctest --test-dir build-$level $CTEST_COMMON
+          done
+
+  checks:
+    name: The carry, the source checks and the trace
+    if: github.event_name != 'schedule'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6
+
+      - name: Fetch catenae at the pin
+        run: scripts/fetch_catenae.sh
+
+      - name: Install tools
+        run: ../catenae/scripts/apt_install.sh --no-install-recommends clang-format-18 clang-tidy-18 clang-tools-18
+
+      - name: The carried files are the script's output from catenae at the pin
+        run: python3 scripts/carry.py --check
+
+      - name: clang-format over the files written here
+        if: ${{ !cancelled() }}
+        run: |
+          git ls-files '*.h' '*.cpp' | grep -vxF -f <(python3 scripts/carry.py --list) \
+            | xargs clang-format-18 --dry-run --Werror
+
+      - name: Compile database (Clang)
+        if: ${{ !cancelled() }}
+        env:
+          CXX: clang++-18
+        run: cmake -S . -B build -DCMAKE_EXPORT_COMPILE_COMMANDS=ON
+
+      - name: Naming (catenae's prefixes by access)
+        if: ${{ !cancelled() }}
+        run: python3 ../catenae/scripts/check_naming.py -p build --root .
+      - name: Raw signed shifts
+        if: ${{ !cancelled() }}
+        run: python3 ../catenae/scripts/check_shifts.py -p build --root .
+      - name: Include guards
+        if: ${{ !cancelled() }}
+        run: python3 ../catenae/scripts/check_guards.py --root .
+      - name: The layout clang-format cannot hold
+        if: ${{ !cancelled() }}
+        run: python3 ../catenae/scripts/check_layout.py --root .
+      - name: The umbrella header includes every public header
+        if: ${{ !cancelled() }}
+        run: python3 ../catenae/scripts/check_umbrella.py --root .
+      - name: catenae's public surface alone
+        if: ${{ !cancelled() }}
+        run: python3 ../catenae/scripts/check_detail.py --root .
+      - name: The requirements trace
+        if: ${{ !cancelled() }}
+        run: |
+          python3 ../catenae/scripts/check_requirements.py --root . --checkout CAT=../catenae --trace trace.md
+          { echo "### The requirements trace"; echo; cat trace.md; } >> "$GITHUB_STEP_SUMMARY"
+      - name: clang-tidy (every finding an error)
+        if: ${{ !cancelled() }}
+        run: |
+          python3 -c "
+          import json, pathlib
+          here = str(pathlib.Path('.').resolve()) + '/'
+          files = [e['file'] for e in json.load(open('build/compile_commands.json'))]
+          print('\n'.join(f for f in dict.fromkeys(files) if f.startswith(here) and '_deps' not in f))" \
+            | xargs -P 4 -n 1 clang-tidy-18 -p build --quiet --warnings-as-errors='*'
+
+  # The one check a protected main would require of this workflow: every job passed, or was
+  # skipped by its kind of run (the nightly's job on every other, the rest on the nightly).
+  gate:
+    name: CI gate
+    if: always()
+    needs: [hosted, nightly, sanitizers, cortex-m, hexagon, checks]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Every job passed
+        env:
+          NEEDS: ${{ toJSON(needs) }}
+        run: |
+          echo "$NEEDS" | jq -r 'to_entries[] | "\(.key): \(.value.result)"'
+          bad=$(echo "$NEEDS" | jq -r 'to_entries[] | select(.value.result != "success" and .value.result != "skipped") | .key')
+          if [ -n "$bad" ]; then echo "not success:" $bad; exit 1; fi

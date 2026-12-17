@@ -1,0 +1,22 @@
+# Copyright 2026 Timothy Place
+#
+# What catenae's workshop reads of this tree: the names its source checks are written in
+# (catenae's workshop.toml and docs/design/breakout.md, E16). The checks are catenae's, run from a
+# checkout of it at the pin: python3 ../catenae/scripts/check_guards.py --root . and the like.
+
+[headers]
+guard_prefix = "CATEDYN_"                # check_guards.py: CATEDYN_<PATH>_<FILE>_H,
+include_dir = "include/catedyn"          # its path taken under this directory
+umbrella = "include/catedyn/catedyn.h"   # check_umbrella.py: every header of include_dir, once
+namespace_prefix = "CATEDYN_"            # check_layout.py: CATEDYN_BEGIN_NAMESPACE and the like
+
+[public_surface]
+# check_detail.py: the code held to catenae's public surface, here the whole tree's: no
+# catenae/detail/ header, no catenae::detail name and none of catenae's namespace macros.
+dirs = ["include", "src", "tests", "examples"]
+
+[requirements]
+# check_requirements.py: catedyn's own requirements are CDY-; its tests cite catenae's too, which
+# a checkout of catenae beside this one declares (--checkout CAT=DIR names another).
+prefix = "CDY"
+cited = [{ prefix = "CAT", checkout = "../catenae" }]
