@@ -35,7 +35,8 @@ images (`catedyn_tests_dynamics`, `catedyn_tests_agc`, `catedyn_tests_detect`), 
 compile-fail cases (`tests/compile_fail/`), the link cases (`tests/link/`) and catedyn's own
 fixtures (`tests/fixtures/catedyn_fixtures/`). `examples/` holds the table headers the battery
 includes. `bench/` holds the ratchet's three workloads of the dynamics, 29 rows, each counted beside
-catenae's row of the same name (section 6). `requirements/` holds the StrictDoc documents. `NOTICE.md` lists what is carried and
+catenae's row of the same name (section 6). `requirements/` holds the StrictDoc documents. `docs/design/` holds a stage's design while it is
+decided and built, over a throwaway sketch in `docs/sketches/` that goes with its last pull request. `NOTICE.md` lists what is carried and
 what is written here from catenae's.
 
 Written here, not carried: the build (`CMakeLists.txt`, `cmake/`, `tests/CMakeLists.txt`), the
@@ -124,7 +125,7 @@ The breakout plan's rows that are catedyn's:
 |---|---|---|
 | CB5 | **The seed**: the carry and its check, the build over catenae at the pin, the requirements as `CDY-` and their trace, the tree's file for the source checks, CI on every leg with the nightly, and a compressor of two bands composed from catenae's holders. | Written. |
 | CB6 | **The rows**: the ratchet's three workloads carried, counted in one Bench job beside catenae's at the pin, counts and checksums compared exactly. | Written. |
-| The gate | `expander`'s sibling with hysteresis, the roadmap's first: a design, an audit, a decision, then the stage. | |
+| The gate | `expander`'s sibling with hysteresis, the roadmap's first: a design, an audit, a decision, then the stage. | Designed: `docs/design/gate.md`, a draft over the maintainer's G1 to G12 and its sketch, not yet audited. |
 | CB8 | **The pages and the probes**: the examples' programs (with a flush-to-zero helper of catedyn's own), the C ABI's sections, the notebooks, catedyn's guide (Dynamics, Leveling, keyed dynamics), and the probe sets with their ceilings and link gates. | |
 
 After catenae's removal (its CB9) the carry is retired, the carried files become catedyn's own,

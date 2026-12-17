@@ -18,6 +18,11 @@ dynamics carried (`bench/icount/`), their 29 rows built by `bench/CMakeLists.txt
 catenae's six keys beside catenae's rows of the same names at the pin, equal to the instruction and
 checksum or a finding (`.github/workflows/bench.yml`).
 
+**The gate**, catedyn's first design and the roadmap's first stage, is drafted:
+`docs/design/gate.md`, over the maintainer's answers of 2026-12-17 (G1 to G12) and a throwaway
+sketch (`docs/sketches/gate/`, measured on the host and counted on catenae's six keys), not yet
+audited. Its records are catedyn's: its audit goes in `docs/audits/`, its decision becomes Y12.
+
 ## How to work here
 
 - **The carried files are not edited by hand.** `scripts/carry.py --list` names them;

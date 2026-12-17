@@ -1,0 +1,49 @@
+measure 1: no hysteresis, the gate against the expander at a ratio of infinity, bit for bit
+  float  signal 0 hold    0: 480000 of 480000 frames equal
+  float  signal 0 hold  480: 480000 of 480000 frames equal
+  float  signal 0 hold 2400: 480000 of 480000 frames equal
+  float  signal 1 hold    0: 480000 of 480000 frames equal
+  float  signal 1 hold  480: 480000 of 480000 frames equal
+  float  signal 1 hold 2400: 480000 of 480000 frames equal
+  float  signal 2 hold    0: 480000 of 480000 frames equal
+  float  signal 2 hold  480: 480000 of 480000 frames equal
+  float  signal 2 hold 2400: 480000 of 480000 frames equal
+  double signal 0 hold    0: 480000 of 480000 frames equal
+  double signal 0 hold  480: 480000 of 480000 frames equal
+  double signal 0 hold 2400: 480000 of 480000 frames equal
+  double signal 1 hold    0: 480000 of 480000 frames equal
+  double signal 1 hold  480: 480000 of 480000 frames equal
+  double signal 1 hold 2400: 480000 of 480000 frames equal
+  double signal 2 hold    0: 480000 of 480000 frames equal
+  double signal 2 hold  480: 480000 of 480000 frames equal
+  double signal 2 hold 2400: 480000 of 480000 frames equal
+  q31    signal 0 hold    0: 480000 of 480000 frames equal
+  q31    signal 0 hold  480: 480000 of 480000 frames equal
+  q31    signal 0 hold 2400: 480000 of 480000 frames equal
+  q31    signal 1 hold    0: 480000 of 480000 frames equal
+  q31    signal 1 hold  480: 480000 of 480000 frames equal
+  q31    signal 1 hold 2400: 480000 of 480000 frames equal
+  q31    signal 2 hold    0: 480000 of 480000 frames equal
+  q31    signal 2 hold  480: 480000 of 480000 frames equal
+  q31    signal 2 hold 2400: 480000 of 480000 frames equal
+
+measure 2: openings in 60 s, a 1 kHz tone swinging -53 to -47 dB twice a second, a 60 Hz hum at -62 dB (closing in every swing: 121; their sum peaks at -50.4 dB)
+  hysteresis dB:        0        1        3        6       10
+  hold     0:       62400    62400    62400    62400    62400
+  hold    24:       19561    14281     6601      121        1
+  hold    48:        2041     1561      121        1        1
+  hold   480:         121        1        1        1        1
+  hold  2400:         121        1        1        1        1
+
+measure 3: the shortest hold (frames) that keeps a steady tone at -40 dB open for 10 s, against half its period
+        Hz       half  hyst  0  hyst  1  hyst  3  hyst  6  hyst 10
+        20     1200.0      245      219      173      121       77
+        40      600.0      123      109       87       61       39
+       100      240.0       49       43       35       25       15
+      1000       24.0        5        5        3        3        1
+
+measure 4: -40 dB, then -53 dB (between the threshold and a closing one 6 dB under it), -80 dB, and -53 dB again; hold 480
+  frame  4000: in  -40.0 dB, gate  -40.0 dB, expander  -40.0 dB
+  frame 12000: in  -53.0 dB, gate  -53.0 dB, expander  -83.1 dB
+  frame 17000: in  -80.0 dB, gate  -94.1 dB, expander -116.5 dB
+  frame 40000: in  -53.0 dB, gate  -92.8 dB, expander  -93.0 dB
