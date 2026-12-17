@@ -24,26 +24,30 @@ Each is the maintainer's, and settled. The E numbers are the breakout plan's.
 | Y9 | **No licence is chosen** (E33): no licence file and no identifier. The banner is `Copyright 2026 Timothy Place`. |
 | Y10 | **`main` is reached by pull request.** It was seeded with `README.md` and `NOTICE.md` alone (E32, `ca412f1`). |
 | Y11 | **The roadmap's order** (E34): the gate, the broadcast chain, the ducker, the multiband compressor (section 8). |
+| Y12 | **The gate** (`docs/design/gate.md`, its G1 to G18, decided 2026-12-17): `gate<S, Ch, Detect, Chunk>`, `expander`'s sibling with hysteresis, its reduction the expander's at a ratio of infinity and a hard knee held at 0 while it is open and its level at or above the closing threshold, so that at no hysteresis it is the expander bit for bit with contraction off; every format, in two pull requests, float and double first; its own rows built and gated apart from the 29 compared. |
 
 ## 2. What is here
 
 `include/catedyn/` and `src/` are the library: `compressor`, `limiter`, `expander` and their
 designs (`dynamics_design.h`, the designer `src/dynamics_design.cpp`), their kernel
-(`detail/dynamics_kernel.h`), the leveler `agc` and its design, and `detect`, what a stage takes
-its level of. `catedyn/catedyn.h` includes every public header. `tests/` is the battery in three
-images (`catedyn_tests_dynamics`, `catedyn_tests_agc`, `catedyn_tests_detect`), with the
-compile-fail cases (`tests/compile_fail/`), the link cases (`tests/link/`) and catedyn's own
-fixtures (`tests/fixtures/catedyn_fixtures/`). `examples/` holds the table headers the battery
-includes. `bench/` holds the ratchet's three workloads of the dynamics, 29 rows, each counted beside
-catenae's row of the same name (section 6). `requirements/` holds the StrictDoc documents. `docs/design/` holds a stage's design while it is
+(`detail/dynamics_kernel.h`), the leveler `agc` and its design, `detect`, what a stage takes
+its level of, and catedyn's own `gate` and its design (`gate.h`, `gate_design.h`, the designer
+`src/gate_design.cpp`). `catedyn/catedyn.h` includes every public header. `tests/` is the battery in
+four images (`catedyn_tests_dynamics`, `catedyn_tests_agc`, `catedyn_tests_detect`,
+`catedyn_tests_gate`), with the compile-fail cases (`tests/compile_fail/`), the link cases
+(`tests/link/`) and catedyn's own fixtures (`tests/fixtures/catedyn_fixtures/`). `examples/` holds
+the table headers the battery and the rows include. `bench/` holds the ratchet's three workloads of
+the dynamics, 29 rows, each counted beside catenae's row of the same name, and the gate's own rows,
+gated against `bench/baselines.json` (section 6, `bench/README.md`). `requirements/` holds the StrictDoc documents. `docs/design/` holds a stage's design while it is
 decided and built, over a throwaway sketch in `docs/sketches/` that goes with its last pull request. `NOTICE.md` lists what is carried and
 what is written here from catenae's.
 
 Written here, not carried: the build (`CMakeLists.txt`, `cmake/`, `tests/CMakeLists.txt`), the
 namespace's macros and the umbrella, the fixtures, `examples/loudness.h` (a K-weighting table),
 the composition of two bands (`tests/test_multiband.cpp`), the tables' test
-(`tests/test_tables.cpp`), the link probe, the bench's build (`bench/CMakeLists.txt`), the scripts,
-`workshop.toml` and the workflows.
+(`tests/test_tables.cpp`), the link probes, the bench's build (`bench/CMakeLists.txt`), the scripts,
+`workshop.toml` and the workflows; and the gate, all of it: its headers, designer, battery,
+requirements, compile-fail and link cases, tables and rows.
 
 ## 3. The rules adopted from catenae
 
@@ -115,7 +119,11 @@ soft float, the M4F, the M33 and the M55 under `qemu-system-arm`, Hexagon under 
 catedyn's with one toolchain, records catenae's counts and checksums with catenae's
 `scripts/icount.py --report-only --record`, and gates catedyn's against them exactly with
 `--compare-json`: 29 rows on the QEMU keys and 21 on the host, which counts no `callmax_` row. A
-difference of one instruction fails the job, and is a finding.
+difference of one instruction fails the job, and is a finding. The same job gates catedyn's own
+rows, which catenae has none of, against `bench/baselines.json` within `icount.py`'s tolerance, as
+catenae's ratchet gates its own: built into a directory of their own, `bench/own` in the build
+(the compared rows' is `bench/carried`), and not written to the list from which catenae's rows are
+built (Y12). They are the gate's, seven on the QEMU keys and six on the host (`bench/README.md`).
 
 ## 7. Milestones
 
@@ -125,7 +133,7 @@ The breakout plan's rows that are catedyn's:
 |---|---|---|
 | CB5 | **The seed**: the carry and its check, the build over catenae at the pin, the requirements as `CDY-` and their trace, the tree's file for the source checks, CI on every leg with the nightly, and a compressor of two bands composed from catenae's holders. | Written. |
 | CB6 | **The rows**: the ratchet's three workloads carried, counted in one Bench job beside catenae's at the pin, counts and checksums compared exactly. | Written. |
-| The gate | `expander`'s sibling with hysteresis, the roadmap's first: a design, an audit, a decision, then the stage. | Designed: `docs/design/gate.md`, a draft over the maintainer's G1 to G12 and its sketch, audited on 2026-12-17 (`docs/audits/2026-12-17-gate-design.md`, 33 findings, 6 major), its six questions answered as recommended (the design's G13 to G18), and revised by them and by every finding (`docs/audits/2026-12-17-gate-design-response.md`), for the maintainer to decide; its decision will be Y12. |
+| The gate | `expander`'s sibling with hysteresis, the roadmap's first: a design, an audit, a decision, then the stage. | Decided (Y12): `docs/design/gate.md`, over the maintainer's G1 to G18, audited on 2026-12-17 (`docs/audits/2026-12-17-gate-design.md`, 33 findings, 6 major) and revised by every finding (`docs/audits/2026-12-17-gate-design-response.md`). Its first pull request, the stage in float and double, is written; its second, fixed point, follows. |
 | CB8 | **The pages and the probes**: the examples' programs (with a flush-to-zero helper of catedyn's own), the C ABI's sections, the notebooks, catedyn's guide (Dynamics, Leveling, keyed dynamics), and the probe sets with their ceilings and link gates. | |
 
 After catenae's removal (its CB9) the carry is retired, the carried files become catedyn's own,

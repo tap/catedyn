@@ -1,0 +1,243 @@
+[DOCUMENT]
+TITLE: gate
+METADATA:
+  COPYRIGHT: Copyright 2026 Timothy Place
+
+[GRAMMAR]
+IMPORT_FROM_FILE: catenae.sgra
+
+[TEXT]
+STATEMENT: >>>
+What ``gate`` (``include/catedyn/gate.h``) and its design (``include/catedyn/gate_design.h``)
+promise: the expander's sibling with hysteresis, open or closed by two thresholds, with a range
+and a hold, its channels linked by their largest level, from a design. Its design is
+``docs/design/gate.md``. A frame's level x is the log of the largest magnitude of its channels, at
+least 2^-32, of what its ``Detect`` names; T_o is the opening threshold, H the hysteresis and T_c
+= T_o - H the closing threshold; y1 is the expander's release stage and y the reduction it
+applies. *Open* is y1 at 0.
+<<<
+
+[REQUIREMENT]
+UID: CDY-GATE-001
+TITLE: Each frame's gain
+KIND: Promise
+WHEN: From reset, in place or not, the input cut into calls of any sizes.
+THEN: >>>
+Each frame's reduction r is the expander's at a ratio of infinity and a hard knee at T_o, 0 at or
+above T_o and the range below it, taken as 0 where y1 is 0 before the frame and x is at or above
+T_c. The expander's detector then runs on r: a fall in r sets y1 = r and restarts the hold; a rise
+waits out the hold, then moves y1 toward r by the release; y follows y1 by the attack; and the
+frame is multiplied by exp(-y), or copied where y is 0. Every channel takes the same gain, and the
+output is the same bits for any split into calls.
+<<<
+RATIONALE: >>>
+The override needs no state beyond the expander's: the release stage at 0 is the trigger, and the
+hysteresis is the condition under which a level below T_o keeps it there.
+<<<
+
+[REQUIREMENT]
+UID: CDY-GATE-002
+TITLE: Open, and what opens it
+KIND: Promise
+WHEN: A frame's level is at or above T_o; or the gate is open and it is at or above T_c; or the hold has run out below T_c.
+THEN: >>>
+A level at or above T_o opens the gate, and one at or above T_c keeps it open, each restarting the
+hold. When the hold runs out below T_c the release begins and the gate is closed, and from then
+only a level at or above T_o opens it again, however far the release has gone.
+<<<
+RATIONALE: >>>
+Once y1 has left 0 the override no longer applies, so the expander's reduction, the range below
+T_o, decides. A tone at -53 dB between T_o -50 dB and T_c -56 dB keeps an open gate open where the
+expander at T_o releases (-83.1 dB); after -80 dB has begun the release, the same tone leaves it
+closed: open to frame 14,873, closed from 19,200, cutting 23.6 dB there, 34.0 dB at 24,000 and
+39.8 dB at 40,000 (``ALevelBetweenTheThresholdsKeepsItOpenAndDoesNotReopenIt`` prints them).
+<<<
+
+[REQUIREMENT]
+UID: CDY-GATE-003
+TITLE: At no hysteresis, the expander
+KIND: Promise
+WHEN: The hysteresis is 0, over any spec both designers accept, in any detect form.
+THEN: >>>
+The gate is the expander of its design's numbers (``expander()``), every output bit, with
+contraction off, as catedyn's battery is built.
+<<<
+RATIONALE: >>>
+At no hysteresis T_c is T_o, and at or above T_o the expander's reduction is 0 already, so the
+override never changes it: the equality is by construction. Under a caller's flags a fused
+multiply-add may move the detector's last bits differently in the two stages' images, so a fused
+float build may differ from the expander by ulps.
+<<<
+
+[REQUIREMENT]
+UID: CDY-GATE-004
+TITLE: The spec's refusals
+KIND: Promise
+WHEN: ``gate_design<S>::from_spec()`` or the stage's ``from_spec()`` is given a spec.
+THEN: >>>
+It refuses, in this order: a hysteresis negative or not finite (``status::invalid_argument``);
+whatever the expander's designer refuses of the spec at a ratio of infinity and a hard knee, with
+its status; an opening threshold below -192 dB, or a closing one T_o - H below it, in dB in double
+(``status::out_of_range``); and, rounded to S, numbers outside the card's ranges
+(``status::out_of_range``). Otherwise its numbers are the expander's designer's for that spec and
+T_c = T_o - H ln 10 / 20 nepers, computed in double, exactly T_o at no hysteresis.
+<<<
+RATIONALE: >>>
+The floor is the one the expander's designer keeps a compressor's knee above, two thirds of a dB
+above silence's level of 2^-32 by more than rounding moves either, so silence always reads below
+T_c and a held gate shuts.
+<<<
+
+[REQUIREMENT]
+UID: CDY-GATE-005
+TITLE: A table
+KIND: Promise
+WHEN: ``gate_design<S>::from_table()`` is given numbers.
+THEN: >>>
+It takes numbers within the card's ranges, the expander's at a ratio of infinity and a hard knee,
+T_o and T_c at or above -192 dB and T_c at most T_o, and keeps them bit for bit; any other fails
+``check::table_rejected``, so no constant is made of it.
+<<<
+
+[REQUIREMENT]
+UID: CDY-GATE-006
+TITLE: Whether it is open
+KIND: Promise
+WHEN: ``gate::is_open(state)`` is read between calls, on the chain's thread, after a reset.
+THEN: >>>
+It is true where y1 is 0: from the frame that opens the gate, through the attack while the output
+is still cut, and through the hold; false from reset and from the release's first frame, while the
+output is still near unity.
+<<<
+
+[REQUIREMENT]
+UID: CDY-GATE-007
+TITLE: Its start, latency, tail and residue
+KIND: Promise
+WHEN: From reset, and silent.
+THEN: >>>
+From reset the gate is closed, y1 and y at the range and no hold running. Its exact latency is 0,
+its tail 0 frames and its residue 0: silence in is silence out.
+<<<
+
+[REQUIREMENT]
+UID: CDY-GATE-008
+TITLE: A new design
+KIND: Promise
+WHEN: A design is set between calls (``set_design()``).
+THEN: >>>
+It applies from the next call to the state as it stands: an open gate stays open while the level
+is at or above the new T_c, though below the new T_o.
+<<<
+
+[REQUIREMENT]
+UID: CDY-GATE-009
+TITLE: A filtered or keyed level
+KIND: Promise
+WHEN: ``Detect`` is ``detect::input<F>``, ``detect::key<K>`` or ``detect::key<K, F>``.
+THEN: >>>
+The level is taken of a filter's copy of the input, of the key, or of a filter's copy of the key,
+as the expander takes it, the audio never passing through the filter. Given its input as its key,
+a keyed gate is the unkeyed one, bit for bit. Held, in a flush, its key is silence and it is the
+run given a key of zeros: it shuts.
+<<<
+
+[REQUIREMENT]
+UID: CDY-GATE-010
+TITLE: Open, at rest
+KIND: Promise
+WHEN: The gate is open and y has come to rest at 0.
+THEN: The output is the input, bit for bit.
+
+[REQUIREMENT]
+UID: CDY-GATE-011
+TITLE: The hold a steady tone needs
+KIND: Limit
+WHEN: A steady tone of period P frames and peak L dB re full scale, at least T_o.
+THEN: >>>
+The tone spends W = (P / pi) asin(10^((T_c - L) / 20)) frames of each half period below T_c, and a
+hold of ceil(W) whole frames keeps the gate open at any phase; a shorter one lets it close near
+each zero crossing. The hysteresis lowers T_c and so the hold a tone needs: at 20 Hz 10 dB above
+T_o, 246 frames with none and 122 with 6 dB.
+<<<
+RATIONALE: >>>
+The level is each frame's peak, which a tone's zero crossings take below any threshold; the hold is
+what bridges them. ``TheHoldASteadyToneNeedsIsCeilW`` checks ceil(W) at eight phases and that
+floor(W) - 1 fails, at 20, 40, 100 and 1000 Hz, and prints W.
+<<<
+
+[REQUIREMENT]
+UID: CDY-GATE-012
+TITLE: A hold that does not bridge the dips
+KIND: Limit
+WHEN: The hold is shorter than a note's dips below T_c.
+THEN: >>>
+The release begins inside the note, and below T_o the gate cannot reopen, so it closes near T_o and
+the closing threshold is lost. A 90 Hz note decaying from -6 dB by 10 dB each 4800 frames, T_o -50
+dB, 6 dB of hysteresis and a release of 2400: at a hold of 0 it first closes at -7.7 dB and last at
+-49.8 dB, reopening 18,209 frames between; at 24, at -39.4 and -49.9 dB, 4,032; at 120 it closes
+once, at -52.8 dB. At no hold the hysteresis changes nothing, and a short release cuts a tone above
+T_o every half cycle: a 100 Hz tone at -40 dB, attack 48, is cut 7.43 dB at a release of 48 frames,
+0.94 dB at 480 and 0.10 dB at 4800.
+<<<
+
+[REQUIREMENT]
+UID: CDY-GATE-013
+TITLE: Chatter
+KIND: Limit
+WHEN: A signal's level swings about T_o.
+THEN: >>>
+The gate stays open through the swing only where T_c is below the swing's troughs and the hold
+bridges the frames between their peaks, both; either alone is not enough. A 1 kHz tone swinging
+-53 to -47 dB twice a second under a 60 Hz hum at -62 dB, its troughs peaking at -50.36 dB: with 3
+dB of hysteresis and a hold of 48 frames, or none and a hold of 480, the gate closes in every swing,
+opening 21 times in 10 s; with 6 dB and 48, or 1 dB and 480, it opens once.
+<<<
+
+[REQUIREMENT]
+UID: CDY-GATE-014
+TITLE: A NaN sample
+KIND: Limit
+WHEN: A sample is a NaN.
+THEN: It is passed through, a NaN out, and is not read as a level, open or closed.
+RATIONALE: >>>
+A NaN is not the largest of anything, so its frame's level is the largest of its other channels'
+magnitudes, or the floor's; the gain multiplies it as it does any other sample.
+<<<
+
+[REQUIREMENT]
+UID: CDY-GATE-015
+TITLE: A step within rounding at either threshold
+KIND: Limit
+WHEN: A steady level is within rounding of T_o from reset, or of T_c once open.
+THEN: >>>
+The gain steps from 0 to the range there, and the level may fall on either side of the step; it
+settles on one side, never between. A level 0.01 dB clear of either threshold is on its own side.
+<<<
+
+[REQUIREMENT]
+UID: CDY-GATE-016
+TITLE: A filter's latency
+KIND: Limit
+WHEN: The detector's filter has a latency.
+THEN: >>>
+The detection is delayed by it, the audio not: a filter that delays by n frames is the gate given
+its input or key n frames late.
+<<<
+
+[REQUIREMENT]
+UID: CDY-GATE-017
+TITLE: A silent key
+KIND: Limit
+WHEN: A keyed gate's key is silent, by ``run`` or by ``run_held``.
+THEN: The gate stays closed, every frame cut by the range, whatever its input.
+
+[REQUIREMENT]
+UID: CDY-GATE-018
+TITLE: A flush behind a matched latency
+KIND: Limit
+WHEN: A keyed gate stands behind a stage of latency n, its key delayed by the caller to match.
+THEN: >>>
+What comes out in the flush is detected against a silent key, so a hit there that its key would
+have opened is cut: 60 dB down at a range of 60 dB, where given its key it is 2.16 dB down.
+<<<

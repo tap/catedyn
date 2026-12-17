@@ -9,6 +9,9 @@ name: Bench
 # fails the job, and is a finding. The keys, their toolchains, the counting plugin and the
 # plugin-enabled qemu-hexagon are catenae's bench.yml's, and the workloads are built as catenae's
 # are (Release, C++17, boundary). The host key counts no callmax_ row, as catenae's does not.
+# catedyn's own rows, the gate's, which catenae has no row of, are built into their own directory
+# (bench/own in the build, the carried rows' bench/carried) and gated in the same job against
+# catedyn's bench/baselines.json, as catenae's ratchet gates its own (gate.md, section 10.4).
 on:
   push:
     branches: [main]
@@ -169,14 +172,25 @@ jobs:
           set -o pipefail
           plugin=""
           if [ "$KEY" != host ]; then plugin="--plugin $PLUGIN"; fi
-          python3 "$CATENAE/scripts/icount.py" --key "$KEY" --build-dir build-catedyn $plugin --prefix catedyn_icount_ \
-            --compare-json "catenae-$KEY.json" --record "catedyn-$KEY.json" | tee catedyn.txt
+          python3 "$CATENAE/scripts/icount.py" --key "$KEY" --build-dir build-catedyn/bench/carried $plugin \
+            --prefix catedyn_icount_ --compare-json "catenae-$KEY.json" --record "catedyn-$KEY.json" | tee catedyn.txt
+
+      - name: Count catedyn's own rows against its baselines
+        if: ${{ !cancelled() }}
+        run: |
+          set -o pipefail
+          plugin=""
+          if [ "$KEY" != host ]; then plugin="--plugin $PLUGIN"; fi
+          python3 "$CATENAE/scripts/icount.py" --key "$KEY" --build-dir build-catedyn/bench/own $plugin \
+            --prefix catedyn_icount_ --baselines bench/baselines.json --record "own-$KEY.json" | tee own.txt
 
       - name: Summary
         if: ${{ !cancelled() }}
         run: |
           { echo "### $KEY: catedyn's rows against catenae's at $(cat catenae.pin | cut -c1-12)"; echo
-            echo '```'; cat catedyn.txt 2>/dev/null; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+            echo '```'; cat catedyn.txt 2>/dev/null; echo '```'
+            echo; echo "### $KEY: catedyn's own rows against bench/baselines.json"; echo
+            echo '```'; cat own.txt 2>/dev/null; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Upload what was measured
         if: ${{ !cancelled() }}
@@ -186,4 +200,5 @@ jobs:
           path: |
             catenae-${{ matrix.key }}.json
             catedyn-${{ matrix.key }}.json
+            own-${{ matrix.key }}.json
           if-no-files-found: ignore

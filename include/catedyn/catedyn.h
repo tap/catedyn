@@ -1,5 +1,5 @@
 /// @file catedyn.h
-/// @brief Every public header of catedyn: the dynamics, their designs and their detector.
+/// @brief Every public header of catedyn: the dynamics, the gate, their designs and their detector.
 //
 // Copyright 2026 Timothy Place
 
@@ -12,6 +12,8 @@
 #include "catedyn/detect.h"
 #include "catedyn/dynamics_design.h"
 #include "catedyn/expander.h"
+#include "catedyn/gate.h"
+#include "catedyn/gate_design.h"
 #include "catedyn/limiter.h"
 #include "catedyn/namespace.h"
 

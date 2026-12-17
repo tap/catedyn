@@ -2,12 +2,13 @@
 
 # The gate: the expander's sibling, with hysteresis
 
-**Status: revised by the audit of 2026-12-17 and the maintainer's answers to it (G13 to G18), for
-him to decide. Nothing in the library has changed.** This is catedyn's first design, the roadmap's
-first stage (`PLAN.md` section 8, Y11), and the gate of catenae's breakout plan
-(`docs/design/breakout.md` in catenae, E11): a stage written by hand and wholly outside catenae, so
-that what it needs of catenae and cannot reach is a finding. Its first pull request is the last
-step of the breakout's proof; after it the maintainer decides the removal (that plan's 5.2).
+**Status: decided on 2026-12-17, catedyn's Y12, after the audit of that day and the maintainer's
+answers to it (G13 to G18). Its first pull request, the stage in float and double, is written.**
+This is catedyn's first design, the roadmap's first stage (`PLAN.md` section 8, Y11), and the
+gate of catenae's breakout plan (`docs/design/breakout.md` in catenae, E11): a stage written by hand
+and wholly outside catenae, so that what it needs of catenae and cannot reach is a finding. Its
+first pull request is the last step of the breakout's proof; after it the maintainer decides the
+removal (that plan's 5.2).
 
 Section 1 is what the maintainer settled, G1 to G18. Sections 2 to 10 are the design, each choice
 he made marked with its row, as (G3). Section 11 says what is open, section 12 what the design
