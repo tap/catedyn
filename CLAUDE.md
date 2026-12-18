@@ -20,12 +20,13 @@ checksum or a finding (`.github/workflows/bench.yml`).
 
 **The gate**, catedyn's first design and the roadmap's first stage, is decided (Y12, 2026-12-17):
 `docs/design/gate.md`, over the maintainer's answers of 2026-12-17 (G1 to G12) and a throwaway
-sketch (`docs/sketches/gate/`, measured on the host and counted on catenae's six keys). It was
-audited the same day (`docs/audits/2026-12-17-gate-design.md`, 33 findings, 6 major; the lead's
-checks are `docs/sketches/gate/audit/`), the maintainer answered its six questions each as
-recommended (the design's G13 to G18), and the design and its sketch are revised by them and by
-every finding (`docs/audits/2026-12-17-gate-design-response.md`). Its first pull request, the stage
-in float and double, is written: `gate<S, Ch, Detect, Chunk>` (`include/catedyn/gate.h`), the
+sketch (`docs/sketches/gate/`, measured on the host and counted on catenae's six keys, gone with
+the gate's last pull request; `876cc06` holds it). It was audited the same day
+(`docs/audits/2026-12-17-gate-design.md`, 33 findings, 6 major; the lead's checks were
+`docs/sketches/gate/audit/`), the maintainer answered its six questions each as recommended (the
+design's G13 to G18), and the design and its sketch are revised by them and by every finding
+(`docs/audits/2026-12-17-gate-design-response.md`). Its first pull request, the stage in float and
+double, is pull request 3: `gate<S, Ch, Detect, Chunk>` (`include/catedyn/gate.h`), the
 expander's reduction with its override while open, `is_open(state)`, and its design `gate_design<S>`
 (`gate_design.h`, the designer `src/gate_design.cpp`); its battery in an image of its own,
 `catedyn_tests_gate` (`tests/test_gate.cpp`, `test_gate_limits.cpp`, over `tests/gate_support.h`),
@@ -33,9 +34,19 @@ its requirements `requirements/gate.sdoc` (CDY-GATE-001 to 018, its limits 011 t
 compile-fail cases (`gate_*`) and a link case at each level; and its own rows
 (`bench/icount/gate_main.cpp` and `gate_design_main.cpp`, the design `examples/gate_tables.h`), built
 into `bench/own` and gated against `bench/baselines.json` (`bench/README.md`), apart from the 29
-compared rows, now built into `bench/carried`. Two findings are catenae's, raised as rows of the
-breakout's section 4: the expander's fixed-point release whose first step floors to 0, and the
-carried ratchet's comment that every detector releases.
+compared rows, now built into `bench/carried`. Its second, fixed point, is pull request 4: q15, q31 and
+Q4.27 by the expander's integer method, T_c in Q7.24 as T_o's bits less the hysteresis's rounded, and
+a release whose first step from an open gate floors to 0 refused from a spec or a table
+(CDY-GATE-019 to 025, its limits 021 to 025); the typed battery runs in all five formats, the
+fixed-point limits in `test_gate_limits.cpp`; and the q31 rows and `callmax_design_q31_gate`, their
+baselines Bench run 50158243295's.
+
+**The stages leave catenae** (Y13, the maintainer's decision of 2026-12-17): catenae's CB7, this
+library's CB8, then catenae's CB9, after which the carried files are catedyn's own. What the gate
+found in the carried code (F14, the expander's fixed-point release whose first step floors to 0;
+F15, the carried ratchet's comment that every detector releases; and the fixed-point attack's first
+step, not measured) is catedyn's to mend once they are (Y14, `PLAN.md` 7.1); until then they stay
+the script's output.
 
 ## How to work here
 

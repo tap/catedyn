@@ -73,16 +73,23 @@ foreach(_kind IN ITEMS agc_f32:0 agc_k_f32:1 agc_q31:2 agc_key1_f32:3 agc_key1_q
     catedyn_add_icount(${_kname} icount/agc_main.cpp DEFINITIONS CATENAE_AGC_KIND=${_kid})
 endforeach()
 
-# The gate beside the expander of its numbers on the gate's own signal, in float; and what one
-# gate_design<float>::from_spec() costs (QEMU keys only).
-foreach(_kind IN ITEMS gate_f32:0 gate_key1_f32:1 closed_gate_f32:2 hard_expander_f32:3 hard_expander_key1_f32:4
-                       closed_hard_expander_f32:5)
-    string(REPLACE ":" ";" _parts "${_kind}")
-    list(GET _parts 0 _kname)
-    list(GET _parts 1 _kid)
-    catedyn_add_own_icount(${_kname} icount/gate_main.cpp DEFINITIONS CATEDYN_GATE_KIND=${_kid})
+# The gate beside the expander of its numbers on the gate's own signal, in float and q31; and what
+# one gate_design<float>::from_spec() and one gate_design<q31>::from_spec() cost (QEMU keys only).
+foreach(_format IN ITEMS f32:0 q31:1)
+    string(REPLACE ":" ";" _fparts "${_format}")
+    list(GET _fparts 0 _fname)
+    list(GET _fparts 1 _fq31)
+    foreach(_kind IN ITEMS gate:0 gate_key1:1 closed_gate:2 hard_expander:3 hard_expander_key1:4
+                           closed_hard_expander:5)
+        string(REPLACE ":" ";" _parts "${_kind}")
+        list(GET _parts 0 _kname)
+        list(GET _parts 1 _kid)
+        catedyn_add_own_icount(${_kname}_${_fname} icount/gate_main.cpp
+                               DEFINITIONS CATEDYN_GATE_KIND=${_kid} CATEDYN_GATE_Q31=${_fq31})
+    endforeach()
 endforeach()
 catedyn_add_own_icount(callmax_design_gate icount/gate_design_main.cpp)
+catedyn_add_own_icount(callmax_design_q31_gate icount/gate_design_main.cpp DEFINITIONS CATEDYN_GATE_Q31=1)
 
 list(JOIN _catedyn_scenarios "\n" _catedyn_scenario_lines)
 file(WRITE "${CMAKE_CURRENT_BINARY_DIR}/icount_scenarios.txt" "${_catedyn_scenario_lines}\n")

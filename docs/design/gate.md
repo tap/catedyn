@@ -3,7 +3,9 @@
 # The gate: the expander's sibling, with hysteresis
 
 **Status: decided on 2026-12-17, catedyn's Y12, after the audit of that day and the maintainer's
-answers to it (G13 to G18). Its first pull request, the stage in float and double, is written.**
+answers to it (G13 to G18). Its first pull request, the stage in float and double, is catedyn's
+pull request 3; its second, fixed point, is written, and with it the sketch is gone: `876cc06`
+holds it.**
 This is catedyn's first design, the roadmap's first stage (`PLAN.md` section 8, Y11), and the
 gate of catenae's breakout plan (`docs/design/breakout.md` in catenae, E11): a stage written by hand
 and wholly outside catenae, so that what it needs of catenae and cannot reach is a finding. Its
@@ -22,7 +24,8 @@ every command: the gate over the carried expander's detector, measured on the ho
 the expander (`count.sh`, whose output is `counts.txt`, tabulated by `table.py`). A number below
 names the program and the section that prints it: `measure 2` is section 2 of `measure`'s output,
 `table.py 3` the third of `table.py`'s tables. The sketch as audited is kept beside the lead's
-checks, `docs/sketches/gate/audit/`.
+checks, `docs/sketches/gate/audit/`. The sketch went with the gate's last pull request; every
+path under `docs/sketches/gate/` here and in the audit's records is read at `876cc06`.
 
 ## 1. What was settled on 2026-12-17
 

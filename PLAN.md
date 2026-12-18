@@ -2,7 +2,7 @@
 
 catedyn is dynamics processing for audio written on catenae: stages that measure a level, of
 their input or of a key, compute a gain from it and apply it. It is catenae's breakout of its
-dynamics (catenae's decision D66 and its plan, `docs/design/breakout.md`, whose E1 to E35 are the
+dynamics (catenae's decision D66 and its plan, `docs/design/breakout.md`, whose E1 to E37 are the
 maintainer's), and a library like any other written on catenae: it meets catenae's public
 contracts and uses nothing private to it. This file says what is decided for catedyn; catenae's
 `PLAN.md` and its breakout plan say why.
@@ -25,6 +25,8 @@ Each is the maintainer's, and settled. The E numbers are the breakout plan's.
 | Y10 | **`main` is reached by pull request.** It was seeded with `README.md` and `NOTICE.md` alone (E32, `ca412f1`). |
 | Y11 | **The roadmap's order** (E34): the gate, the broadcast chain, the ducker, the multiband compressor (section 8). |
 | Y12 | **The gate** (`docs/design/gate.md`, its G1 to G18, decided 2026-12-17): `gate<S, Ch, Detect, Chunk>`, `expander`'s sibling with hysteresis, its reduction the expander's at a ratio of infinity and a hard knee held at 0 while it is open and its level at or above the closing threshold, so that at no hysteresis it is the expander bit for bit with contraction off; every format, in two pull requests, float and double first; its own rows built and gated apart from the 29 compared. |
+| Y13 | **The stages leave catenae** (E36, 2026-12-17). The proof is whole, and the removal follows: catenae's CB7, catedyn's CB8, then catenae's CB9, after which catedyn's copy is the source (Y4, Y5). |
+| Y14 | **What the gate found in the carried code is catedyn's to mend, after the removal** (E37). Section 7.1 lists it. Until CB9 the carried files stay the script's output (Y4), and catenae's copy is not changed for these. |
 
 ## 2. What is here
 
@@ -123,7 +125,8 @@ difference of one instruction fails the job, and is a finding. The same job gate
 rows, which catenae has none of, against `bench/baselines.json` within `icount.py`'s tolerance, as
 catenae's ratchet gates its own: built into a directory of their own, `bench/own` in the build
 (the compared rows' is `bench/carried`), and not written to the list from which catenae's rows are
-built (Y12). They are the gate's, seven on the QEMU keys and six on the host (`bench/README.md`).
+built (Y12). They are the gate's, in float and q31, fourteen on the QEMU keys and twelve on the host
+(`bench/README.md`).
 
 ## 7. Milestones
 
@@ -133,11 +136,22 @@ The breakout plan's rows that are catedyn's:
 |---|---|---|
 | CB5 | **The seed**: the carry and its check, the build over catenae at the pin, the requirements as `CDY-` and their trace, the tree's file for the source checks, CI on every leg with the nightly, and a compressor of two bands composed from catenae's holders. | Written. |
 | CB6 | **The rows**: the ratchet's three workloads carried, counted in one Bench job beside catenae's at the pin, counts and checksums compared exactly. | Written. |
-| The gate | `expander`'s sibling with hysteresis, the roadmap's first: a design, an audit, a decision, then the stage. | Decided (Y12): `docs/design/gate.md`, over the maintainer's G1 to G18, audited on 2026-12-17 (`docs/audits/2026-12-17-gate-design.md`, 33 findings, 6 major) and revised by every finding (`docs/audits/2026-12-17-gate-design-response.md`). Its first pull request, the stage in float and double, is written; its second, fixed point, follows. |
+| The gate | `expander`'s sibling with hysteresis, the roadmap's first: a design, an audit, a decision, then the stage. | Decided (Y12): `docs/design/gate.md`, over the maintainer's G1 to G18, audited on 2026-12-17 (`docs/audits/2026-12-17-gate-design.md`, 33 findings, 6 major) and revised by every finding (`docs/audits/2026-12-17-gate-design-response.md`). Its first pull request, the stage in float and double, is catedyn's pull request 3; its second, fixed point (q15, q31 and Q4.27, a release that never moves refused, its q31 rows), is pull request 4. |
 | CB8 | **The pages and the probes**: the examples' programs (with a flush-to-zero helper of catedyn's own), the C ABI's sections, the notebooks, catedyn's guide (Dynamics, Leveling, keyed dynamics), and the probe sets with their ceilings and link gates. | |
 
 After catenae's removal (its CB9) the carry is retired, the carried files become catedyn's own,
 and the requirements' numbers are closed up (Y5).
+
+### 7.1 To mend once the carried files are catedyn's
+
+What the gate's design and pull requests found in the carried code (Y14). The F numbers are the
+breakout plan's section 4.3, where each is shown.
+
+| | What | Where |
+|---|---|---|
+| F14 | **A fixed-point expander whose release's first step floors to 0 never releases.** In q15, q31 and Q4.27 the release's first step from 0 toward the range is floor((2^31 - release) range / 2^31), 0 at a release of 2.787e6 frames or more at a range of 1 dB; the expander then cuts nothing, on silence too. Its designer makes such a spec and its card does not say so. The gate's designer refuses one (CDY-GATE-020, its limit CDY-GATE-021). | `dynamics_design.h`, `src/dynamics_design.cpp`, `requirements/expander.sdoc` |
+| F15 | **The ratchet's comment on the dynamics' workload is false.** `dynamics_main.cpp` says its signal steps "so every detector attacks, holds and releases"; at the expander's hold of 2400 frames over steps of 512 the expander's rows never release. | `bench/icount/dynamics_main.cpp` |
+| The attack | **Not measured.** In fixed point the attack is a floored one-pole too, so a long attack beside a small range may hold a close short of the range, as F14's release holds an opening. Neither the expander's designer nor the gate's refuses such a spec. To be measured on both before it is refused or stated. | `gate.h`, `dynamics_kernel.h` and both designers |
 
 ## 8. The roadmap
 
