@@ -1,0 +1,10 @@
+/* Copyright 2026 Timothy Place
+ *
+ * The shared target's exports (capi/CMakeLists.txt): the C ABI's functions, and nothing of the
+ * static libraries or the C++ runtime it links. */
+{
+    global:
+        catedyn_c_*;
+    local:
+        *;
+};

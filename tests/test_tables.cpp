@@ -1,8 +1,8 @@
 // Copyright 2026 Timothy Place
 //
-// The tables catedyn writes for itself rather than carries: examples/loudness.h's K-weighting,
-// which the carried examples/leveling.h and the leveler's battery take, is from_spec()'s, as
-// catenae's battery holds catenae's own example to (test_loudness.cpp).
+// The tables catedyn's examples take that its batteries do not otherwise hold: the carried
+// examples/loudness.h's K-weighting, which examples/leveling.h and the leveler's battery take, is
+// from_spec()'s, as catenae's battery holds catenae's own example to (test_loudness.cpp).
 
 #include <cstring>
 

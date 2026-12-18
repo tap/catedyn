@@ -2,12 +2,15 @@
 #
 # catedyn's build: the library over catenae's targets, catenae taken from a checkout at the pin
 # (cmake/catedyn_catenae.cmake), and its battery made with the test support catenae offers
-# (catenae's cmake/catenae_testing.cmake): three images, the compile-fail cases and the link
-# cases at the two check levels.
+# (catenae's cmake/catenae_testing.cmake): its images, the compile-fail cases and the link
+# cases at the two check levels; the examples' programs; and its C ABI, under the prefix catedyn_c_.
 cmake_minimum_required(VERSION 3.25)
 project(catedyn VERSION 0.0.0 LANGUAGES CXX)
 
 option(CATEDYN_BUILD_TESTS "Build catedyn's battery" ${PROJECT_IS_TOP_LEVEL})
+option(CATEDYN_BUILD_EXAMPLES "Build the examples' programs, and run them with the battery" ${PROJECT_IS_TOP_LEVEL})
+option(CATEDYN_BUILD_CAPI "Build the C ABI from capi/catedyn_manifest.h, and its shared target on a host"
+       ${PROJECT_IS_TOP_LEVEL})
 option(CATEDYN_BUILD_BENCH "Build the ratchet's workloads of the dynamics, counted beside catenae's (bench/)" OFF)
 
 # The standard and the flags, as catenae's own build has them: no exceptions and no RTTI anywhere,
@@ -40,9 +43,17 @@ if(NOT MSVC)
     target_compile_options(catedyn PRIVATE -ffunction-sections -fdata-sections)
 endif()
 
-if(CATEDYN_BUILD_TESTS)
+if(CATEDYN_BUILD_TESTS OR CATEDYN_BUILD_EXAMPLES)
     enable_testing()
+endif()
+if(CATEDYN_BUILD_TESTS)
     add_subdirectory(tests)
+endif()
+if(CATEDYN_BUILD_EXAMPLES)
+    add_subdirectory(examples)
+endif()
+if(CATEDYN_BUILD_CAPI)
+    add_subdirectory(capi)
 endif()
 if(CATEDYN_BUILD_BENCH)
     add_subdirectory(bench)

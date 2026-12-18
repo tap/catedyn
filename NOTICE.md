@@ -15,17 +15,28 @@ markers is the script's too.
 
 <!-- carried: begin, written by scripts/carry.py -->
 
-Carried from catenae at `7e224fbd6a723ccb212aa825c7f4071e82c1293c` by `scripts/carry.py`, 66 files:
+Carried from catenae at `2ca52ee41f2f339a0e31eca03e772f8b80e21b2f` by `scripts/carry.py`, 77 files:
 
 | In catedyn | From catenae |
 |---|---|
 | `bench/icount/agc_main.cpp` | `bench/icount/agc_main.cpp` |
 | `bench/icount/dynamics_design_main.cpp` | `bench/icount/dynamics_design_main.cpp` |
 | `bench/icount/dynamics_main.cpp` | `bench/icount/dynamics_main.cpp` |
+| `capi/catedyn_manifest.h` | `capi/catenae_manifest.h` |
+| `capi/ducking.cpp` | `capi/ducking.cpp` |
+| `capi/dynamics.cpp` | `capi/dynamics.cpp` |
+| `capi/exports.txt` | `capi/catenae_manifest.h` |
+| `capi/leveling.cpp` | `capi/leveling.cpp` |
+| `capi/loudness.cpp` | `capi/loudness.cpp` |
+| `examples/ducking.cpp` | `examples/ducking.cpp` |
 | `examples/ducking.h` | `examples/ducking.h` |
+| `examples/dynamics.cpp` | `examples/dynamics.cpp` |
 | `examples/dynamics_tables.h` | `examples/dynamics_tables.h` |
+| `examples/flush_to_zero.h` | `examples/flush_to_zero.h` |
+| `examples/leveling.cpp` | `examples/leveling.cpp` |
 | `examples/leveling.h` | `examples/leveling.h` |
 | `examples/leveling_tables.h` | `examples/leveling_tables.h` |
+| `examples/loudness.h` | `examples/loudness.h` |
 | `include/catedyn/agc.h` | `include/catenae/agc.h` |
 | `include/catedyn/agc_design.h` | `include/catenae/agc_design.h` |
 | `include/catedyn/compressor.h` | `include/catenae/compressor.h` |
@@ -93,7 +104,6 @@ These are catedyn's own files, written by hand, that take something of catenae's
 
 | In catedyn | What it takes, from catenae at the pin |
 |---|---|
-| `examples/loudness.h` | The K-weighting table of catenae's `examples/loudness.h` (BS.1770-4's two sections at 48 kHz, with the numbers `from_spec()` stores beside them) and its meter's type, which the carried `examples/leveling.h` and `tests/test_agc.cpp` name. `tests/test_tables.cpp` checks the table against `from_spec()`, as catenae's `test_loudness.cpp` checks its own. |
 | `tests/fixtures/catedyn_fixtures/` | One stage of each of catenae's fixtures `catenae_fixtures::swept`, `added` and `lagged` (`tests/fixtures/catenae_fixtures/controlled.h`, `keyed.h`, `backed.h`), written again for the carried compile-fail cases, which take a stage with a control, a key or a backing: catenae's fixtures are its own. |
 | `scripts/carry.py` | Its rules are the second spike's (`docs/sketches/breakout/port.py` and `carry.sh`), written again for the seed. `scripts/carry_names.txt` began as that spike's `names.txt`. |
 | `tests/test_multiband.cpp` | The composition the audit of the plan checked (`docs/sketches/breakout/audit/multiband.cpp`), written again as a test. |
@@ -107,3 +117,17 @@ These are catedyn's own files, written by hand, that take something of catenae's
 | `tests/test_gate.cpp`, `test_gate_limits.cpp`, `tests/gate_support.h` | The forms of the carried batteries' tests of the expander (`test_dynamics.cpp`'s NaN sample and gate's step, `test_keyed_dynamics.cpp`'s flush behind a matched latency, filter's latency and harness checks, `test_detect.cpp`'s q31 copy and Q4.27 rail), written again for the gate. |
 | `tests/compile_fail/gate_*.cpp`, `tests/link/calls_gate_designer.cpp` | The carried cases `detect_from_spec_with_filter.cpp`, `detect_from_spec_without_filter.cpp` and `dynamics_table_out_of_range.cpp`, and `tests/link/calls_designer.cpp`, written again for the gate. |
 | `bench/icount/gate_main.cpp`, `gate_design_main.cpp`, `gate_signal.h` | The form of the carried `dynamics_main.cpp` and `dynamics_design_main.cpp` (the count's markers, the FNV-1a-64 checksum), over a signal of the gate's own, written again from the gate's sketch (`docs/sketches/gate/count_main.cpp`, `count_signal.h`, at `876cc06`). |
+| `capi/catedyn_c.h`, `capi/exports.map`, `capi/CMakeLists.txt` | catenae's `capi/catenae_c.h`, `exports.map` and `capi/CMakeLists.txt`, written again for the prefix `catedyn_c_` and the carried manifest; the build compiles catenae's own `capi/catenae_c.cpp` at the pin for this manifest. |
+| `tests/capi/test_capi.cpp`, `tests/capi/consumer.c` | The form of catenae's `tests/capi/test_capi.cpp` and `consumer.c`, over the carried sections' rows. |
+| `examples/CMakeLists.txt` | The rule of catenae's `examples/CMakeLists.txt`: an example passes when it prints its `CATENAE_EXAMPLE_DONE` line. |
+| `notebooks/catedyn_py.py` | A loader over catenae's `notebooks/catenae_py.py`, which it imports from the checkout at the pin. |
+
+## Taken once
+
+These were copied from catenae at `2ca52ee41f2f339a0e31eca03e772f8b80e21b2f` and are catedyn's
+own since: they are edited here, and the script does not carry them.
+
+| In catedyn | From catenae |
+|---|---|
+| `notebooks/dynamics.ipynb`, `leveling.ipynb`, `ducking.ipynb` | The notebooks of the same names, their bridge `catedyn_py` in place of `catenae_py` and the manifest `capi/catedyn_manifest.h`, executed again against `catedyn_c`. |
+| `guide/src/figures/dynamics/`, `leveling/`, `ducking/` | The figures those notebooks draw, written again by their execution here. |
