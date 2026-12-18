@@ -1,0 +1,42 @@
+# Copyright 2026 Timothy Place
+#
+# The reference: Doxygen over the public headers, as catenae's docs/Doxyfile does it. Run from the
+# repository's root, as catenae's scripts/build_site.sh does (scripts/build_site.sh DIR builds this
+# tree's site). The requirements' tag file links each @reqref to its page.
+PROJECT_NAME           = catedyn
+PROJECT_BRIEF          = "Dynamics processing for audio, on catenae"
+OUTPUT_DIRECTORY       = build-docs
+INPUT                  = include docs/reference.md docs/glossary.md docs/assumptions.md
+USE_MDFILE_AS_MAINPAGE = docs/reference.md
+FILE_PATTERNS          = *.h *.md
+RECURSIVE              = YES
+STRIP_FROM_PATH        = include
+STRIP_FROM_INC_PATH    = include
+FULL_PATH_NAMES        = YES
+MARKDOWN_SUPPORT       = YES
+JAVADOC_AUTOBRIEF      = YES
+ALIASES                = "reqref{1}=\ref \1 \"\1\""
+TAGFILES               = build-docs/requirements.tag=../requirements
+EXTRACT_ALL            = NO
+EXTRACT_PRIVATE        = NO
+EXTRACT_STATIC         = NO
+EXCLUDE_SYMBOLS        = detail detail::* *::detail *::detail::* \
+                         rate_ratio input_group max_shortfall max_lead output_quantum is_in_place \
+                         has_exact_latency exact_latency rests_at_zero is_frame_synchronous \
+                         outputs_for frames_needed max_outputs_for tail_frames practical_tail_frames \
+                         flush_residue
+WARN_IF_UNDOCUMENTED   = YES
+WARN_IF_DOC_ERROR      = YES
+WARN_NO_PARAMDOC       = NO
+WARN_AS_ERROR          = FAIL_ON_WARNINGS
+QUIET                  = YES
+ENABLE_PREPROCESSING   = YES
+MACRO_EXPANSION        = YES
+EXPAND_ONLY_PREDEF     = YES
+PREDEFINED             = "CATEDYN_BEGIN_NAMESPACE=namespace catedyn {" \
+                         "CATEDYN_END_NAMESPACE=}"
+GENERATE_HTML          = YES
+GENERATE_LATEX         = NO
+HTML_OUTPUT            = html
+SEARCHENGINE           = YES
+HAVE_DOT               = NO

@@ -58,3 +58,22 @@ endif()
 if(CATEDYN_BUILD_BENCH)
     add_subdirectory(bench)
 endif()
+
+# Every hosted battery image, built by one target, catedyn_test_images, and listed one path to a line
+# in catedyn_test_images.txt: the site's requirement pages report the results of the tests that cite
+# them, whichever image holds them (catenae's scripts/build_site.sh, the docs job), as catenae's own.
+get_property(_catedyn_images GLOBAL PROPERTY CATENAE_TEST_IMAGES)
+if(_catedyn_images AND NOT CMAKE_CROSSCOMPILING)
+    add_custom_target(catedyn_test_images)
+    add_dependencies(catedyn_test_images ${_catedyn_images})
+    set(_catedyn_paths "")
+    foreach(_image IN LISTS _catedyn_images)
+        string(APPEND _catedyn_paths "$<TARGET_FILE:${_image}>\n")
+    endforeach()
+    get_property(_catedyn_multi_config GLOBAL PROPERTY GENERATOR_IS_MULTI_CONFIG)
+    if(_catedyn_multi_config)
+        file(GENERATE OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/$<CONFIG>/catedyn_test_images.txt" CONTENT "${_catedyn_paths}")
+    else()
+        file(GENERATE OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/catedyn_test_images.txt" CONTENT "${_catedyn_paths}")
+    endif()
+endif()
