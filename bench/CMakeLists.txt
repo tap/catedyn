@@ -93,3 +93,81 @@ catedyn_add_own_icount(callmax_design_q31_gate icount/gate_design_main.cpp DEFIN
 
 list(JOIN _catedyn_scenarios "\n" _catedyn_scenario_lines)
 file(WRITE "${CMAKE_CURRENT_BINARY_DIR}/icount_scenarios.txt" "${_catedyn_scenario_lines}\n")
+
+# --- The size and stack probes -----------------------------------------------------------
+# catedyn_probe_<set> (sizes, from its map) and catedyn_stack_<set> (the stack painted and bounded),
+# built as catenae's are and measured by catenae's scripts/ceilings.py --root over this tree's
+# workshop.toml, whose [ceilings.probes] names the sets and their calls; their roots are in
+# catedyn_probe. Both libraries are compiled with the frames and the call graphs GCC writes, which
+# the static worst path reads (bare-metal GCC only, as catenae's: clang has no -fcallgraph-info).
+if(CMAKE_SYSTEM_NAME STREQUAL "Generic" AND CMAKE_CXX_COMPILER_ID STREQUAL "GNU")
+    set(_catedyn_stack_info -fstack-usage -fcallgraph-info=su)
+    target_compile_options(catedyn PRIVATE ${_catedyn_stack_info})
+    target_compile_options(catenae PRIVATE ${_catedyn_stack_info})
+endif()
+
+function(catedyn_add_probe set source)
+    set(_size catedyn_probe_${set})
+    add_executable(${_size} ${source})
+    target_compile_definitions(${_size} PRIVATE CATENAE_PROBE_STACK=0)
+    target_link_libraries(${_size} PRIVATE catedyn_bench_support)
+    target_link_options(${_size} PRIVATE "LINKER:-Map=$<TARGET_FILE:${_size}>.map")
+
+    set(_stack catedyn_stack_${set})
+    add_executable(${_stack} ${source})
+    target_compile_definitions(${_stack} PRIVATE CATENAE_PROBE_STACK=1)
+    target_compile_options(${_stack} PRIVATE ${_catedyn_stack_info})
+    target_link_libraries(${_stack} PRIVATE catedyn_bench_support)
+endfunction()
+
+# The stages from tables in ROM, which the link-stage gate reads, and the designers.
+catedyn_add_probe(dynamics probe/dynamics_probe.cpp)
+catedyn_add_probe(dynamics_fixed probe/dynamics_fixed_probe.cpp)
+catedyn_add_probe(agc probe/agc_probe.cpp)
+catedyn_add_probe(agc_fixed probe/agc_fixed_probe.cpp)
+catedyn_add_probe(gate probe/gate_probe.cpp)
+catedyn_add_probe(designers probe/designers_probe.cpp)
+catedyn_add_probe(designers_fixed probe/designers_fixed_probe.cpp)
+
+# --- The link-stage gate -----------------------------------------------------------------
+# catenae's scripts/link_gate.py over each probe of a stage whose designs are tables: an image of
+# the float profile, or of fixed point, that links a software-double or double-libm routine is
+# refused. On the Arm legs alone, as catenae's: where the FPU has double precision (the M55) a double
+# product is an instruction and no routine, which the gate cannot see. CTest runs them in the Bench
+# job, -L link_gate.
+if(CMAKE_SYSTEM_NAME STREQUAL "Generic" AND CMAKE_SYSTEM_PROCESSOR STREQUAL "arm")
+    find_package(Python3 REQUIRED COMPONENTS Interpreter)
+    foreach(_gate IN ITEMS dynamics:Dynamics dynamics_fixed:DynamicsFixed agc:Agc agc_fixed:AgcFixed gate:Gate)
+        string(REPLACE ":" ";" _parts "${_gate}")
+        list(GET _parts 0 _set)
+        list(GET _parts 1 _name)
+        add_test(NAME link_gate.${_name}ImageHasNoSoftwareDouble
+                 COMMAND ${Python3_EXECUTABLE} "${_catedyn_catenae_root}/scripts/link_gate.py"
+                         $<TARGET_FILE:catedyn_probe_${_set}>)
+    endforeach()
+    # The gate's proof on this tree's own images: where double is software (the M4, the M4F, the
+    # M33), the designers' probe, which makes its designs at run time, is refused.
+    include(CheckCXXSourceCompiles)
+    check_cxx_source_compiles("
+#if !(defined(__ARM_FP) && (__ARM_FP & 8))
+#error double is software here
+#endif
+int main() { return 0; }" CATEDYN_HARDWARE_DOUBLE)
+    if(NOT CATEDYN_HARDWARE_DOUBLE)
+        add_test(NAME link_gate.ADesignerMadeAtRunTimeLinksSoftwareDouble
+                 COMMAND ${Python3_EXECUTABLE} "${_catedyn_catenae_root}/scripts/link_gate.py" --expect-refusal
+                         $<TARGET_FILE:catedyn_probe_designers>)
+    endif()
+    # The second gate, no heap: neither compiled library and no probe's translation unit references
+    # an allocator, read from the symbols each leaves undefined.
+    set(_probe_objects)
+    foreach(_set IN ITEMS dynamics dynamics_fixed agc agc_fixed gate designers designers_fixed)
+        list(APPEND _probe_objects $<TARGET_OBJECTS:catedyn_probe_${_set}>)
+    endforeach()
+    add_test(NAME link_gate.LibrariesAndProbesReferenceNoAllocator
+             COMMAND ${Python3_EXECUTABLE} "${_catedyn_catenae_root}/scripts/link_gate.py" --allocators
+                     --nm ${CMAKE_NM} $<TARGET_FILE:catedyn> $<TARGET_FILE:catenae> ${_probe_objects})
+    get_property(_gate_tests DIRECTORY PROPERTY TESTS)
+    list(FILTER _gate_tests INCLUDE REGEX "^link_gate[.]")
+    set_tests_properties(${_gate_tests} PROPERTIES LABELS link_gate)
+endif()

@@ -1,0 +1,25 @@
+# Copyright 2026 Timothy Place
+#
+# The guide: mdBook, as catenae's is, its code included from compiled examples.
+# Build from the repository root: mdbook build guide. The site puts it at /, with the
+# reference (Doxygen) at /api/.
+[book]
+title = "catedyn"
+authors = ["Timothy Place and the catedyn contributors"]
+language = "en"
+multilingual = false
+src = "src"
+
+[build]
+build-dir = "../build-docs/guide"
+create-missing = false
+
+[output.html]
+default-theme = "light"
+preferred-dark-theme = "navy"
+# The adobe palette of the figures, light and dark (theme/santafe.css), and a menu of the two.
+additional-css = ["theme/santafe.css"]
+additional-js = ["theme/santafe.js"]
+no-section-label = true
+# The site is served from the project path on GitHub Pages; the 404 page links through it.
+site-url = "/catedyn/"

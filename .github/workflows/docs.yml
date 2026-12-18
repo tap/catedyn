@@ -1,0 +1,93 @@
+# Copyright 2026 Timothy Place
+#
+# The site, as catenae's: the guide (mdBook) at /, the reference (Doxygen) at /api/ and the
+# requirements (StrictDoc) at /requirements/, each requirement with the results of the tests that
+# cite it, built by catenae's scripts/build_site.sh over this tree from a checkout of catenae at the
+# pin, with every warning an error and every internal link checked. catenae's requirements, which
+# catedyn's tests cite too, come beside catedyn's under /requirements/cited/catenae/. The site is
+# kept as the run's artifact; it is not published.
+name: Docs
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: docs-${{ github.event_name }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch' }}
+
+env:
+  MDBOOK_URL: https://github.com/rust-lang/mdBook/releases/download/v0.4.40/mdbook-v0.4.40-x86_64-unknown-linux-gnu.tar.gz
+  MDBOOK_SHA256: "9ef07fd288ba58ff3b99d1c94e6d414d431c9a61fdb20348e5beb74b823d546b"
+
+jobs:
+  site:
+    name: Guide and reference
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6
+
+      - name: Fetch catenae at the pin
+        run: scripts/fetch_catenae.sh
+
+      - name: Build the battery's images, whose results the requirements' pages list
+        env:
+          CXX: g++-13
+        run: |
+          cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DCATEDYN_BUILD_EXAMPLES=OFF
+          cmake --build build --target catedyn_test_images -j 4
+
+      - name: Install Doxygen
+        run: ../catenae/scripts/apt_install.sh --no-install-recommends doxygen
+
+      - name: Install mdBook (pinned)
+        run: |
+          curl -sfLo /tmp/mdbook.tar.gz "$MDBOOK_URL"
+          echo "$MDBOOK_SHA256  /tmp/mdbook.tar.gz" | sha256sum -c -
+          mkdir -p "$HOME/.local/bin"
+          tar -xzf /tmp/mdbook.tar.gz -C "$HOME/.local/bin"
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+
+      - name: Install StrictDoc (catenae's pin)
+        run: |
+          python3 --version
+          python3 -m venv "$RUNNER_TEMP/strictdoc"
+          "$RUNNER_TEMP/strictdoc/bin/pip" install --quiet -r ../catenae/tools/strictdoc/requirements.txt
+          echo "$RUNNER_TEMP/strictdoc/bin" >> "$GITHUB_PATH"
+
+      - name: Versions
+        run: |
+          doxygen --version
+          mdbook --version
+          strictdoc version
+
+      - name: Build the site (warnings are errors, links checked)
+        run: CATENAE_TESTS="$(cat build/catedyn_test_images.txt)" ../catenae/scripts/build_site.sh .
+
+      - name: Keep the site as the run's artifact
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: catedyn-site
+          path: build-docs/site
+          if-no-files-found: error
+
+  # The one check of this workflow a protected `main` would require: the site was built.
+  gate:
+    name: Docs gate
+    if: always()
+    needs: [site]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: The site was built
+        env:
+          NEEDS: ${{ toJSON(needs) }}
+        run: |
+          echo "$NEEDS" | jq -r 'to_entries[] | "\(.key): \(.value.result)"'
+          test "$(echo "$NEEDS" | jq -r '.site.result')" = success

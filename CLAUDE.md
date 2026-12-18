@@ -23,8 +23,13 @@ sections `dynamics`, `leveling`, `ducking` and `loudness` carried, the header `c
 build and the battery `tests/capi/` written here, catenae's `capi/catenae_c.cpp` compiled for this
 manifest); and the three notebooks (`notebooks/`, through the bridge `catedyn_py.py` over catenae's
 `catenae_py.py`), executed against the shared target, their figures in `guide/src/figures/`, which
-CI's notebooks job executes again and compares. Its second part, the guide and the probe sets,
-follows.
+CI's notebooks job executes again and compares. **Its second part is written** too: the probe sets
+(`bench/probe/`, named in `workshop.toml`'s `[ceilings]`: the examples' chains in float and q31,
+the gate, and every designer in each), measured on the five cross keys against
+`bench/ceilings.json` (Bench run 50317648561's) by catenae's `scripts/ceilings.py --root .`, with the link-stage gate's tests
+on the Cortex-M keys (`ctest -L link_gate`); and the site (`guide/`, `docs/Doxyfile`, the
+requirements with catenae's beside them), built by catenae's `scripts/build_site.sh .` in
+`.github/workflows/docs.yml` and kept as an artifact.
 
 **The gate**, catedyn's first design and the roadmap's first stage, is decided (Y12, 2026-12-17):
 `docs/design/gate.md`, over the maintainer's answers of 2026-12-17 (G1 to G12) and a throwaway
@@ -90,6 +95,8 @@ python3 scripts/carry.py --check                 # the carried files (clang-form
 pip install -r ../catenae/notebooks/requirements.txt   # the notebooks' pinned environment, with fonts-inter
 python3 ../catenae/scripts/notebooks.py --root . check   # each re-executed against build/capi
 python3 ../catenae/scripts/notebooks.py --root . execute NAME   # after a change a notebook measures
+CATENAE_TESTS="$(cat build/catedyn_test_images.txt)" ../catenae/scripts/build_site.sh .   # the site,
+                                                 # with mdbook 0.4.40, doxygen and catenae's StrictDoc pin
 
 cmake -S . -B build-bench -DCMAKE_BUILD_TYPE=Release -DCATEDYN_BUILD_TESTS=OFF -DCATEDYN_BUILD_EXAMPLES=OFF \
       -DCATEDYN_BUILD_CAPI=OFF -DCATEDYN_BUILD_BENCH=ON
@@ -103,6 +110,11 @@ python3 ../catenae/scripts/icount.py --key host --build-dir build-bench/bench/ca
       --compare-json catenae-host.json          # valgrind on PATH; a QEMU key takes --plugin
 python3 ../catenae/scripts/icount.py --key host --build-dir build-bench/bench/own --prefix catedyn_icount_ \
       --baselines bench/baselines.json          # catedyn's own rows (bench/README.md)
+cmake -S . -B build-size -DCMAKE_BUILD_TYPE=MinSizeRel -DCMAKE_TOOLCHAIN_FILE=../catenae/cmake/arm-cortex-m4-mps2.cmake \
+      -DCATENAE_M4_FPU=ON -DCATEDYN_BUILD_TESTS=OFF -DCATEDYN_BUILD_EXAMPLES=OFF -DCATEDYN_BUILD_CAPI=OFF \
+      -DCATEDYN_BUILD_BENCH=ON && cmake --build build-size   # the probes, then:
+python3 ../catenae/scripts/ceilings.py measure --root . --key m4f --build-dir build-size
+ctest --test-dir build-size -L link_gate          # the link-stage gate
 
 C=../catenae/scripts
 python3 $C/check_guards.py --root .

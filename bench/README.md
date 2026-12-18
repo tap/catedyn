@@ -37,3 +37,259 @@ cmake --build build-bench
 python3 ../catenae/scripts/icount.py --key host --build-dir build-bench/bench/own --prefix catedyn_icount_ \
       --baselines bench/baselines.json
 ```
+
+## The probes and their ceilings
+
+The size and stack probes (`bench/probe/`), `catedyn_probe_<set>` and `catedyn_stack_<set>`, are built
+MinSizeRel on the five QEMU keys and measured by catenae's `scripts/ceilings.py measure --root .`
+against `bench/ceilings.json`, as catenae's own are: each image's sections, its start-up, each call's
+stack (its static worst path and its painted high-water) and the code it reaches, every figure gated
+one-sided against its ceiling, the figure as recorded plus 3 %. The sets and their calls are
+`workshop.toml`'s `[ceilings.probes]`:
+
+| Set | What it runs |
+|---|---|
+| `dynamics` | the strip of `examples/dynamics_tables.h` (expander, compressor, look-ahead limiter) in float, from its tables |
+| `dynamics_fixed` | the same strip in q31 |
+| `agc` | the microphone's and the programme's strips of `examples/leveling.h` in float |
+| `agc_fixed` | the microphone's strip in q31 |
+| `gate` | a stereo gate of `examples/gate_tables.h`, in float and in q31 |
+| `designers` | one `from_spec()` each of the compressor, the limiter, the expander, the stereo leveler and the gate, in float |
+| `designers_fixed` | the same five in q31 |
+
+On the four Arm keys catenae's `scripts/link_gate.py` reads them too (CTest, `-L link_gate`): the five
+probes of a stage whose designs are tables link no software-double or double-libm routine; where
+double is software (the M4, the M4F, the M33) the `designers` probe is refused, the gate's proof on
+this tree's images; and neither library nor any probe's object references an allocator. A ceiling is
+never typed in: it is copied from the `ceilings-measured-<key>.json` artifacts of the Bench run that
+measured it, and the run is named here. To measure on a key (`arm-none-eabi-gcc` and `qemu-system-arm`
+on `PATH`):
+
+```sh
+cmake -S . -B build-size -DCMAKE_BUILD_TYPE=MinSizeRel -DCMAKE_TOOLCHAIN_FILE=../catenae/cmake/arm-cortex-m4-mps2.cmake \
+      -DCATENAE_M4_FPU=ON -DCATEDYN_BUILD_TESTS=OFF -DCATEDYN_BUILD_EXAMPLES=OFF -DCATEDYN_BUILD_CAPI=OFF \
+      -DCATEDYN_BUILD_BENCH=ON
+cmake --build build-size
+python3 ../catenae/scripts/ceilings.py measure --root . --key m4f --build-dir build-size
+ctest --test-dir build-size -L link_gate
+```
+
+The ceilings below are Bench run
+[50317648561](https://github.com/tap/catedyn/actions/runs/50317648561)'s, on `08531a2`, copied
+from its five `measured-<key>` artifacts by `ceilings.py`'s own rule; that run had no record yet, so
+its gate stopped at each figure, and the next run is the first gated.
+
+<!-- ceilings:begin (scripts/ceilings.py docs; do not edit by hand) -->
+Probe `dynamics`: each cell is the recorded figure / its ceiling, in bytes (start-up functions: a count).
+
+| figure | `m4-softfp` | `m4f` | `m33` | `m55` | `hexagon` |
+|---|--:|--:|--:|--:|--:|
+| `image.bss` | 2,560 / 2,688 | 2,560 / 2,688 | 2,560 / 2,688 | 2,560 / 2,688 | 1,828 / 1,920 |
+| `image.data` | 1,372 / 1,472 | 1,372 / 1,472 | 1,372 / 1,472 | 1,372 / 1,472 | 4 / 64 |
+| `image.rodata` | 116 / 128 | 116 / 128 | 116 / 128 | 708 / 768 | 720 / 768 |
+| `image.text` | 11,992 / 12,352 | 10,264 / 10,624 | 9,964 / 10,304 | 9,188 / 9,472 | 11,796 / 12,160 |
+| `core.bss` | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
+| `core.data` | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
+| `core.rodata` | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
+| `core.text` | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
+| `unit.bss` | 1,544 / 1,600 | 1,544 / 1,600 | 1,544 / 1,600 | 1,544 / 1,600 | 1,544 / 1,600 |
+| `unit.data` | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
+| `unit.rodata` | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 92 / 128 |
+| `unit.text` | 1,352 / 1,408 | 1,346 / 1,408 | 1,338 / 1,408 | 1,328 / 1,408 | 2,284 / 2,368 |
+| `sizeof.state` | 1,028 / 1,088 | 1,028 / 1,088 | 1,028 / 1,088 | 1,028 / 1,088 |  |
+| `sizeof.workspace` | 516 / 576 | 516 / 576 | 516 / 576 | 516 / 576 |  |
+| `startup.functions` | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
+| `startup.stack` | 12 / 16 | 12 / 16 | 12 / 16 | 12 / 16 |  |
+| `stack.process.measured` | 136 / 144 | 80 / 88 | 84 / 88 | 72 / 80 |  |
+| `stack.process.static` | 156 / 168 | 96 / 104 | 96 / 104 | 88 / 96 |  |
+| `stack.reset.measured` | 28 / 32 | 28 / 32 | 32 / 40 | 32 / 40 |  |
+| `stack.reset.static` | 28 / 32 | 28 / 32 | 32 / 40 | 32 / 40 |  |
+| `code.process` | 4,654 / 4,800 | 2,682 / 2,816 | 2,522 / 2,624 | 1,802 / 1,920 |  |
+| `code.reset` | 218 / 256 | 218 / 256 | 218 / 256 | 218 / 256 |  |
+
+Probe `dynamics_fixed`: each cell is the recorded figure / its ceiling, in bytes (start-up functions: a count).
+
+| figure | `m4-softfp` | `m4f` | `m33` | `m55` | `hexagon` |
+|---|--:|--:|--:|--:|--:|
+| `image.bss` | 2,560 / 2,688 | 2,560 / 2,688 | 2,560 / 2,688 | 2,560 / 2,688 | 1,828 / 1,920 |
+| `image.data` | 1,372 / 1,472 | 1,372 / 1,472 | 1,372 / 1,472 | 1,372 / 1,472 | 4 / 64 |
+| `image.rodata` | 148 / 192 | 148 / 192 | 148 / 192 | 148 / 192 | 151 / 192 |
+| `image.text` | 8,856 / 9,152 | 8,856 / 9,152 | 8,740 / 9,024 | 8,784 / 9,088 | 9,908 / 10,240 |
+| `core.bss` | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
+| `core.data` | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
+| `core.rodata` | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
+| `core.text` | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
+| `unit.bss` | 1,544 / 1,600 | 1,544 / 1,600 | 1,544 / 1,600 | 1,544 / 1,600 | 1,544 / 1,600 |
+| `unit.data` | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
+| `unit.rodata` | 60 / 64 | 60 / 64 | 60 / 64 | 60 / 64 | 140 / 192 |
+| `unit.text` | 1,464 / 1,536 | 1,464 / 1,536 | 1,472 / 1,536 | 1,514 / 1,600 | 2,792 / 2,880 |
+| `sizeof.state` | 1,028 / 1,088 | 1,028 / 1,088 | 1,028 / 1,088 | 1,028 / 1,088 |  |
+| `sizeof.workspace` | 516 / 576 | 516 / 576 | 516 / 576 | 516 / 576 |  |
+| `startup.functions` | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
+| `startup.stack` | 12 / 16 | 12 / 16 | 12 / 16 | 12 / 16 |  |
+| `stack.process_q31.measured` | 80 / 88 | 80 / 88 | 80 / 88 | 92 / 96 |  |
+| `stack.process_q31.static` | 80 / 88 | 80 / 88 | 80 / 88 | 92 / 96 |  |
+| `stack.reset.measured` | 28 / 32 | 28 / 32 | 32 / 40 | 32 / 40 |  |
+| `stack.reset.static` | 28 / 32 | 28 / 32 | 32 / 40 | 32 / 40 |  |
+| `code.process_q31` | 1,338 / 1,408 | 1,338 / 1,408 | 1,346 / 1,408 | 1,386 / 1,472 |  |
+| `code.reset` | 218 / 256 | 218 / 256 | 218 / 256 | 218 / 256 |  |
+
+Probe `agc`: each cell is the recorded figure / its ceiling, in bytes (start-up functions: a count).
+
+| figure | `m4-softfp` | `m4f` | `m33` | `m55` | `hexagon` |
+|---|--:|--:|--:|--:|--:|
+| `image.bss` | 4,216 / 4,352 | 4,216 / 4,352 | 4,216 / 4,352 | 4,216 / 4,352 | 3,484 / 3,648 |
+| `image.data` | 1,372 / 1,472 | 1,372 / 1,472 | 1,372 / 1,472 | 1,372 / 1,472 | 4 / 64 |
+| `image.rodata` | 324 / 384 | 324 / 384 | 324 / 384 | 916 / 960 | 840 / 896 |
+| `image.text` | 13,656 / 14,080 | 11,800 / 12,160 | 11,496 / 11,904 | 10,728 / 11,072 | 13,748 / 14,208 |
+| `core.bss` | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
+| `core.data` | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
+| `core.rodata` | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
+| `core.text` | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
+| `unit.bss` | 3,200 / 3,328 | 3,200 / 3,328 | 3,200 / 3,328 | 3,200 / 3,328 | 3,200 / 3,328 |
+| `unit.data` | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
+| `unit.rodata` | 208 / 256 | 208 / 256 | 208 / 256 | 208 / 256 | 208 / 256 |
+| `unit.text` | 3,012 / 3,136 | 2,878 / 3,008 | 2,870 / 3,008 | 2,862 / 3,008 | 4,244 / 4,416 |
+| `sizeof.microphone_state` | 844 / 896 | 844 / 896 | 844 / 896 | 844 / 896 |  |
+| `sizeof.microphone_workspace` | 260 / 320 | 260 / 320 | 260 / 320 | 260 / 320 |  |
+| `sizeof.programme_state` | 1,060 / 1,152 | 1,060 / 1,152 | 1,060 / 1,152 | 1,060 / 1,152 |  |
+| `sizeof.programme_workspace` | 1,036 / 1,088 | 1,036 / 1,088 | 1,036 / 1,088 | 1,036 / 1,088 |  |
+| `startup.functions` | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
+| `startup.stack` | 12 / 16 | 12 / 16 | 12 / 16 | 12 / 16 |  |
+| `stack.microphone.measured` | 156 / 168 | 108 / 112 | 108 / 112 | 108 / 112 |  |
+| `stack.microphone.static` | 160 / 168 | 112 / 120 | 112 / 120 | 112 / 120 |  |
+| `stack.programme.measured` | 212 / 224 | 176 / 184 | 176 / 184 | 176 / 184 |  |
+| `stack.programme.static` | 216 / 224 | 176 / 184 | 176 / 184 | 176 / 184 |  |
+| `stack.reset.measured` | 36 / 40 | 36 / 40 | 40 / 48 | 40 / 48 |  |
+| `stack.reset.static` | 36 / 40 | 36 / 40 | 40 / 48 | 40 / 48 |  |
+| `code.microphone` | 4,656 / 4,800 | 2,610 / 2,752 | 2,452 / 2,560 | 1,728 / 1,792 |  |
+| `code.programme` | 4,992 / 5,184 | 2,972 / 3,072 | 2,816 / 2,944 | 2,116 / 2,240 |  |
+| `code.reset` | 278 / 320 | 278 / 320 | 278 / 320 | 278 / 320 |  |
+
+Probe `agc_fixed`: each cell is the recorded figure / its ceiling, in bytes (start-up functions: a count).
+
+| figure | `m4-softfp` | `m4f` | `m33` | `m55` | `hexagon` |
+|---|--:|--:|--:|--:|--:|
+| `image.bss` | 2,440 / 2,560 | 2,440 / 2,560 | 2,440 / 2,560 | 2,440 / 2,560 | 1,708 / 1,792 |
+| `image.data` | 1,372 / 1,472 | 1,372 / 1,472 | 1,372 / 1,472 | 1,372 / 1,472 | 4 / 64 |
+| `image.rodata` | 272 / 320 | 272 / 320 | 272 / 320 | 272 / 320 | 191 / 256 |
+| `image.text` | 9,240 / 9,536 | 9,304 / 9,600 | 9,168 / 9,472 | 9,172 / 9,472 | 10,068 / 10,432 |
+| `core.bss` | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
+| `core.data` | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
+| `core.rodata` | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
+| `core.text` | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
+| `unit.bss` | 1,424 / 1,472 | 1,424 / 1,472 | 1,424 / 1,472 | 1,424 / 1,472 | 1,424 / 1,472 |
+| `unit.data` | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
+| `unit.rodata` | 180 / 192 | 180 / 192 | 180 / 192 | 180 / 192 | 180 / 192 |
+| `unit.text` | 1,878 / 1,984 | 1,898 / 1,984 | 1,898 / 1,984 | 1,904 / 1,984 | 2,912 / 3,008 |
+| `sizeof.microphone_q31_state` | 904 / 960 | 904 / 960 | 904 / 960 | 904 / 960 |  |
+| `sizeof.microphone_q31_workspace` | 520 / 576 | 520 / 576 | 520 / 576 | 520 / 576 |  |
+| `startup.functions` | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
+| `startup.stack` | 12 / 16 | 12 / 16 | 12 / 16 | 12 / 16 |  |
+| `stack.microphone_q31.measured` | 236 / 248 | 244 / 256 | 244 / 256 | 228 / 240 |  |
+| `stack.microphone_q31.static` | 236 / 248 | 244 / 256 | 244 / 256 | 228 / 240 |  |
+| `stack.reset.measured` | 28 / 32 | 28 / 32 | 32 / 40 | 32 / 40 |  |
+| `stack.reset.static` | 28 / 32 | 28 / 32 | 32 / 40 | 32 / 40 |  |
+| `code.microphone_q31` | 1,748 / 1,856 | 1,768 / 1,856 | 1,768 / 1,856 | 1,772 / 1,856 |  |
+| `code.reset` | 242 / 256 | 242 / 256 | 242 / 256 | 242 / 256 |  |
+
+Probe `gate`: each cell is the recorded figure / its ceiling, in bytes (start-up functions: a count).
+
+| figure | `m4-softfp` | `m4f` | `m33` | `m55` | `hexagon` |
+|---|--:|--:|--:|--:|--:|
+| `image.bss` | 2,088 / 2,176 | 2,088 / 2,176 | 2,088 / 2,176 | 2,088 / 2,176 | 1,356 / 1,408 |
+| `image.data` | 1,372 / 1,472 | 1,372 / 1,472 | 1,372 / 1,472 | 1,372 / 1,472 | 4 / 64 |
+| `image.rodata` | 176 / 192 | 176 / 192 | 176 / 192 | 764 / 832 | 776 / 832 |
+| `image.text` | 11,736 / 12,096 | 10,008 / 10,368 | 9,864 / 10,176 | 9,104 / 9,408 | 11,492 / 11,840 |
+| `core.bss` | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
+| `core.data` | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
+| `core.rodata` | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
+| `core.text` | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
+| `unit.bss` | 1,072 / 1,152 | 1,072 / 1,152 | 1,072 / 1,152 | 1,072 / 1,152 | 1,072 / 1,152 |
+| `unit.data` | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
+| `unit.rodata` | 60 / 64 | 60 / 64 | 60 / 64 | 60 / 64 | 144 / 192 |
+| `unit.text` | 1,290 / 1,344 | 1,242 / 1,280 | 1,238 / 1,280 | 1,244 / 1,344 | 2,344 / 2,432 |
+| `sizeof.q31_state` | 20 / 64 | 20 / 64 | 20 / 64 | 20 / 64 |  |
+| `sizeof.q31_workspace` | 516 / 576 | 516 / 576 | 516 / 576 | 516 / 576 |  |
+| `sizeof.state` | 20 / 64 | 20 / 64 | 20 / 64 | 20 / 64 |  |
+| `sizeof.workspace` | 516 / 576 | 516 / 576 | 516 / 576 | 516 / 576 |  |
+| `startup.functions` | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
+| `startup.stack` | 12 / 16 | 12 / 16 | 12 / 16 | 12 / 16 |  |
+| `stack.process.measured` | 144 / 152 | 72 / 80 | 76 / 80 | 64 / 72 |  |
+| `stack.process.static` | 148 / 160 | 88 / 96 | 88 / 96 | 80 / 88 |  |
+| `stack.process_q31.measured` | 64 / 72 | 64 / 72 | 64 / 72 | 76 / 80 |  |
+| `stack.process_q31.static` | 64 / 72 | 64 / 72 | 64 / 72 | 76 / 80 |  |
+| `stack.reset.measured` | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |  |
+| `stack.reset.static` | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |  |
+| `code.process` | 3,674 / 3,840 | 1,750 / 1,856 | 1,742 / 1,856 | 1,034 / 1,088 |  |
+| `code.process_q31` | 652 / 704 | 648 / 704 | 648 / 704 | 652 / 704 |  |
+| `code.reset` | 56 / 64 | 56 / 64 | 56 / 64 | 56 / 64 |  |
+
+Probe `designers`: each cell is the recorded figure / its ceiling, in bytes (start-up functions: a count).
+
+| figure | `m4-softfp` | `m4f` | `m33` | `m55` | `hexagon` |
+|---|--:|--:|--:|--:|--:|
+| `image.bss` | 1,016 / 1,088 | 1,016 / 1,088 | 1,016 / 1,088 | 1,016 / 1,088 | 284 / 320 |
+| `image.data` | 1,372 / 1,472 | 1,372 / 1,472 | 1,372 / 1,472 | 1,372 / 1,472 | 4 / 64 |
+| `image.rodata` | 396 / 448 | 396 / 448 | 396 / 448 | 6,660 / 6,912 | 6,416 / 6,656 |
+| `image.text` | 21,272 / 21,952 | 21,272 / 21,952 | 21,096 / 21,760 | 14,324 / 14,784 | 24,008 / 24,768 |
+| `core.bss` | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
+| `core.data` | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
+| `core.rodata` | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
+| `core.text` | 2,276 / 2,368 | 2,376 / 2,496 | 2,376 / 2,496 | 1,912 / 1,984 | 3,296 / 3,456 |
+| `unit.bss` | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
+| `unit.data` | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
+| `unit.rodata` | 240 / 256 | 240 / 256 | 240 / 256 | 240 / 256 | 72 / 128 |
+| `unit.text` | 1,752 / 1,856 | 1,916 / 1,984 | 1,916 / 1,984 | 1,948 / 2,048 | 3,060 / 3,200 |
+| `startup.functions` | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
+| `startup.stack` | 12 / 16 | 12 / 16 | 12 / 16 | 12 / 16 |  |
+| `stack.agc.measured` | 560 / 584 | 560 / 584 | 560 / 584 | 424 / 440 |  |
+| `stack.agc.static` | 604 / 624 | 604 / 624 | 604 / 624 | 476 / 496 |  |
+| `stack.compressor.measured` | 456 / 472 | 464 / 480 | 464 / 480 | 392 / 408 |  |
+| `stack.compressor.static` | 476 / 496 | 484 / 504 | 484 / 504 | 416 / 432 |  |
+| `stack.expander.measured` | 480 / 496 | 488 / 504 | 488 / 504 | 424 / 440 |  |
+| `stack.expander.static` | 500 / 520 | 508 / 528 | 508 / 528 | 448 / 464 |  |
+| `stack.gate.measured` | 872 / 904 | 896 / 928 | 896 / 928 | 824 / 856 |  |
+| `stack.gate.static` | 892 / 920 | 916 / 944 | 916 / 944 | 848 / 880 |  |
+| `stack.limiter.measured` | 264 / 272 | 280 / 296 | 280 / 296 | 208 / 216 |  |
+| `stack.limiter.static` | 284 / 296 | 300 / 312 | 300 / 312 | 232 / 240 |  |
+| `code.agc` | 10,716 / 11,072 | 11,086 / 11,456 | 11,062 / 11,456 | 4,356 / 4,544 |  |
+| `code.compressor` | 7,178 / 7,424 | 6,896 / 7,104 | 6,836 / 7,104 | 2,808 / 2,944 |  |
+| `code.expander` | 6,794 / 7,040 | 6,866 / 7,104 | 6,806 / 7,040 | 2,786 / 2,880 |  |
+| `code.gate` | 7,230 / 7,488 | 7,322 / 7,552 | 7,262 / 7,488 | 3,206 / 3,328 |  |
+| `code.limiter` | 5,900 / 6,080 | 5,962 / 6,144 | 5,974 / 6,208 | 1,998 / 2,112 |  |
+
+Probe `designers_fixed`: each cell is the recorded figure / its ceiling, in bytes (start-up functions: a count).
+
+| figure | `m4-softfp` | `m4f` | `m33` | `m55` | `hexagon` |
+|---|--:|--:|--:|--:|--:|
+| `image.bss` | 1,016 / 1,088 | 1,016 / 1,088 | 1,016 / 1,088 | 1,016 / 1,088 | 284 / 320 |
+| `image.data` | 1,372 / 1,472 | 1,372 / 1,472 | 1,372 / 1,472 | 1,372 / 1,472 | 4 / 64 |
+| `image.rodata` | 396 / 448 | 396 / 448 | 396 / 448 | 6,660 / 6,912 | 6,416 / 6,656 |
+| `image.text` | 21,912 / 22,592 | 22,616 / 23,296 | 22,412 / 23,104 | 15,884 / 16,384 | 28,648 / 29,568 |
+| `core.bss` | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
+| `core.data` | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
+| `core.rodata` | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
+| `core.text` | 3,412 / 3,520 | 3,612 / 3,776 | 3,612 / 3,776 | 3,050 / 3,200 | 5,440 / 5,632 |
+| `unit.bss` | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
+| `unit.data` | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
+| `unit.rodata` | 240 / 256 | 240 / 256 | 240 / 256 | 240 / 256 | 72 / 128 |
+| `unit.text` | 1,128 / 1,216 | 1,120 / 1,216 | 1,124 / 1,216 | 1,120 / 1,216 | 1,896 / 1,984 |
+| `startup.functions` | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
+| `startup.stack` | 12 / 16 | 12 / 16 | 12 / 16 | 12 / 16 |  |
+| `stack.agc_q31.measured` | 584 / 608 | 584 / 608 | 584 / 608 | 448 / 464 |  |
+| `stack.agc_q31.static` | 628 / 648 | 628 / 648 | 628 / 648 | 500 / 520 |  |
+| `stack.compressor_q31.measured` | 456 / 472 | 464 / 480 | 464 / 480 | 392 / 408 |  |
+| `stack.compressor_q31.static` | 476 / 496 | 484 / 504 | 484 / 504 | 416 / 432 |  |
+| `stack.expander_q31.measured` | 480 / 496 | 488 / 504 | 488 / 504 | 424 / 440 |  |
+| `stack.expander_q31.static` | 500 / 520 | 508 / 528 | 508 / 528 | 448 / 464 |  |
+| `stack.gate_q31.measured` | 856 / 888 | 864 / 896 | 864 / 896 | 792 / 816 |  |
+| `stack.gate_q31.static` | 876 / 904 | 884 / 912 | 884 / 912 | 816 / 848 |  |
+| `stack.limiter_q31.measured` | 336 / 352 | 336 / 352 | 336 / 352 | 264 / 272 |  |
+| `stack.limiter_q31.static` | 380 / 392 | 380 / 392 | 380 / 392 | 288 / 304 |  |
+| `code.agc_q31` | 11,290 / 11,648 | 11,888 / 12,288 | 11,854 / 12,224 | 5,254 / 5,440 |  |
+| `code.compressor_q31` | 7,462 / 7,744 | 7,800 / 8,064 | 7,734 / 8,000 | 3,722 / 3,840 |  |
+| `code.expander_q31` | 7,506 / 7,744 | 7,856 / 8,128 | 7,790 / 8,064 | 3,766 / 3,904 |  |
+| `code.gate_q31` | 7,966 / 8,256 | 8,324 / 8,576 | 8,262 / 8,512 | 4,214 / 4,352 |  |
+| `code.limiter_q31` | 10,378 / 10,752 | 10,962 / 11,328 | 10,932 / 11,264 | 3,270 / 3,392 |  |
+<!-- ceilings:end -->

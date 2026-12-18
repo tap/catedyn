@@ -15,7 +15,7 @@ markers is the script's too.
 
 <!-- carried: begin, written by scripts/carry.py -->
 
-Carried from catenae at `2ca52ee41f2f339a0e31eca03e772f8b80e21b2f` by `scripts/carry.py`, 77 files:
+Carried from catenae at `c55a1ea20f2f3aa43d254cf9e678fc1948a30c7e` by `scripts/carry.py`, 77 files:
 
 | In catedyn | From catenae |
 |---|---|
@@ -121,6 +121,10 @@ These are catedyn's own files, written by hand, that take something of catenae's
 | `tests/capi/test_capi.cpp`, `tests/capi/consumer.c` | The form of catenae's `tests/capi/test_capi.cpp` and `consumer.c`, over the carried sections' rows. |
 | `examples/CMakeLists.txt` | The rule of catenae's `examples/CMakeLists.txt`: an example passes when it prints its `CATENAE_EXAMPLE_DONE` line. |
 | `notebooks/catedyn_py.py` | A loader over catenae's `notebooks/catenae_py.py`, which it imports from the checkout at the pin. |
+| `bench/probe/*.cpp` and the probes' rules in `bench/CMakeLists.txt` | The form of catenae's `bench/probe/` (the call markers, the stack meter, the `CATENAE_STACK` and `CATENAE_SIZEOF` lines) and its `dynamics`, `agc` and `agc_fixed` probes, written again over the examples' chains and the gate; the link-stage gate's tests after catenae's `link_gate.*` rows. |
+| `docs/Doxyfile`, `requirements/strictdoc_config.py`, `guide/book.toml` | catenae's, their project's name, inputs and site path written again for catedyn. |
+| `docs/glossary.md`, `docs/assumptions.md` | The rows of catenae's `docs/contracts/glossary.md` and `docs/assumptions.md` that the dynamics use, the gate's row written again for the `gate` stage. |
+| `.github/workflows/docs.yml` | catenae's `.github/workflows/docs.yml`: its pins of mdBook and StrictDoc and its steps, building the site over this tree with catenae's `scripts/build_site.sh`, kept as an artifact and not published. |
 
 ## Taken once
 
@@ -131,3 +135,4 @@ own since: they are edited here, and the script does not carry them.
 |---|---|
 | `notebooks/dynamics.ipynb`, `leveling.ipynb`, `ducking.ipynb` | The notebooks of the same names, their bridge `catedyn_py` in place of `catenae_py` and the manifest `capi/catedyn_manifest.h`, executed again against `catedyn_c`. |
 | `guide/src/figures/dynamics/`, `leveling/`, `ducking/` | The figures those notebooks draw, written again by their execution here. |
+| `guide/theme/santafe.css`, `santafe.js` | catenae's guide's theme, copied whole. |
