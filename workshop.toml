@@ -20,3 +20,26 @@ dirs = ["include", "src", "tests", "examples", "bench"]
 # a checkout of catenae beside this one declares (--checkout CAT=DIR names another).
 prefix = "CDY"
 cited = [{ prefix = "CAT", checkout = "../catenae" }]
+
+[ceilings]
+# catenae's scripts/ceilings.py --root: the size and stack probes this tree builds (bench/probe/),
+# catedyn_probe_<set> and catedyn_stack_<set>, each call's root catedyn_probe::probe_<call>; the
+# compiled libraries whose archives a probe's core figures count and whose call graphs its stack
+# bound walks; and the record of ceilings, whose table bench/README.md holds.
+prefix = "catedyn"
+root_namespace = "catedyn_probe"
+libraries = ["catedyn", "catenae"]
+record = "bench/ceilings.json"
+readme = "bench/README.md"
+# The probe sets that call a compiled library: their core figures must not be empty.
+calls_core = ["designers", "designers_fixed"]
+
+# Each probe set and its calls, in the order the page's table lists them.
+[ceilings.probes]
+dynamics = ["reset", "process"]
+dynamics_fixed = ["reset", "process_q31"]
+agc = ["reset", "microphone", "programme"]
+agc_fixed = ["reset", "microphone_q31"]
+gate = ["reset", "process", "process_q31"]
+designers = ["compressor", "limiter", "expander", "agc", "gate"]
+designers_fixed = ["compressor_q31", "limiter_q31", "expander_q31", "agc_q31", "gate_q31"]

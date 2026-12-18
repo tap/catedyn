@@ -12,6 +12,10 @@ name: Bench
 # catedyn's own rows, the gate's, which catenae has no row of, are built into their own directory
 # (bench/own in the build, the carried rows' bench/carried) and gated in the same job against
 # catedyn's bench/baselines.json, as catenae's ratchet gates its own (gate.md, section 10.4).
+# On the five QEMU keys the job then builds catedyn's size and stack probes (bench/probe/), MinSizeRel
+# as the test legs build, measures them with catenae's scripts/ceilings.py --root . against
+# catedyn's bench/ceilings.json, and on the four Arm keys runs catenae's link-stage gate over them
+# (CTest, -L link_gate).
 on:
   push:
     branches: [main]
@@ -184,13 +188,34 @@ jobs:
           python3 "$CATENAE/scripts/icount.py" --key "$KEY" --build-dir build-catedyn/bench/own $plugin \
             --prefix catedyn_icount_ --baselines bench/baselines.json --record "own-$KEY.json" | tee own.txt
 
+      - name: Build the probes (MinSizeRel)
+        if: ${{ !cancelled() && matrix.key != 'host' }}
+        run: |
+          toolchain="$(echo '${{ matrix.toolchain }}' | sed "s|CATENAE/|$CATENAE/|")"
+          cmake -S . -B build-size -DCMAKE_BUILD_TYPE=MinSizeRel $toolchain \
+            -DCATEDYN_BUILD_TESTS=OFF -DCATEDYN_BUILD_EXAMPLES=OFF -DCATEDYN_BUILD_CAPI=OFF -DCATEDYN_BUILD_BENCH=ON
+          cmake --build build-size -j 4 --target $(sed -n '/^\[ceilings.probes\]/,$ s/^\([a-z_0-9]*\) = .*/catedyn_probe_\1 catedyn_stack_\1/p' workshop.toml)
+      - name: Sizes, start-up and stack, gated against bench/ceilings.json
+        if: ${{ !cancelled() && matrix.key != 'host' }}
+        run: |
+          set -o pipefail
+          python3 "$CATENAE/scripts/ceilings.py" measure --root . --key "$KEY" --build-dir build-size \
+            --record "ceilings-measured-$KEY.json" | tee ceilings.txt
+      - name: The link-stage gate
+        if: ${{ !cancelled() && matrix.key != 'host' && matrix.key != 'hexagon' }}
+        run: ctest --test-dir build-size -L link_gate --no-tests=error -V
+
       - name: Summary
         if: ${{ !cancelled() }}
         run: |
           { echo "### $KEY: catedyn's rows against catenae's at $(cat catenae.pin | cut -c1-12)"; echo
             echo '```'; cat catedyn.txt 2>/dev/null; echo '```'
             echo; echo "### $KEY: catedyn's own rows against bench/baselines.json"; echo
-            echo '```'; cat own.txt 2>/dev/null; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+            echo '```'; cat own.txt 2>/dev/null; echo '```'
+            if [ -f ceilings.txt ]; then
+              echo; echo "### $KEY: the probes against bench/ceilings.json"; echo
+              echo '```'; cat ceilings.txt; echo '```'
+            fi; } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Upload what was measured
         if: ${{ !cancelled() }}
@@ -201,4 +226,5 @@ jobs:
             catenae-${{ matrix.key }}.json
             catedyn-${{ matrix.key }}.json
             own-${{ matrix.key }}.json
+            ceilings-measured-${{ matrix.key }}.json
           if-no-files-found: ignore

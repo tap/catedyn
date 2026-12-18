@@ -43,7 +43,7 @@ if(NOT MSVC)
     target_compile_options(catedyn PRIVATE -ffunction-sections -fdata-sections)
 endif()
 
-if(CATEDYN_BUILD_TESTS OR CATEDYN_BUILD_EXAMPLES)
+if(CATEDYN_BUILD_TESTS OR CATEDYN_BUILD_EXAMPLES OR CATEDYN_BUILD_BENCH)
     enable_testing()
 endif()
 if(CATEDYN_BUILD_TESTS)

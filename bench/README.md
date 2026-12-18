@@ -37,3 +37,42 @@ cmake --build build-bench
 python3 ../catenae/scripts/icount.py --key host --build-dir build-bench/bench/own --prefix catedyn_icount_ \
       --baselines bench/baselines.json
 ```
+
+## The probes and their ceilings
+
+The size and stack probes (`bench/probe/`), `catedyn_probe_<set>` and `catedyn_stack_<set>`, are built
+MinSizeRel on the five QEMU keys and measured by catenae's `scripts/ceilings.py measure --root .`
+against `bench/ceilings.json`, as catenae's own are: each image's sections, its start-up, each call's
+stack (its static worst path and its painted high-water) and the code it reaches, every figure gated
+one-sided against its ceiling, the figure as recorded plus 3 %. The sets and their calls are
+`workshop.toml`'s `[ceilings.probes]`:
+
+| Set | What it runs |
+|---|---|
+| `dynamics` | the strip of `examples/dynamics_tables.h` (expander, compressor, look-ahead limiter) in float, from its tables |
+| `dynamics_fixed` | the same strip in q31 |
+| `agc` | the microphone's and the programme's strips of `examples/leveling.h` in float |
+| `agc_fixed` | the microphone's strip in q31 |
+| `gate` | a stereo gate of `examples/gate_tables.h`, in float and in q31 |
+| `designers` | one `from_spec()` each of the compressor, the limiter, the expander, the stereo leveler and the gate, in float |
+| `designers_fixed` | the same five in q31 |
+
+On the four Arm keys catenae's `scripts/link_gate.py` reads them too (CTest, `-L link_gate`): the five
+probes of a stage whose designs are tables link no software-double or double-libm routine; where
+double is software (the M4, the M4F, the M33) the `designers` probe is refused, the gate's proof on
+this tree's images; and neither library nor any probe's object references an allocator. A ceiling is
+never typed in: it is copied from the `ceilings-measured-<key>.json` artifacts of the Bench run that
+measured it, and the run is named here. To measure on a key (`arm-none-eabi-gcc` and `qemu-system-arm`
+on `PATH`):
+
+```sh
+cmake -S . -B build-size -DCMAKE_BUILD_TYPE=MinSizeRel -DCMAKE_TOOLCHAIN_FILE=../catenae/cmake/arm-cortex-m4-mps2.cmake \
+      -DCATENAE_M4_FPU=ON -DCATEDYN_BUILD_TESTS=OFF -DCATEDYN_BUILD_EXAMPLES=OFF -DCATEDYN_BUILD_CAPI=OFF \
+      -DCATEDYN_BUILD_BENCH=ON
+cmake --build build-size
+python3 ../catenae/scripts/ceilings.py measure --root . --key m4f --build-dir build-size
+ctest --test-dir build-size -L link_gate
+```
+
+<!-- ceilings:begin (scripts/ceilings.py docs; do not edit by hand) -->
+<!-- ceilings:end -->
