@@ -26,7 +26,7 @@ manifest); and the three notebooks (`notebooks/`, through the bridge `catedyn_py
 CI's notebooks job executes again and compares. **Its second part is written** too: the probe sets
 (`bench/probe/`, named in `workshop.toml`'s `[ceilings]`: the examples' chains in float and q31,
 the gate, and every designer in each), measured on the five cross keys against
-`bench/ceilings.json` by catenae's `scripts/ceilings.py --root .`, with the link-stage gate's tests
+`bench/ceilings.json` (Bench run 50317648561's) by catenae's `scripts/ceilings.py --root .`, with the link-stage gate's tests
 on the Cortex-M keys (`ctest -L link_gate`); and the site (`guide/`, `docs/Doxyfile`, the
 requirements with catenae's beside them), built by catenae's `scripts/build_site.sh .` in
 `.github/workflows/docs.yml` and kept as an artifact.

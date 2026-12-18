@@ -300,6 +300,9 @@ jobs:
       - name: The length budgets (header comments, the guide's pages)
         if: ${{ !cancelled() }}
         run: python3 ../catenae/scripts/check_budgets.py --root .
+      - name: The ceilings' table is bench/ceilings.json's
+        if: ${{ !cancelled() }}
+        run: python3 ../catenae/scripts/ceilings.py docs --root . --check
       - name: The requirements trace
         if: ${{ !cancelled() }}
         run: |
