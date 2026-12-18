@@ -16,7 +16,15 @@ catenae's holders (`tests/test_multiband.cpp`), and CI on every leg at both leve
 against catenae's `main`. **CB6, the rows, is written**: the ratchet's three workloads of the
 dynamics carried (`bench/icount/`), their 29 rows built by `bench/CMakeLists.txt` and counted on
 catenae's six keys beside catenae's rows of the same names at the pin, equal to the instruction and
-checksum or a finding (`.github/workflows/bench.yml`).
+checksum or a finding (`.github/workflows/bench.yml`). **CB8's first part is written**: the
+examples' programs `dynamics`, `leveling` and `ducking` carried and run by CTest; the C ABI under
+the prefix `catedyn_c_` (`capi/`: the manifest `catedyn_manifest.h`, its export list and the
+sections `dynamics`, `leveling`, `ducking` and `loudness` carried, the header `catedyn_c.h`, the
+build and the battery `tests/capi/` written here, catenae's `capi/catenae_c.cpp` compiled for this
+manifest); and the three notebooks (`notebooks/`, through the bridge `catedyn_py.py` over catenae's
+`catenae_py.py`), executed against the shared target, their figures in `guide/src/figures/`, which
+CI's notebooks job executes again and compares. Its second part, the guide and the probe sets,
+follows.
 
 **The gate**, catedyn's first design and the roadmap's first stage, is decided (Y12, 2026-12-17):
 `docs/design/gate.md`, over the maintainer's answers of 2026-12-17 (G1 to G12) and a throwaway
@@ -79,7 +87,12 @@ cmake --build build                              # -DCATEDYN_CATENAE_ROOT=DIR fo
 ctest --test-dir build --output-on-failure       # -DCATEDYN_CHECK_PIN=OFF off the pin
 python3 scripts/carry.py --check                 # the carried files (clang-format-18 on PATH)
 
-cmake -S . -B build-bench -DCMAKE_BUILD_TYPE=Release -DCATEDYN_BUILD_TESTS=OFF -DCATEDYN_BUILD_BENCH=ON
+pip install -r ../catenae/notebooks/requirements.txt   # the notebooks' pinned environment, with fonts-inter
+python3 ../catenae/scripts/notebooks.py --root . check   # each re-executed against build/capi
+python3 ../catenae/scripts/notebooks.py --root . execute NAME   # after a change a notebook measures
+
+cmake -S . -B build-bench -DCMAKE_BUILD_TYPE=Release -DCATEDYN_BUILD_TESTS=OFF -DCATEDYN_BUILD_EXAMPLES=OFF \
+      -DCATEDYN_BUILD_CAPI=OFF -DCATEDYN_BUILD_BENCH=ON
 cmake --build build-bench                        # the 29 carried rows and the own, then catenae's:
 cmake -S ../catenae -B build-catenae -DCMAKE_BUILD_TYPE=Release -DCATENAE_BUILD_TESTS=OFF \
       -DCATENAE_BUILD_EXAMPLES=OFF -DCATENAE_BUILD_BENCH=ON

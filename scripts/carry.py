@@ -26,6 +26,14 @@ What is carried, and by what rules:
                 batteries, catenae's fixtures read as catedyn's, and an expected message of the
                 library's read as catedyn's.
   the tables    the examples' headers the batteries include, into examples/.
+  the programs  the examples' programs of the dynamics, and the host's helper and the loudness
+                example's meters and K-weighting they include, into examples/: as the batteries.
+  the C ABI     the dynamics' sections of catenae's C ABI and the loudness section, whose meters
+                the leveling notebook reads, into capi/: each definitions file as a
+                battery, its definitions made under the prefix catedyn_c_ and its section
+                CATEDYN_C_<NOTEBOOK>; their sections of catenae's manifest, with a macro of every
+                one, written as catedyn_manifest.h; and the shared target's exports, each row's
+                functions under the prefix, written as exports.txt.
   the workloads the ratchet's three of the dynamics, into bench/icount/: as the batteries, each
                 binary named catedyn_icount_ where catenae's is catenae_icount_.
   the documents the dynamics' requirement documents and their grammar, into requirements/.
@@ -68,6 +76,25 @@ CASE_HELD = re.compile(r"^(control|key|backing)_in_(agc_weighting|detect_filter)
 
 TABLES = {f"examples/{n}": f"examples/{n}" for n in
           ["dynamics_tables.h", "leveling_tables.h", "leveling.h", "ducking.h"]}
+
+PROGRAMS = {f"examples/{n}": f"examples/{n}" for n in
+            ["dynamics.cpp", "leveling.cpp", "ducking.cpp", "flush_to_zero.h", "loudness.h"]}
+
+# The C ABI's sections of the dynamics: a notebook's definitions file, and its section of the manifest.
+# The loudness section is an instrument: the leveling notebook reads a programme's loudness with its meters.
+SECTIONS = ["dynamics", "leveling", "ducking", "loudness"]
+CAPI = {f"capi/{n}.cpp": f"capi/{n}.cpp" for n in SECTIONS}
+MANIFEST = "capi/catedyn_manifest.h"
+EXPORTS = "capi/exports.txt"
+# Each kind of row's functions, after its name; a maker's, a setter's and a reader's are named by the row.
+ROW_FUNCTIONS = {
+    "X": ["configuration_copy", "init", "layout", "outputs_for", "process"],
+    "K": ["configuration_copy", "init", "layout", "outputs_for", "process"],
+    "Y": ["configuration_copy", "init", "layout", "outputs_for", "process"],
+    "B": ["backing_sizes", "configuration_copy", "init", "layout", "outputs_for", "process"],
+    "BK": ["backing_sizes", "configuration_copy", "init", "layout", "outputs_for", "process"],
+    "J": ["configuration_copy", "init", "layout", "pull", "push", "report"]}
+LIBRARY_FUNCTIONS = ["build", "entries", "functions", "manifest", "set_flush_to_zero"]
 
 # The ratchet's workloads of the dynamics, counted beside catenae's (bench/CMakeLists.txt).
 BENCH = {f"bench/icount/{n}_main.cpp": f"bench/icount/{n}_main.cpp" for n in ["agc", "dynamics", "dynamics_design"]}
@@ -235,8 +262,8 @@ def cases(catenae: pathlib.Path) -> dict[str, str]:
 
 def carried(catenae: pathlib.Path) -> list[str]:
     """Every carried file's path in catedyn, NOTICE.md aside."""
-    return sorted([*LIBRARY.values(), *BATTERIES.values(), *TABLES.values(), *BENCH.values(),
-                   *cases(catenae).values(), *DOCUMENTS.values()])
+    return sorted([*LIBRARY.values(), *BATTERIES.values(), *TABLES.values(), *PROGRAMS.values(), *CAPI.values(),
+                   MANIFEST, EXPORTS, *BENCH.values(), *cases(catenae).values(), *DOCUMENTS.values()])
 
 
 def carry(catenae: pathlib.Path, pin: str) -> dict[str, str]:
@@ -245,8 +272,13 @@ def carry(catenae: pathlib.Path, pin: str) -> dict[str, str]:
     for rel, to in LIBRARY.items():
         out[to] = library((catenae / rel).read_text(), to, names)
     messages = {m.group(1) for text in out.values() for m in re.finditer(r'"catedyn: ((?:\\.|[^"\\])*)"', text)}
-    for rel, to in {**BATTERIES, **TABLES}.items():
+    for rel, to in {**BATTERIES, **TABLES, **PROGRAMS}.items():
         out[to] = user((catenae / rel).read_text(), to, names)
+    for rel, to in CAPI.items():
+        out[to] = capi_section((catenae / rel).read_text(), to, names)
+    manifest = (catenae / "capi/catenae_manifest.h").read_text()
+    out[MANIFEST] = manifest_header(manifest)
+    out[EXPORTS] = exports(manifest)
     for rel, to in BENCH.items():
         out[to] = workload((catenae / rel).read_text(), to, names)
     for rel, to in cases(catenae).items():
@@ -258,11 +290,81 @@ def carry(catenae: pathlib.Path, pin: str) -> dict[str, str]:
     return out
 
 
+def capi_section(text: str, to: str, names: dict[str, set[str]]) -> str:
+    """A definitions file: as a battery, its definitions under catedyn's prefix and its section catedyn's."""
+    text = user(text, to, names)
+    text = text.replace('#include "catenae_c_definitions.h"\n', '#include "catedyn_c.h"\n', 1)
+    lines = text.split("\n")
+    last = max(i for i, line in enumerate(lines) if line.startswith("#include "))
+    lines[last + 1:last + 1] = ["", "#define CATENAE_C_PREFIX catedyn_c_", '#include "catenae_c_definitions.h"']
+    text = "\n".join(lines)
+    return re.sub(r"CATENAE_C_DEFINE_SECTION\(CATENAE_C_(\w+)\)", r"CATENAE_C_DEFINE_SECTION(CATEDYN_C_\1)", text)
+
+
+def sections(manifest: str) -> list[str]:
+    """Each dynamics section of catenae's manifest, its comment above it, its macro catedyn's."""
+    out = []
+    for name in SECTIONS:
+        macro = f"CATENAE_C_{name.upper()}"
+        m = re.search(r"(/\* notebooks/%s\.ipynb.*?\*/\n#define %s\(.*?[^\\]\n)" % (name, macro), manifest, re.S)
+        if not m:
+            raise SystemExit(f"carry: no section {macro} in catenae's capi/catenae_manifest.h")
+        out.append(m.group(1).replace(f"#define {macro}(", f"#define CATEDYN_C_{name.upper()}("))
+    return out
+
+
+def manifest_header(manifest: str) -> str:
+    kinds = "X, J, M, D, P, R, K, Y, B, BK"
+    every = "".join(f"    CATEDYN_C_{n.upper()}({kinds}) \\\n" for n in SECTIONS).rstrip(" \\\n") + "\n"
+    return ("/* @file catedyn_manifest.h\n"
+            " * @brief catedyn's C ABI manifest: the dynamics' sections of catenae's, each a notebook's,\n"
+            " * CATEDYN_C_<NOTEBOOK>(X, J, M, D, P, R, K, Y, B, BK). catenae's capi/catenae_manifest.h says\n"
+            " * what each kind of row and each column is. The loudness section is the leveling notebook's\n"
+            " * instrument, the programme's meters.\n"
+            " *\n"
+            " * Copyright 2026 Timothy Place\n"
+            " */\n"
+            "#ifndef CATEDYN_CAPI_CATEDYN_MANIFEST_H\n"
+            "#define CATEDYN_CAPI_CATEDYN_MANIFEST_H\n\n"
+            "/* clang-format off */\n\n"
+            + "\n".join(sections(manifest)) +
+            "\n/* Every section. */\n"
+            f"#define CATEDYN_C_MANIFEST({kinds}) \\\n" + every +
+            "\n/* clang-format on */\n\n"
+            "#endif // CATEDYN_CAPI_CATEDYN_MANIFEST_H\n")
+
+
+def exports(manifest: str) -> str:
+    """The shared target's exports: each row's functions and the library's own, under catedyn's prefix."""
+    names = [f"catedyn_c_{f}" for f in LIBRARY_FUNCTIONS]
+    for section in sections(manifest):
+        for kind, row in re.findall(r"^\s*(BK|[XJMDPRKYB])\((.*?)(?:\)\s*\\?)?$", section, re.M):
+            fields = [f.strip() for f in row.split(",")]
+            if kind in ROW_FUNCTIONS:
+                names += [f"catedyn_c_{fields[0]}_{f}" for f in ROW_FUNCTIONS[kind]]
+            elif kind == "M":
+                names.append(f"catedyn_c_{fields[0]}_{fields[1]}")
+            elif kind == "D":
+                names += [f"catedyn_c_{fields[0]}_{fields[1]}", f"catedyn_c_{fields[0]}_{fields[1]}_layout"]
+            elif kind == "P":
+                names.append(f"catedyn_c_{fields[0]}_set_{fields[1]}")
+            elif kind == "R":
+                names.append(f"catedyn_c_{fields[0]}_{fields[1]}")
+    head = ("# Copyright 2026 Timothy Place\n#\n"
+            "# The shared target's exports, one a line in byte order: the C ABI's functions and no others,\n"
+            "# each row's of capi/catedyn_manifest.h and the library's five. Written by scripts/carry.py;\n"
+            "# capi.TheSharedTargetExportsTheManifest compares the library's dynamic symbols with it.\n")
+    return head + "".join(f"{n}\n" for n in sorted(set(names)))
+
+
 def notice(catenae: pathlib.Path, pin: str, carried: list[str]) -> str:
     """NOTICE.md with its list of carried files, between its markers, made again."""
     text = NOTICE.read_text()
     begin, end = text.index(NOTICE_BEGIN), text.index(NOTICE_END)
-    sources = {to: rel for rel, to in {**LIBRARY, **BATTERIES, **TABLES, **BENCH, **DOCUMENTS, **cases(catenae)}.items()}
+    sources = {to: rel for rel, to in {**LIBRARY, **BATTERIES, **TABLES, **PROGRAMS, **CAPI, **BENCH, **DOCUMENTS,
+                                       **cases(catenae)}.items()}
+    sources[MANIFEST] = "capi/catenae_manifest.h"
+    sources[EXPORTS] = "capi/catenae_manifest.h"
     rows = [f"| `{to}` | `{sources[to]}` |" for to in carried]
     listed = "\n".join([NOTICE_BEGIN, "",
                         f"Carried from catenae at `{pin}` by `scripts/carry.py`, {len(rows)} files:", "",
@@ -294,7 +396,7 @@ def discover(includes: list[str]) -> int:
     head_of_catenae = "".join(f'#include "catenae/{h}.h"\n' for h in ["stage", "convert", "expected", "log_domain"])
     found = [f"catenae {n}" for n in sorted(ids - {"fixed", "key", "stage"})
              if compiles(head_of_catenae + f"using catenae::{n};\n")]
-    users = "".join((catenae / rel).read_text() for rel in {**BATTERIES, **TABLES, **cases(catenae)})
+    users = "".join((catenae / rel).read_text() for rel in {**BATTERIES, **TABLES, **PROGRAMS, **CAPI, **cases(catenae)})
     head_of_catedyn = "".join(f'#include "catedyn/{h}.h"\n' for h in ["agc", "compressor", "expander", "limiter"])
     for n in sorted(set(re.findall(r"\bcatenae::(?:detail::)?([A-Za-z_]\w*)", users))):
         if any(compiles(head_of_catedyn + f"using {q};\n") for q in (f"catedyn::{n}", f"catedyn::detail::{n}")):

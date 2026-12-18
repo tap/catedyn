@@ -31,7 +31,8 @@ keys, and its q31 rows Bench run 50158243295's, in which the float rows counted 
 (valgrind on `PATH`):
 
 ```sh
-cmake -S . -B build-bench -DCMAKE_BUILD_TYPE=Release -DCATEDYN_BUILD_TESTS=OFF -DCATEDYN_BUILD_BENCH=ON
+cmake -S . -B build-bench -DCMAKE_BUILD_TYPE=Release -DCATEDYN_BUILD_TESTS=OFF -DCATEDYN_BUILD_EXAMPLES=OFF \
+      -DCATEDYN_BUILD_CAPI=OFF -DCATEDYN_BUILD_BENCH=ON
 cmake --build build-bench
 python3 ../catenae/scripts/icount.py --key host --build-dir build-bench/bench/own --prefix catedyn_icount_ \
       --baselines bench/baselines.json

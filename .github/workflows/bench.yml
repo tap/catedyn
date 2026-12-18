@@ -153,7 +153,7 @@ jobs:
         run: |
           toolchain="$(echo '${{ matrix.toolchain }}' | sed "s|CATENAE/|$CATENAE/|")"
           cmake -S . -B build-catedyn -DCMAKE_BUILD_TYPE=Release $toolchain \
-            -DCATEDYN_BUILD_TESTS=OFF -DCATEDYN_BUILD_BENCH=ON
+            -DCATEDYN_BUILD_TESTS=OFF -DCATEDYN_BUILD_EXAMPLES=OFF -DCATEDYN_BUILD_CAPI=OFF -DCATEDYN_BUILD_BENCH=ON
           cmake --build build-catedyn -j 4
           cmake -S "$CATENAE" -B build-catenae -DCMAKE_BUILD_TYPE=Release $toolchain \
             -DCATENAE_BUILD_TESTS=OFF -DCATENAE_BUILD_EXAMPLES=OFF -DCATENAE_BUILD_BENCH=ON

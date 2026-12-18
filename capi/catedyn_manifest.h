@@ -1,0 +1,80 @@
+/* @file catedyn_manifest.h
+ * @brief catedyn's C ABI manifest: the dynamics' sections of catenae's, each a notebook's,
+ * CATEDYN_C_<NOTEBOOK>(X, J, M, D, P, R, K, Y, B, BK). catenae's capi/catenae_manifest.h says
+ * what each kind of row and each column is. The loudness section is the leveling notebook's
+ * instrument, the programme's meters.
+ *
+ * Copyright 2026 Timothy Place
+ */
+#ifndef CATEDYN_CAPI_CATEDYN_MANIFEST_H
+#define CATEDYN_CAPI_CATEDYN_MANIFEST_H
+
+/* clang-format off */
+
+/* notebooks/dynamics.ipynb: the compressor, limiter and expander of examples/dynamics.cpp. */
+#define CATEDYN_C_DYNAMICS(X, J, M, D, P, R, K, Y, B, BK) \
+    X(bus_compressor, float, 2, float, 2, 64, 16, 64, 16, 576, 16, bus_compressor) \
+    X(unlinked, float, 2, float, 2, 128, 16, 64, 16, 1600, 16, unlinked) \
+    X(fast_compressor, float, 2, float, 2, 64, 16, 64, 16, 576, 16, fast_compressor) \
+    X(ceiling_limiter, float, 2, float, 2, 64, 16, 1024, 16, 576, 16, ceiling_limiter) \
+    X(floor_gate, float, 2, float, 2, 64, 16, 64, 16, 576, 16, floor_gate) \
+    X(bus_compressor_f64, double, 2, double, 2, 128, 16, 64, 16, 1088, 16, bus_compressor_f64) \
+    X(ceiling_limiter_f64, double, 2, double, 2, 64, 16, 1408, 16, 1088, 16, ceiling_limiter_f64) \
+    X(floor_gate_f64, double, 2, double, 2, 128, 16, 64, 16, 1088, 16, floor_gate_f64) \
+    X(bus_compressor_q31, int32_t, 2, int32_t, 2, 64, 16, 64, 16, 576, 16, bus_compressor_q31) \
+    X(ceiling_limiter_q31, int32_t, 2, int32_t, 2, 64, 16, 1024, 16, 576, 16, ceiling_limiter_q31) \
+    X(floor_gate_q31, int32_t, 2, int32_t, 2, 64, 16, 64, 16, 576, 16, floor_gate_q31)
+
+/* notebooks/leveling.ipynb: the two strips of examples/leveling.h, and each leveler alone; the
+   microphone's strip and leveler in q31, their gains read as amplitudes. */
+#define CATEDYN_C_LEVELING(X, J, M, D, P, R, K, Y, B, BK) \
+    X(microphone, float, 1, float, 1, 128, 16, 896, 16, 320, 16, microphone) \
+    X(microphone_leveler, float, 1, float, 1, 64, 16, 64, 16, 320, 16, microphone_leveler) \
+    X(programme, float, 2, float, 2, 128, 16, 1088, 16, 1088, 16, programme) \
+    X(programme_leveler, float, 2, float, 2, 128, 16, 64, 16, 1088, 16, programme_leveler) \
+    X(microphone_q31, int32_t, 1, int32_t, 1, 128, 16, 960, 16, 576, 16, microphone_q31) \
+    X(microphone_leveler_q31, int32_t, 1, int32_t, 1, 64, 16, 64, 16, 320, 16, microphone_leveler_q31) \
+    M(microphone_leveler, make, (double target_db, double max_gain_db, double min_gain_db, double gate_db, \
+      double integration_frames, double gate_frames, double attack_frames, double release_frames), \
+      (target_db, max_gain_db, min_gain_db, gate_db, integration_frames, gate_frames, attack_frames, release_frames)) \
+    M(microphone_leveler_q31, make, (double target_db, double max_gain_db, double min_gain_db, double gate_db, \
+      double integration_frames, double gate_frames, double attack_frames, double release_frames), \
+      (target_db, max_gain_db, min_gain_db, gate_db, integration_frames, gate_frames, attack_frames, release_frames)) \
+    R(microphone, gain, float, 1) \
+    R(microphone_leveler, gain, float, 1) \
+    R(programme, gain, float, 1) \
+    R(programme_leveler, gain, float, 1) \
+    R(microphone_q31, gain, float, 1) \
+    R(microphone_leveler_q31, gain, float, 1)
+
+/* notebooks/ducking.ipynb: the chains of examples/ducking.h, the voice's and the music's, the music's keyed by
+   the voice and its duck made from numbers too; and the voice's de-esser alone, with its high-pass and
+   without. */
+#define CATEDYN_C_DUCKING(X, J, M, D, P, R, K, Y, B, BK) \
+    X(voice, float, 1, float, 1, 192, 16, 896, 16, 576, 16, voice) \
+    X(deesser, float, 1, float, 1, 128, 16, 64, 16, 576, 16, deesser) \
+    X(deesser_unfiltered, float, 1, float, 1, 64, 16, 64, 16, 576, 16, deesser_unfiltered) \
+    Y(ducking, float, 2, float, 2, 64, 16, 448, 16, 576, 16, ducking, float, 1, \
+      (const float* key, size_t key_values), (key, key_values)) \
+    M(ducking, make, (double threshold_db, double ratio, double knee_db, double attack_frames, \
+      double release_frames, double makeup_db), (threshold_db, ratio, knee_db, attack_frames, release_frames, \
+      makeup_db))
+
+/* notebooks/loudness.ipynb: the programme meters of examples/loudness.h and the K-weighting. */
+#define CATEDYN_C_LOUDNESS(X, J, M, D, P, R, K, Y, B, BK) \
+    X(programme_meters, float, 2, float, 2, 128, 16, 5312, 16, 576, 16, programme_meters) \
+    X(k_weighting, double, 1, double, 1, 128, 16, 64, 16, 576, 16, k_weighting) \
+    M(k_weighting, make, (double rate), (rate)) \
+    R(programme_meters, loudness, float, 3) \
+    R(programme_meters, true_peak, float, 1)
+
+/* Every section. */
+#define CATEDYN_C_MANIFEST(X, J, M, D, P, R, K, Y, B, BK) \
+    CATEDYN_C_DYNAMICS(X, J, M, D, P, R, K, Y, B, BK) \
+    CATEDYN_C_LEVELING(X, J, M, D, P, R, K, Y, B, BK) \
+    CATEDYN_C_DUCKING(X, J, M, D, P, R, K, Y, B, BK) \
+    CATEDYN_C_LOUDNESS(X, J, M, D, P, R, K, Y, B, BK)
+
+/* clang-format on */
+
+#endif // CATEDYN_CAPI_CATEDYN_MANIFEST_H

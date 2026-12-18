@@ -9,7 +9,10 @@ name: CI
 # The checks job runs the carry's --check (the carried files are scripts/carry.py's output from
 # catenae at the pin, never edited by hand), catenae's source checks over this tree
 # (workshop.toml), the requirements' trace, clang-format over the files written here and
-# clang-tidy over every unit.
+# clang-tidy over every unit. The notebooks job executes each notebook again against the shared
+# target, catedyn_c, by catenae's scripts/notebooks.py over this tree, in the environment
+# catenae's notebooks/requirements.txt pins, and compares what it prints and draws with what is
+# committed.
 #
 # The nightly builds Linux GCC 13 and Clang 18 at both levels against catenae's main, off the
 # pin (-DCATEDYN_CHECK_PIN=OFF), so that a change to catenae that breaks catedyn is seen before
@@ -309,12 +312,46 @@ jobs:
           print('\n'.join(f for f in dict.fromkeys(files) if f.startswith(here) and '_deps' not in f))" \
             | xargs -P 4 -n 1 clang-tidy-18 -p build --quiet --warnings-as-errors='*'
 
+  notebooks:
+    name: Notebooks (Linux GCC 13, Python 3.12)
+    if: github.event_name != 'schedule'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6
+
+      - name: Fetch catenae at the pin
+        run: scripts/fetch_catenae.sh
+
+      - name: Build the shared target
+        env:
+          CXX: g++-13
+        run: |
+          cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DCATEDYN_BUILD_TESTS=OFF -DCATEDYN_BUILD_EXAMPLES=OFF
+          cmake --build build --target catedyn_c -j 4
+
+      - name: The pinned environment
+        run: |
+          python3 --version
+          python3 -m venv "$RUNNER_TEMP/notebooks"
+          "$RUNNER_TEMP/notebooks/bin/pip" install --quiet -r ../catenae/notebooks/requirements.txt
+
+      # The figures are drawn in Inter, whose text's extents set every figure's layout
+      # (catenae's notebooks/figures.py); pip does not carry it.
+      - name: The figures' font
+        run: |
+          ../catenae/scripts/apt_install.sh --no-install-recommends fonts-inter
+          dpkg-query -W fonts-inter
+
+      - name: Execute every notebook again and compare
+        run: '"$RUNNER_TEMP/notebooks/bin/python" ../catenae/scripts/notebooks.py --root . check'
+
   # The one check a protected main would require of this workflow: every job passed, or was
   # skipped by its kind of run (the nightly's job on every other, the rest on the nightly).
   gate:
     name: CI gate
     if: always()
-    needs: [hosted, nightly, sanitizers, cortex-m, hexagon, checks]
+    needs: [hosted, nightly, sanitizers, cortex-m, hexagon, checks, notebooks]
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
