@@ -12,7 +12,7 @@ What a dynamics stage's ``Detect`` (``include/catedyn/detect.h``) promises: what
 and ``expander`` take their level of, the input itself (``detect::input<>``) or a copy of it that
 a filter, a stage the dynamics stage holds, has filtered (``detect::input<F>``), ``Chunk`` frames
 at a time, or a second signal the stage reads and does not output, its key (``detect::key<K>``),
-or a filter's copy of the key (``detect::key<K, F>``). ``agc`` takes the same forms as a second spelling of its weighting (CDY-AGC-067).
+or a filter's copy of the key (``detect::key<K, F>``). ``agc`` takes the same forms as a second spelling of its weighting (CDY-AGC-066).
 <<<
 
 [REQUIREMENT]

@@ -1,6 +1,6 @@
 /* @file catedyn_manifest.h
  * @brief catedyn's C ABI manifest: the dynamics' sections of catenae's, each a notebook's,
- * CATEDYN_C_<NOTEBOOK>(X, J, M, D, P, R, K, Y, B, BK). catenae's capi/catenae_manifest.h says
+ * CATEDYN_C_<NOTEBOOK>(X, J, M, D, P, R, K, Y, B, BK, Q, E). catenae's capi/catenae_manifest.h says
  * what each kind of row and each column is. The loudness section is the leveling notebook's
  * instrument, the programme's meters.
  *
@@ -12,7 +12,7 @@
 /* clang-format off */
 
 /* notebooks/dynamics.ipynb: the compressor, limiter and expander of examples/dynamics.cpp. */
-#define CATEDYN_C_DYNAMICS(X, J, M, D, P, R, K, Y, B, BK) \
+#define CATEDYN_C_DYNAMICS(X, J, M, D, P, R, K, Y, B, BK, Q, E) \
     X(bus_compressor, float, 2, float, 2, 64, 16, 64, 16, 576, 16, bus_compressor) \
     X(unlinked, float, 2, float, 2, 128, 16, 64, 16, 1600, 16, unlinked) \
     X(fast_compressor, float, 2, float, 2, 64, 16, 64, 16, 576, 16, fast_compressor) \
@@ -27,7 +27,7 @@
 
 /* notebooks/leveling.ipynb: the two strips of examples/leveling.h, and each leveler alone; the
    microphone's strip and leveler in q31, their gains read as amplitudes. */
-#define CATEDYN_C_LEVELING(X, J, M, D, P, R, K, Y, B, BK) \
+#define CATEDYN_C_LEVELING(X, J, M, D, P, R, K, Y, B, BK, Q, E) \
     X(microphone, float, 1, float, 1, 128, 16, 896, 16, 320, 16, microphone) \
     X(microphone_leveler, float, 1, float, 1, 64, 16, 64, 16, 320, 16, microphone_leveler) \
     X(programme, float, 2, float, 2, 128, 16, 1088, 16, 1088, 16, programme) \
@@ -50,7 +50,7 @@
 /* notebooks/ducking.ipynb: the chains of examples/ducking.h, the voice's and the music's, the music's keyed by
    the voice and its duck made from numbers too; and the voice's de-esser alone, with its high-pass and
    without. */
-#define CATEDYN_C_DUCKING(X, J, M, D, P, R, K, Y, B, BK) \
+#define CATEDYN_C_DUCKING(X, J, M, D, P, R, K, Y, B, BK, Q, E) \
     X(voice, float, 1, float, 1, 192, 16, 896, 16, 576, 16, voice) \
     X(deesser, float, 1, float, 1, 128, 16, 64, 16, 576, 16, deesser) \
     X(deesser_unfiltered, float, 1, float, 1, 64, 16, 64, 16, 576, 16, deesser_unfiltered) \
@@ -61,7 +61,7 @@
       makeup_db))
 
 /* notebooks/loudness.ipynb: the programme meters of examples/loudness.h and the K-weighting. */
-#define CATEDYN_C_LOUDNESS(X, J, M, D, P, R, K, Y, B, BK) \
+#define CATEDYN_C_LOUDNESS(X, J, M, D, P, R, K, Y, B, BK, Q, E) \
     X(programme_meters, float, 2, float, 2, 128, 16, 5312, 16, 576, 16, programme_meters) \
     X(k_weighting, double, 1, double, 1, 128, 16, 64, 16, 576, 16, k_weighting) \
     M(k_weighting, make, (double rate), (rate)) \
@@ -69,11 +69,11 @@
     R(programme_meters, true_peak, float, 1)
 
 /* Every section. */
-#define CATEDYN_C_MANIFEST(X, J, M, D, P, R, K, Y, B, BK) \
-    CATEDYN_C_DYNAMICS(X, J, M, D, P, R, K, Y, B, BK) \
-    CATEDYN_C_LEVELING(X, J, M, D, P, R, K, Y, B, BK) \
-    CATEDYN_C_DUCKING(X, J, M, D, P, R, K, Y, B, BK) \
-    CATEDYN_C_LOUDNESS(X, J, M, D, P, R, K, Y, B, BK)
+#define CATEDYN_C_MANIFEST(X, J, M, D, P, R, K, Y, B, BK, Q, E) \
+    CATEDYN_C_DYNAMICS(X, J, M, D, P, R, K, Y, B, BK, Q, E) \
+    CATEDYN_C_LEVELING(X, J, M, D, P, R, K, Y, B, BK, Q, E) \
+    CATEDYN_C_DUCKING(X, J, M, D, P, R, K, Y, B, BK, Q, E) \
+    CATEDYN_C_LOUDNESS(X, J, M, D, P, R, K, Y, B, BK, Q, E)
 
 /* clang-format on */
 

@@ -16,7 +16,7 @@ an attack of 12000 and a release of 150000, with a target of -20 dB, a gate of -
 attack of 192 and a release of 1920, with the same levels. "Fixed point" is q15, q31 and Q4.27.
 In fixed point the power is counted in units of 2^-P of full scale squared, P = 52 - ceil(log2
 Ch); each time is held as its step a in Q0.32, and runs at tau_q = -1 / ln(1 - a / 2^32)
-(CDY-AGC-058); and every requirement that names a time holds of tau_q.
+(CDY-AGC-057); and every requirement that names a time holds of tau_q.
 <<<
 
 [REQUIREMENT]
@@ -369,7 +369,7 @@ has none.
 THEN: The call does not compile, with one message that names both forms.
 
 [REQUIREMENT]
-UID: CDY-AGC-032
+UID: CDY-AGC-031
 TITLE: What the stage passes on
 KIND: Promise
 WHEN: The stage's traits are read.
@@ -380,7 +380,7 @@ chain the stage is exempt from the 512 bytes of a configuration, as the chain is
 <<<
 
 [REQUIREMENT]
-UID: CDY-AGC-033
+UID: CDY-AGC-032
 TITLE: Noise above the gate
 KIND: Limit
 WHEN: Noise of steady power at or above the gate, and no other signal.
@@ -394,7 +394,7 @@ the room's noise.
 <<<
 
 [REQUIREMENT]
-UID: CDY-AGC-034
+UID: CDY-AGC-033
 TITLE: Near the gate
 KIND: Limit
 WHEN: >>>
@@ -412,7 +412,7 @@ less gain, and holds through the quieter syllables that would raise it.
 <<<
 
 [REQUIREMENT]
-UID: CDY-AGC-035
+UID: CDY-AGC-034
 TITLE: A fluctuating signal
 KIND: Limit
 WHEN: Noise fully modulated at 1 Hz and at 8 Hz, and steady tones, at the microphone's times.
@@ -426,7 +426,7 @@ toward a loudness and does not normalize to one.
 <<<
 
 [REQUIREMENT]
-UID: CDY-AGC-036
+UID: CDY-AGC-035
 TITLE: An onset
 KIND: Limit
 WHEN: The level steps up by 20 dB while the gain rests at its most, at the microphone's times.
@@ -438,7 +438,7 @@ level asks for before the limits stop it, 18 dB here, and it is within 3 dB afte
 RATIONALE: Nothing looks ahead: the integration and the attack both stand between a level and its gain.
 
 [REQUIREMENT]
-UID: CDY-AGC-037
+UID: CDY-AGC-036
 TITLE: The times count the frames on which the gain moves
 KIND: Limit
 WHEN: >>>
@@ -451,7 +451,7 @@ and only after 428531 of the bursts (8.9 s), the gain having moved on 0.42 of th
 <<<
 
 [REQUIREMENT]
-UID: CDY-AGC-038
+UID: CDY-AGC-037
 TITLE: The channels' powers add
 KIND: Limit
 WHEN: One signal is fed to both channels of a stereo stage and to a mono stage of the same numbers.
@@ -462,7 +462,7 @@ each a weight of 1 / Ch.
 <<<
 
 [REQUIREMENT]
-UID: CDY-AGC-039
+UID: CDY-AGC-038
 TITLE: A frame that is not finite
 KIND: Limit
 WHEN: In float and double, a frame holds a NaN or an infinity, or a float sample whose square is infinite.
@@ -473,7 +473,7 @@ state it poisons, the gain keeps its bits on every later frame until ``reset``.
 RATIONALE: In fixed point every frame is finite.
 
 [REQUIREMENT]
-UID: CDY-AGC-040
+UID: CDY-AGC-039
 TITLE: Settled in float
 KIND: Limit
 WHEN: >>>
@@ -492,7 +492,7 @@ half an ulp, short of P by about 2e-7 dB for each frame of the integration.
 <<<
 
 [REQUIREMENT]
-UID: CDY-AGC-041
+UID: CDY-AGC-040
 TITLE: A programme's materials
 KIND: Limit
 WHEN: >>>
@@ -517,7 +517,7 @@ loudness and does not normalize to one.
 <<<
 
 [REQUIREMENT]
-UID: CDY-AGC-042
+UID: CDY-AGC-041
 TITLE: The copy and the power, in fixed point
 KIND: Promise
 WHEN: In fixed point, a frame is taken.
@@ -535,7 +535,7 @@ so that channels each under a unit still add.
 <<<
 
 [REQUIREMENT]
-UID: CDY-AGC-043
+UID: CDY-AGC-042
 TITLE: The envelope, in fixed point
 KIND: Promise
 WHEN: In fixed point, a frame is taken.
@@ -549,7 +549,7 @@ time, and reaches a constant power exactly.
 <<<
 
 [REQUIREMENT]
-UID: CDY-AGC-044
+UID: CDY-AGC-043
 TITLE: The mean, in fixed point
 KIND: Promise
 WHEN: In fixed point, a frame is taken.
@@ -559,7 +559,7 @@ The mean m and its carry become m + floor((a x (p - m) + r) / 2^32) and that sum
 <<<
 
 [REQUIREMENT]
-UID: CDY-AGC-045
+UID: CDY-AGC-044
 TITLE: When the gain moves, in fixed point
 KIND: Promise
 WHEN: >>>
@@ -569,7 +569,7 @@ in units.
 THEN: The gain takes its step. With either exactly at the gate it does; with either a unit under it, it does not.
 
 [REQUIREMENT]
-UID: CDY-AGC-046
+UID: CDY-AGC-045
 TITLE: The gain asked for, in fixed point
 KIND: Promise
 WHEN: In fixed point, the gain moves.
@@ -580,7 +580,7 @@ target less the level, no more than max_gain and no less than min_gain.
 <<<
 
 [REQUIREMENT]
-UID: CDY-AGC-047
+UID: CDY-AGC-046
 TITLE: The gain's step, in fixed point
 KIND: Promise
 WHEN: In fixed point, the gain moves.
@@ -595,7 +595,7 @@ short, 1.03 dB at a release of 2.88 million frames; with it the gain arrives, ri
 <<<
 
 [REQUIREMENT]
-UID: CDY-AGC-048
+UID: CDY-AGC-047
 TITLE: The output, in fixed point
 KIND: Promise
 WHEN: In fixed point, a frame is taken.
@@ -605,7 +605,7 @@ it: the product rounded once, half up, to S's word and saturated there.
 <<<
 
 [REQUIREMENT]
-UID: CDY-AGC-049
+UID: CDY-AGC-048
 TITLE: When a signal stops, in fixed point
 KIND: Promise
 WHEN: >>>
@@ -626,7 +626,7 @@ at a gate of one unit.
 <<<
 
 [REQUIREMENT]
-UID: CDY-AGC-050
+UID: CDY-AGC-049
 TITLE: Rest, in fixed point
 KIND: Promise
 WHEN: In fixed point, ``reset`` has run over any bytes.
@@ -636,7 +636,7 @@ in Q4.27, and the weighting's state is its own reset's.
 <<<
 
 [REQUIREMENT]
-UID: CDY-AGC-051
+UID: CDY-AGC-050
 TITLE: Settled, in fixed point
 KIND: Promise
 WHEN: >>>
@@ -649,7 +649,7 @@ later frame leaves every value of the state unchanged.
 <<<
 
 [REQUIREMENT]
-UID: CDY-AGC-052
+UID: CDY-AGC-051
 TITLE: The times of the means, in fixed point
 KIND: Promise
 WHEN: In fixed point, the power steps from 0 to a constant P units.
@@ -659,7 +659,7 @@ time, and the envelope within one unit of the same at the gate time's.
 <<<
 
 [REQUIREMENT]
-UID: CDY-AGC-053
+UID: CDY-AGC-052
 TITLE: The weighting is the detector's alone, in fixed point
 KIND: Promise
 WHEN: In fixed point, the stage has a weighting.
@@ -670,7 +670,7 @@ input times the gain, with nothing of the weighting's response or delay in it.
 <<<
 
 [REQUIREMENT]
-UID: CDY-AGC-054
+UID: CDY-AGC-053
 TITLE: A weighting runs in place, in q15 and q31
 KIND: Promise
 WHEN: S is q15 or q31 and ``Weighting`` does not run in place.
@@ -683,7 +683,7 @@ is the copy.
 <<<
 
 [REQUIREMENT]
-UID: CDY-AGC-055
+UID: CDY-AGC-054
 TITLE: Fixed point beside double
 KIND: Promise
 WHEN: >>>
@@ -693,7 +693,7 @@ as values, at the equations' times, bursts of noise none of which rests within 0
 THEN: Their gains agree within 1e-5 dB on every frame.
 
 [REQUIREMENT]
-UID: CDY-AGC-056
+UID: CDY-AGC-055
 TITLE: A steady programme at its target, in Q4.27
 KIND: Promise
 WHEN: >>>
@@ -706,7 +706,7 @@ within 0.05 LU.
 <<<
 
 [REQUIREMENT]
-UID: CDY-AGC-057
+UID: CDY-AGC-056
 TITLE: What it holds, in fixed point
 KIND: Promise
 WHEN: The q31 stage's types are measured on x86-64.
@@ -717,7 +717,7 @@ words and the weighting's own.
 <<<
 
 [REQUIREMENT]
-UID: CDY-AGC-058
+UID: CDY-AGC-057
 TITLE: A time in Q0.32
 KIND: Limit
 WHEN: In fixed point, a time tau is designed.
@@ -732,7 +732,7 @@ coarser its step. Past 2^33 frames it rounds to 0, and ``from_spec()`` refuses i
 <<<
 
 [REQUIREMENT]
-UID: CDY-AGC-059
+UID: CDY-AGC-058
 TITLE: The gate in units
 KIND: Limit
 WHEN: In fixed point, a gate is designed.
@@ -744,7 +744,7 @@ dB above it.
 <<<
 
 [REQUIREMENT]
-UID: CDY-AGC-060
+UID: CDY-AGC-059
 TITLE: The level near the power's least unit
 KIND: Limit
 WHEN: In fixed point, noise runs whose power is a few units.
@@ -756,7 +756,7 @@ dB at -130 dB and one channel, 2.6 dB at -150.
 RATIONALE: Each frame's power is floored, and the mean of the floors is under the mean of the powers.
 
 [REQUIREMENT]
-UID: CDY-AGC-061
+UID: CDY-AGC-060
 TITLE: The gain applied
 KIND: Limit
 WHEN: In fixed point, the gain moves.
@@ -768,7 +768,7 @@ below -168.6 dB it is 0, the input muted.
 <<<
 
 [REQUIREMENT]
-UID: CDY-AGC-062
+UID: CDY-AGC-061
 TITLE: The output at the word
 KIND: Limit
 WHEN: In fixed point, a sample times the gain applied passes S's word.
@@ -779,7 +779,7 @@ it to take, by up to the gain over the input's peak and for as long as an onset'
 <<<
 
 [REQUIREMENT]
-UID: CDY-AGC-063
+UID: CDY-AGC-062
 TITLE: A weight in Q2.14
 KIND: Limit
 WHEN: In fixed point, a weight is designed.
@@ -789,7 +789,7 @@ It is held in Q2.14, rounded half away from 0, so a small one is coarse: a weigh
 <<<
 
 [REQUIREMENT]
-UID: CDY-AGC-064
+UID: CDY-AGC-063
 TITLE: A Q4.27 input above full scale
 KIND: Limit
 WHEN: >>>
@@ -804,7 +804,7 @@ within 0.001 dB at 10.
 RATIONALE: K-weighting's shelf lifts 10 kHz by 4 dB, past Q4.27's 16 full scales from about 10.
 
 [REQUIREMENT]
-UID: CDY-AGC-065
+UID: CDY-AGC-064
 TITLE: A Q4.27 input within full scale
 KIND: Promise
 WHEN: S is Q4.27 and every sample in is within full scale.
@@ -937,7 +937,7 @@ say; a spec of zeros is still written by position.
 <<<
 
 [REQUIREMENT]
-UID: CDY-AGC-066
+UID: CDY-AGC-065
 TITLE: A weighting takes no control
 KIND: Promise
 WHEN: An ``agc``'s weighting takes a control.
@@ -950,7 +950,7 @@ call's frames.
 <<<
 
 [REQUIREMENT]
-UID: CDY-AGC-067
+UID: CDY-AGC-066
 TITLE: The detect forms
 KIND: Promise
 WHEN: An ``agc``'s third argument is written ``detect::input<W>`` or ``detect::input<>``.
@@ -965,7 +965,7 @@ written as the compressor and the expander are, and every ``agc`` written before
 <<<
 
 [REQUIREMENT]
-UID: CDY-AGC-068
+UID: CDY-AGC-067
 TITLE: A keyed leveler
 KIND: Promise
 WHEN: An ``agc``'s third argument is ``detect::key<K>`` or ``detect::key<K, W>``.
@@ -982,7 +982,7 @@ the key's and not the audio's.
 <<<
 
 [REQUIREMENT]
-UID: CDY-AGC-069
+UID: CDY-AGC-068
 TITLE: A silent key
 KIND: Promise
 WHEN: A keyed leveler's key is silent, given as zeros, by ``run_held`` or in a flush.
@@ -995,7 +995,7 @@ Silence is a power of 0, which is below any gate.
 <<<
 
 [REQUIREMENT]
-UID: CDY-AGC-070
+UID: CDY-AGC-069
 TITLE: A mono key of a stereo programme
 KIND: Limit
 WHEN: >>>

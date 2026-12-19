@@ -6,18 +6,15 @@ name: CI
 # (scripts/fetch_catenae.sh puts it at ../catenae, where the build finds it). The cross legs take
 # their toolchain files and their install scripts from that checkout, as catenae's own legs do.
 #
-# The checks job runs the carry's --check (the carried files are scripts/carry.py's output from
-# catenae at the pin, never edited by hand), catenae's source checks over this tree
-# (workshop.toml), the requirements' trace, clang-format over the files written here and
-# clang-tidy over every unit. The notebooks job executes each notebook again against the shared
+# The checks job runs catenae's source checks over this tree (workshop.toml), the requirements'
+# trace, clang-format over every file and clang-tidy over every unit. The notebooks job executes each notebook again against the shared
 # target, catedyn_c, by catenae's scripts/notebooks.py over this tree, in the environment
 # catenae's notebooks/requirements.txt pins, and compares what it prints and draws with what is
 # committed.
 #
 # The nightly builds Linux GCC 13 and Clang 18 at both levels against catenae's main, off the
 # pin (-DCATEDYN_CHECK_PIN=OFF), so that a change to catenae that breaks catedyn is seen before
-# the pin moves to it. It runs neither the carry's --check, which is of the pin, nor the other
-# legs, which the pin's next move runs.
+# the pin moves to it. It runs none of the other legs, which the pin's next move runs.
 on:
   push:
     branches: [main]
@@ -249,7 +246,7 @@ jobs:
           done
 
   checks:
-    name: The carry, the source checks and the trace
+    name: The source checks and the trace
     if: github.event_name != 'schedule'
     runs-on: ubuntu-24.04
     timeout-minutes: 30
@@ -262,16 +259,11 @@ jobs:
       - name: Install tools
         run: ../catenae/scripts/apt_install.sh --no-install-recommends clang-format-18 clang-tidy-18 clang-tools-18
 
-      - name: The carried files are the script's output from catenae at the pin
-        run: python3 scripts/carry.py --check
-
       # A sketch under docs/sketches/ is throwaway evidence for a design and is never formatted,
       # as catenae's pre-commit hook leaves its own.
-      - name: clang-format over the files written here
+      - name: clang-format over every file
         if: ${{ !cancelled() }}
-        run: |
-          git ls-files '*.h' '*.cpp' | grep -v '^docs/sketches/' | grep -vxF -f <(python3 scripts/carry.py --list) \
-            | xargs clang-format-18 --dry-run --Werror
+        run: git ls-files '*.h' '*.cpp' | grep -v '^docs/sketches/' | xargs clang-format-18 --dry-run --Werror
 
       - name: Compile database (Clang)
         if: ${{ !cancelled() }}

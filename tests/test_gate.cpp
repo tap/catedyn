@@ -525,7 +525,8 @@ namespace {
     }
 
     // In fixed point the same, in bits, and a release whose first step from 0 toward the range floors
-    // to 0: the edge, a first step of one bit of Q7.24, is taken, and one less is not.
+    // to 0: the edge, a first step of one bit of Q7.24, is taken, and one less is not. The attack's
+    // own edge is the expander's (test_dynamics_floors.cpp).
     // @relation(CDY-GATE-005, CDY-GATE-020, scope=function)
     TEST(gate, AFixedPointTableOutsideItsRangesIsRefused) {
         using design_t  = gate_design<catenae::q31>;
@@ -544,9 +545,11 @@ namespace {
         n.expander.knee_inverse = 1 << 30;
         n.expander.knee_shift   = 7;
         CATENAE_EXPECT_CHECK(catenae::check::table_rejected, static_cast<void>(design_t::from_table(n)));
-        // The release whose first step is exactly one bit: (2^31 - release) range = 2^31.
+        // The release whose first step is exactly one bit: (2^31 - release) range = 2^31. It comes to
+        // rest one bit off 0, so the attack is instant, whose step toward that bit is the bit.
         n                  = good;
         n.expander.range   = 1 << 20;
+        n.expander.attack  = 0;
         n.expander.release = static_cast<std::int32_t>((std::int64_t{1} << 31) - (std::int64_t{1} << 11));
         CATENAE_EXPECT_NO_CHECK(static_cast<void>(design_t::from_table(n)));
         n.expander.release += 1;

@@ -1,6 +1,6 @@
 # Copyright 2026 Timothy Place
 #
-# The examples' programs, scripts/carry.py's output from catenae at the pin: the build compiles
+# The examples' programs, carried from catenae (NOTICE.md): the build compiles
 # them and CTest runs them. An example passes when it exits 0 and prints its CATENAE_EXAMPLE_DONE
 # line (the bare-metal legs judge the text, since semihosting does not reliably carry an exit code).
 function(catedyn_add_example name)

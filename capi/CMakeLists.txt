@@ -1,7 +1,7 @@
 # Copyright 2026 Timothy Place
 #
 # catedyn's C ABI: capi/catedyn_manifest.h expanded by catenae's machinery under the prefix
-# catedyn_c_, a notebook's section a definitions file here (scripts/carry.py's output), and
+# catedyn_c_, a notebook's section a definitions file here, and
 # catenae's capi/catenae_c.cpp compiled for this manifest as the library's own five functions. They
 # compile on every leg that builds them, so every target's sizes are checked against the
 # manifest's capacities. On a host they are also the shared target, catedyn_c, that the battery

@@ -214,7 +214,7 @@ expander and strip, with the host's compressor and expander, from
 cmake -S . -B build-bench -DCMAKE_BUILD_TYPE=Release -DCMAKE_TOOLCHAIN_FILE=../catenae/cmake/arm-cortex-m33-mps2.cmake \
       -DCATEDYN_BUILD_TESTS=OFF -DCATEDYN_BUILD_EXAMPLES=OFF -DCATEDYN_BUILD_CAPI=OFF -DCATEDYN_BUILD_BENCH=ON
 cmake --build build-bench
-python3 ../catenae/scripts/icount.py --key m33 --build-dir build-bench/bench/carried --prefix catedyn_icount_ \
+python3 ../catenae/scripts/icount.py --key m33 --build-dir build-bench/bench/icount --prefix catedyn_icount_ \
       --report-only --plugin /tmp/libinsncount.so
 ```
 
