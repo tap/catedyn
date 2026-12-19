@@ -339,3 +339,22 @@ Its release and attack are floored one-poles, so it settles short of its range b
 Q7.24 that each floors away, the release's and the attack's frames together: in q31 at an attack
 of 48 frames, 0.0017 dB short at a release of 4800 frames and 0.0172 dB at 48,000.
 <<<
+
+[REQUIREMENT]
+UID: CDY-GATE-026
+TITLE: A spec's defaults
+KIND: Promise
+WHEN: A ``gate_spec`` is written with no member given, or with some of them by name.
+THEN: >>>
+Each member not given has the value the header states, and ``from_spec()`` makes a design from the
+spec with none given in every format: a gate that opens at -50 dB and closes 6 dB below it, cuts
+40 dB, opens in 48 frames, holds 480 and closes in 4,800, which are 1 ms, 10 ms and 100 ms at a
+rate of 48 kHz.
+<<<
+RATIONALE: >>>
+A spec then says only what differs. The threshold, the range and the two time constants are the
+default expander's, so the two stages differ by what a gate adds; the hysteresis and the hold are
+not zero, since at no hold a hysteresis changes nothing and at neither the gate is the expander.
+The hold bridges the dips of a 20 Hz tone 10 dB above the opening threshold, which needs 121
+frames at this hysteresis.
+<<<
