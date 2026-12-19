@@ -777,7 +777,7 @@ namespace {
         return std::fabs(static_cast<double>(gain) - exact) * k_db;
     }
 
-    // @relation(CDY-AGC-014, CDY-AGC-040, scope=function)
+    // @relation(CDY-AGC-014, CDY-AGC-039, scope=function)
     TYPED_TEST(agc_formats, TheStaticLine) {
         using sample        = TypeParam;
         const agc_spec spec = short_times()
@@ -1167,7 +1167,7 @@ namespace {
                     static_cast<unsigned>(workspace));
     }
 
-    // @relation(CDY-AGC-032, scope=function)
+    // @relation(CDY-AGC-031, scope=function)
     TEST(agc, WhatTheStagePassesOn) {
         using bq = catenae::biquad<float, 2, 2>;
         EXPECT_FALSE((catenae::holds_view<catedyn::agc<float, 2>>::value));
@@ -1191,7 +1191,7 @@ namespace {
                       false)));
     }
 
-    // @relation(CDY-AGC-038, scope=function)
+    // @relation(CDY-AGC-037, scope=function)
     TYPED_TEST(agc_limits, TheChannelsPowersAdd) {
         using sample        = TypeParam;
         const agc_spec spec = short_times()
@@ -1208,7 +1208,7 @@ namespace {
         EXPECT_NEAR(mono.gain_db() - stereo.gain_db(), 10.0 * std::log10(2.0), 0.01);
     }
 
-    // @relation(CDY-AGC-008, CDY-AGC-039, scope=function)
+    // @relation(CDY-AGC-008, CDY-AGC-038, scope=function)
     TYPED_TEST(agc_formats, AFrameThatIsNotFiniteMovesNothing) {
         using sample  = TypeParam;
         using stage_t = catedyn::agc<sample, 2>;
@@ -1349,7 +1349,7 @@ namespace {
         return 10.0 * std::log10(sum / static_cast<double>(y.size() - from));
     }
 
-    // @relation(CDY-AGC-033, scope=function)
+    // @relation(CDY-AGC-032, scope=function)
     TYPED_TEST(agc_limits, NoiseAboveTheGateIsBroughtToTheTarget) {
         using sample = TypeParam;
         running<catedyn::agc<sample, 1>> r(*catedyn::agc<sample, 1>::from_spec(microphone()));
@@ -1365,7 +1365,7 @@ namespace {
                     name_of<sample>(), out);
     }
 
-    // @relation(CDY-AGC-034, scope=function)
+    // @relation(CDY-AGC-033, scope=function)
     TYPED_TEST(agc_limits, NearTheGateTheLevelReadsLow) {
         using sample = TypeParam;
         // The target 20 dB under the microphone's, so every gain asked is within limits Q4.27 holds;
@@ -1392,7 +1392,7 @@ namespace {
                     name_of<sample>(), out[0], ten, two);
     }
 
-    // @relation(CDY-AGC-035, scope=function)
+    // @relation(CDY-AGC-034, scope=function)
     TYPED_TEST(agc_limits, AFluctuatingSignalSettlesUnderTheTarget) {
         using sample = TypeParam;
         double under[2];
@@ -1432,7 +1432,7 @@ namespace {
         }
     }
 
-    // @relation(CDY-AGC-036, scope=function)
+    // @relation(CDY-AGC-035, scope=function)
     TYPED_TEST(agc_limits, AnOnsetIsOverTheTargetUntilTheGainFalls) {
         using sample = TypeParam;
         running<catedyn::agc<sample, 1>> r(*catedyn::agc<sample, 1>::from_spec(microphone()));
@@ -1463,7 +1463,7 @@ namespace {
                     name_of<sample>(), first, within);
     }
 
-    // @relation(CDY-AGC-037, scope=function)
+    // @relation(CDY-AGC-036, scope=function)
     TYPED_TEST(agc_limits, TheTimesCountTheFramesOnWhichTheGainMoves) {
         using sample = TypeParam;
         long   frames[2];
@@ -1649,7 +1649,7 @@ namespace {
     }
 
 
-    // @relation(CDY-AGC-041, scope=function)
+    // @relation(CDY-AGC-040, scope=function)
     TEST(agc, AProgrammesMaterialsComeOutAtTheirOwnLoudness) {
         // The programme's strip over four materials of 120 s each, fed at -30, -23 and -16 LUFS:
         // the integrated loudness of the last 60 s out, less the target of -23 LUFS, in float and
@@ -1702,7 +1702,7 @@ namespace {
                     high[0] - low[0], high[1] - low[1], high[2] - low[2]);
     }
 
-    // @relation(CDY-AGC-036, scope=function)
+    // @relation(CDY-AGC-035, scope=function)
     TEST(agc, TheMicrophonesLimiterHoldsItsCeilingAtAnOnset) {
         // The microphone's strip: a quiet passage until the gain is near its most, then a step of 40
         // dB. The leveler alone would leave the step over full scale; the strip leaves no sample

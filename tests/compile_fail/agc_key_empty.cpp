@@ -1,7 +1,7 @@
 // Copyright 2026 Timothy Place
 //
 // A leveler keyed by a key of no channels: the one message that says so.
-// @relation(CDY-AGC-068, scope=line)
+// @relation(CDY-AGC-067, scope=line)
 // Expect: catedyn: a detector's key has at least one channel
 
 #include "catedyn/agc.h"

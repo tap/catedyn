@@ -185,9 +185,9 @@ namespace {
         return v >= 0 ? v / d : -((d - 1 - v) / d);
     }
 
-    // ---- The requirements' equations, CDY-AGC-042 to 048, written again ----
+    // ---- The requirements' equations, CDY-AGC-041 to 047, written again ----
 
-    /// A sample's copy (CDY-AGC-042).
+    /// A sample's copy (CDY-AGC-041).
     template <typename S>
     i32 copy_of(word<S> x) {
         if constexpr (std::is_same<S, q15>::value) {
@@ -201,7 +201,7 @@ namespace {
         }
     }
 
-    /// A sample times the gain applied (CDY-AGC-048).
+    /// A sample times the gain applied (CDY-AGC-047).
     template <typename S>
     word<S> output_of(word<S> x, i32 applied) {
         const i64 v  = floor_div(static_cast<i64>(x) * applied + (i64{1} << 26u), k_unity);
@@ -210,7 +210,7 @@ namespace {
         return static_cast<word<S>>(std::min(std::max(v, lo), hi));
     }
 
-    /// One one-pole's step with its carry, by the definition (CDY-AGC-043, 044): y + floor((a (x -
+    /// One one-pole's step with its carry, by the definition (CDY-AGC-042, 043): y + floor((a (x -
     /// y) + r) / 2^32), a = 2^32 less the coefficient.
     u64 one_pole(u64 y, u32& r, u64 x, u32 coefficient) {
         const wide t = plus(signed_product(static_cast<i64>(x) - static_cast<i64>(y), k_2_32 - coefficient), r);
@@ -218,14 +218,14 @@ namespace {
         return static_cast<u64>(static_cast<i64>(y) + floor_32(t));
     }
 
-    /// The gain's step with its carry, by the definition (CDY-AGC-047).
+    /// The gain's step with its carry, by the definition (CDY-AGC-046).
     i32 gain_step(i32 g, u32& e, i32 d, u32 coefficient) {
         const wide t = plus(signed_product(static_cast<i64>(d) - g, k_2_32 - coefficient), e);
         e            = remainder_32(t);
         return static_cast<i32>(g + floor_32(t));
     }
 
-    /// log2(m) in Q7.24 (CDY-AGC-046): the 32 bits from m's leading one, and their place.
+    /// log2(m) in Q7.24 (CDY-AGC-045): the 32 bits from m's leading one, and their place.
     i64 log2_of(u64 m) {
         int place = 63;
         while (((m >> static_cast<unsigned>(place)) & 1u) == 0u) {
@@ -253,7 +253,7 @@ namespace {
         i32                           a     = k_unity;
         std::size_t                   moved = 0;
 
-        /// A frame's power of copies x (CDY-AGC-042).
+        /// A frame's power of copies x (CDY-AGC-041).
         u64 power(const i32* x) const {
             wide sum{0u, 0u};
             for (std::size_t c = 0; c < Ch; ++c) {
@@ -263,12 +263,12 @@ namespace {
             return floor_by(sum, shift);
         }
 
-        /// The level of m in Q7.24 (CDY-AGC-046).
+        /// The level of m in Q7.24 (CDY-AGC-045).
         static i32 level_of(u64 m) {
             return static_cast<i32>(floor_div(log2_of(m) - static_cast<i64>(power_bits) * k_one, 2));
         }
 
-        /// The gain m asks for (CDY-AGC-046).
+        /// The gain m asks for (CDY-AGC-045).
         i32 asked(u64 mean) const {
             const i64 d = static_cast<i64>(n.target) - level_of(mean);
             return static_cast<i32>(std::min<i64>(std::max<i64>(d, n.min_gain), n.max_gain));
@@ -451,7 +451,7 @@ namespace {
         return words<S>(bursts(2, {-70.0, -30.0, -10.0, -40.0, 0.0, -75.0, -20.0, -3.0}, 1500, 500, 10));
     }
 
-    // @relation(CDY-AGC-042, CDY-AGC-043, CDY-AGC-044, CDY-AGC-045, CDY-AGC-046, CDY-AGC-047, scope=function)
+    // @relation(CDY-AGC-041, CDY-AGC-042, CDY-AGC-043, CDY-AGC-044, CDY-AGC-045, CDY-AGC-046, scope=function)
     TYPED_TEST(agc_fixed, TheStageIsItsEquations) {
         using sample = TypeParam;
         // The second channel weighed a half.
@@ -466,7 +466,7 @@ namespace {
         runs_as_its_model<sample, 5>(*more, static_cast<const catedyn::unweighted*>(nullptr), five);
     }
 
-    // @relation(CDY-AGC-048, CDY-AGC-053, CDY-AGC-007, CDY-AGC-008, scope=function)
+    // @relation(CDY-AGC-047, CDY-AGC-052, CDY-AGC-007, CDY-AGC-008, scope=function)
     TYPED_TEST(agc_fixed, TheWeightedStageIsItsEquations) {
         using sample = TypeParam;
         // K-weighted in Q4.27 over the detector's copy, the second channel weighed a half.
@@ -508,7 +508,7 @@ namespace {
         }
     }
 
-    // @relation(CDY-AGC-042, scope=function)
+    // @relation(CDY-AGC-041, scope=function)
     TYPED_TEST(agc_fixed, TheCopyIsConvertsBits) {
         using sample = TypeParam;
         if constexpr (std::is_same<sample, q4_27>::value) {
@@ -525,7 +525,7 @@ namespace {
     // The one-pole and the gain's step in the complement's form against the definition in 128-bit
     // arithmetic, over random values across their whole ranges: no step differs, and none passes
     // what it moves toward.
-    // @relation(CDY-AGC-043, CDY-AGC-044, CDY-AGC-047, CDY-AGC-007, scope=function)
+    // @relation(CDY-AGC-042, CDY-AGC-043, CDY-AGC-046, CDY-AGC-007, scope=function)
     TEST(agc_fixed, TheStepsAreTheirDefinitions) {
         noise s(41);
 #ifdef CATENAE_TEST_EMULATED
@@ -598,7 +598,7 @@ namespace {
                     std::log2(static_cast<double>(largest)), model<Ch>::power_bits);
     }
 
-    // @relation(CDY-AGC-042, scope=function)
+    // @relation(CDY-AGC-041, scope=function)
     TEST(agc_fixed, ThePowerIsExactAndBelow2To62) {
         noise s(43);
 #ifdef CATENAE_TEST_EMULATED
@@ -627,7 +627,7 @@ namespace {
         EXPECT_EQ((catedyn::detail::agc_power_fixed<q4_27, 16>(x.data(), md.n.weights)), 6u);
     }
 
-    // @relation(CDY-AGC-011, CDY-AGC-050, scope=function)
+    // @relation(CDY-AGC-011, CDY-AGC-049, scope=function)
     TYPED_TEST(agc_fixed, TheHarnessHolds) {
         using sample     = TypeParam;
         const auto plain = catedyn::agc<sample, 2>::from_spec(short_times(), {1.0, 0.5});
@@ -684,7 +684,7 @@ namespace {
         EXPECT_TRUE(catenae_test::bit_equal(weighed, output_of(*b7, x, 6, false)));
     }
 
-    // @relation(CDY-AGC-050, scope=function)
+    // @relation(CDY-AGC-049, scope=function)
     TYPED_TEST(agc_fixed, ResetIsRest) {
         using sample = TypeParam;
         using kw     = catenae::biquad<q4_27, 2, 2>;
@@ -709,7 +709,7 @@ namespace {
 
     // Ten seconds of zeros from rest: the mean stays 0, under every gate, so no level is taken of it,
     // and the gain applied stays unity.
-    // @relation(CDY-AGC-045, CDY-AGC-050, CDY-AGC-010, scope=function)
+    // @relation(CDY-AGC-044, CDY-AGC-049, CDY-AGC-010, scope=function)
     TYPED_TEST(agc_fixed, SilenceFromRestMovesNothing) {
         using sample = TypeParam;
         running<catedyn::agc<sample, 2>> r(*catedyn::agc<sample, 2>::from_spec(short_times()));
@@ -726,7 +726,7 @@ namespace {
 
     // At the gate's edge, in its own units: a power exactly at the gate moves the gain, a unit under
     // it does not. One channel of Q4.27 weighed 1 has the power floor(x^2 / 4) units.
-    // @relation(CDY-AGC-045, CDY-AGC-DESIGN-004, scope=function)
+    // @relation(CDY-AGC-044, CDY-AGC-DESIGN-004, scope=function)
     TEST(agc_fixed, TheGainMovesAtTheGateAndNotAUnitUnderIt) {
         using stage_t   = catedyn::agc<q4_27, 1>;
         const auto made = stage_t::from_spec(instant_means(0.0, 0.0));
@@ -789,7 +789,7 @@ namespace {
                     name_of<S>(), level_db, gain_db(r.st.gain));
     }
 
-    // @relation(CDY-AGC-051, scope=function)
+    // @relation(CDY-AGC-050, scope=function)
     TYPED_TEST(agc_fixed, SettledTheValuesAreExact) {
         using sample = TypeParam;
         settles_exactly<sample>(short_times(), -26.0, 60 * 1920);
@@ -827,7 +827,7 @@ namespace {
         return worst;
     }
 
-    // @relation(CDY-AGC-015, CDY-AGC-047, scope=function)
+    // @relation(CDY-AGC-015, CDY-AGC-046, scope=function)
     TYPED_TEST(agc_fixed, TheTimesOfTheGain) {
         using sample = TypeParam;
         // Rising toward +12 dB and falling toward -12 dB from +12, at the equations' times and the
@@ -847,7 +847,7 @@ namespace {
     }
 
     // A carried gain arrives at the gain asked for, rising and falling, exactly.
-    // @relation(CDY-AGC-047, CDY-AGC-015, scope=function)
+    // @relation(CDY-AGC-046, CDY-AGC-015, scope=function)
     TYPED_TEST(agc_fixed, TheGainArrives) {
         using sample = TypeParam;
 #ifdef CATENAE_TEST_EMULATED
@@ -878,7 +878,7 @@ namespace {
         }
     }
 
-    // @relation(CDY-AGC-052, scope=function)
+    // @relation(CDY-AGC-051, scope=function)
     TYPED_TEST(agc_fixed, TheTimesOfTheMeans) {
         using sample = TypeParam;
         for (const double tau : {96.0, 2400.0}) {
@@ -987,7 +987,7 @@ namespace {
             tg * (std::log(q) + 1.0) + 3.0, tm * (std::log(vm) + 1.0) + 3.0);
     }
 
-    // @relation(CDY-AGC-049, scope=function)
+    // @relation(CDY-AGC-048, scope=function)
     TYPED_TEST(agc_fixed, WhenASignalStops) {
         using sample = TypeParam;
         // The gate at -50 dB is 45035996274 units at one channel; then gates of a few units, where the
@@ -1028,7 +1028,7 @@ namespace {
         EXPECT_NEAR(gain_db(r.st.gain), 6.0, 1e-6);
     }
 
-    // @relation(CDY-AGC-055, scope=function)
+    // @relation(CDY-AGC-054, scope=function)
     TYPED_TEST(agc_fixed, BesideDouble) {
         using sample = TypeParam;
         const std::vector<word<sample>> x =
@@ -1048,7 +1048,7 @@ namespace {
         std::printf("[ measured ] agc %s beside double over bursts: %.3g dB at worst\n", name_of<sample>(), worst);
     }
 
-    // @relation(CDY-AGC-057, scope=function)
+    // @relation(CDY-AGC-056, scope=function)
     TEST(agc_fixed, WhatItHolds) {
         using plain = catedyn::agc<q31, 2>;
         EXPECT_EQ(sizeof(plain), 48u);
@@ -1106,7 +1106,7 @@ namespace {
         EXPECT_EQ(sizeof(catedyn::agc_numbers<i32, 2>), 48u);
     }
 
-    // @relation(CDY-AGC-DESIGN-007, CDY-AGC-DESIGN-002, CDY-AGC-063, scope=function)
+    // @relation(CDY-AGC-DESIGN-007, CDY-AGC-DESIGN-002, CDY-AGC-062, scope=function)
     TYPED_TEST(agc_fixed, WhatIsOutOfRangeInFixedPoint) {
         using sample           = TypeParam;
         using one              = catedyn::agc_design<sample, 1>;
@@ -1189,7 +1189,7 @@ namespace {
 
     // ---- The limits ----
 
-    // @relation(CDY-AGC-058, scope=function)
+    // @relation(CDY-AGC-057, scope=function)
     TEST(agc_fixed, ATimeRunsAtItsStep) {
         for (const double tau : {1e5, 1e8, 1e9}) {
             double worst = 0.0;
@@ -1210,7 +1210,7 @@ namespace {
         }
     }
 
-    // @relation(CDY-AGC-059, scope=function)
+    // @relation(CDY-AGC-058, scope=function)
     TEST(agc_fixed, TheGateIsRoundedToTheUnits) {
         const auto sweep = [](auto design, double from, int power_bits) {
             using design_t = decltype(design);
@@ -1245,7 +1245,7 @@ namespace {
 
     // Noise in Q4.27 whose power is a few units: the integer mean beside the same mean of the
     // unfloored powers in double, at the integer's own step.
-    // @relation(CDY-AGC-060, scope=function)
+    // @relation(CDY-AGC-059, scope=function)
     TEST(agc_fixed, NearTheLeastUnitTheLevelReadsLow) {
         const auto measure = [](auto stage_tag, double each_db, int power_bits) {
             using stage_t              = decltype(stage_tag);
@@ -1285,7 +1285,7 @@ namespace {
 
 #endif
 
-    // @relation(CDY-AGC-061, scope=function)
+    // @relation(CDY-AGC-060, scope=function)
     TEST(agc_fixed, TheGainApplied) {
         const i32 most   = 4 * k_one;
         const i32 forty  = catenae::narrow<i32>(std::lround(-40.0 / k_bit_db * k_one));
@@ -1328,7 +1328,7 @@ namespace {
         return r;
     }
 
-    // @relation(CDY-AGC-062, scope=function)
+    // @relation(CDY-AGC-061, scope=function)
     TYPED_TEST(agc_fixed, TheOutputSaturatesAtTheWord) {
         using sample = TypeParam;
         // At +24 dB, a sample at a quarter of the word's reach passes it.
@@ -1351,7 +1351,7 @@ namespace {
         EXPECT_EQ(x, output_of<sample>(raw<sample>(0.01 * reach), r.st.applied));
     }
 
-    // @relation(CDY-AGC-065, scope=function)
+    // @relation(CDY-AGC-064, scope=function)
     TEST(agc_fixed, AQ427InputWithinFullScaleNeverReaches16) {
         auto r = at_the_most<q4_27>(24.08);
         ASSERT_GT(r.st.applied, 15 * k_unity);
@@ -1372,7 +1372,7 @@ namespace {
 
     constexpr double k_pi = 3.14159265358979323846;
 
-    // @relation(CDY-AGC-064, scope=function)
+    // @relation(CDY-AGC-063, scope=function)
     TEST(agc_fixed, AQ427InputAboveFullScaleHasNoHeadroom) {
         using kw4           = catenae::biquad<q4_27, 1, 2>;
         using kwd           = catenae::biquad<double, 1, 2>;
@@ -1404,7 +1404,7 @@ namespace {
         }
     }
 
-    // @relation(CDY-AGC-056, scope=function)
+    // @relation(CDY-AGC-055, scope=function)
     TEST(agc_fixed, ASteadyProgrammeAtItsTargetInQ427) {
         using kw         = catenae::biquad<q4_27, 2, 2>;
         using meter_t    = catenae::loudness_meter<double, 2, 960, 5>;

@@ -2,7 +2,7 @@
 //
 // A q31 agc whose weighting does not run in place: the copy is made first and the weighting runs
 // over it, in one chunk. The control is the same weighting in Q4.27, whose input is the copy.
-// @relation(CDY-AGC-054, scope=line)
+// @relation(CDY-AGC-053, scope=line)
 // Expect: in q15 and q31 an agc's weighting runs in place
 
 #include "catedyn/agc.h"

@@ -2,7 +2,7 @@
 //
 // A weighting that takes a control: an agc's weighting runs over a copy of the audio, in chunks
 // of its own.
-// @relation(CDY-AGC-066, CAT-CONTROL-008, scope=line)
+// @relation(CDY-AGC-065, CAT-CONTROL-008, scope=line)
 // Expect: catedyn: agc<>'s weighting takes no control
 
 #include "catedyn/agc.h"

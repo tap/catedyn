@@ -121,7 +121,7 @@ namespace {
         return y;
     }
 
-    // @relation(CDY-DETECT-007, CDY-COMPRESSOR-013, CDY-EXPANDER-013, CDY-AGC-068, scope=function)
+    // @relation(CDY-DETECT-007, CDY-COMPRESSOR-013, CDY-EXPANDER-013, CDY-AGC-067, scope=function)
     TYPED_TEST(keyed_formats, AKeyedStagePublishesItsKey) {
         using sample   = TypeParam;
         using detected = detected_t<sample>;
@@ -152,7 +152,7 @@ namespace {
                       "the leveler's state");
     }
 
-    // @relation(CDY-DETECT-007, CDY-COMPRESSOR-013, CDY-EXPANDER-013, CDY-AGC-068, scope=function)
+    // @relation(CDY-DETECT-007, CDY-COMPRESSOR-013, CDY-EXPANDER-013, CDY-AGC-067, scope=function)
     TYPED_TEST(keyed_formats, AKeyThatIsTheInputIsTheStageItWas) {
         using sample   = TypeParam;
         using detected = detected_t<sample>;
@@ -262,7 +262,7 @@ namespace {
         }
     }
 
-    // @relation(CDY-DETECT-008, CDY-AGC-069, scope=function)
+    // @relation(CDY-DETECT-008, CDY-AGC-068, scope=function)
     TYPED_TEST(keyed_formats, AFlushIsSilenceToTheKey) {
         // After a key, the held run is the run given a key of zeros, a filter's included.
         using sample             = TypeParam;
@@ -338,7 +338,7 @@ namespace {
         return 20.0 * std::log10(out / a);
     }
 
-    // @relation(CDY-COMPRESSOR-014, CDY-EXPANDER-014, CDY-AGC-069, scope=function)
+    // @relation(CDY-COMPRESSOR-014, CDY-EXPANDER-014, CDY-AGC-068, scope=function)
     TYPED_TEST(keyed_formats, ASilentKeyRestsEachStage) {
         // A key of zeros for a quarter of a second, by run and by run_held: the compressor's gain is
         // its make-up and the expander's its range. Each output is read as it is made, so the
@@ -361,7 +361,7 @@ namespace {
     }
 
 
-    // @relation(CDY-AGC-069, scope=function)
+    // @relation(CDY-AGC-068, scope=function)
     TYPED_TEST(keyed_formats, ASilentKeyHoldsALevelersGain) {
         // A mono leveler keyed by a tone at -29 dBFS RMS for a quarter of a second is brought up; its
         // key's silence then holds the gain, below its gate within an eighth of a second, bit for bit,
@@ -531,7 +531,7 @@ namespace {
     using floating = ::testing::Types<float, double>;
     TYPED_TEST_SUITE(keyed_floating, floating, );
 
-    // @relation(CDY-AGC-070, scope=function)
+    // @relation(CDY-AGC-069, scope=function)
     TYPED_TEST(keyed_floating, AMonoKeyOfAStereoProgrammeReadsLow) {
         // A programme the same on both channels: its mono key's power is half the programme's, so
         // the keyed leveler settles 3.01 dB higher; a weight of 2 on the key restores it, bit for

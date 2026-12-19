@@ -1,14 +1,9 @@
 # Copyright 2026 Timothy Place
 #
-# The ratchet's workloads of the dynamics (CATEDYN_BUILD_BENCH), one binary per scenario,
-# catedyn_icount_<scenario>, in two directories of the build. carried/ holds the rows whose sources
-# are scripts/carry.py's output from catenae's bench/icount/ at the pin; own/ holds catedyn's own,
-# the gate's, which catenae has no row of. Each carried scenario is a row of catenae's ratchet under
-# the same name and definitions, so .github/workflows/bench.yml counts catenae's row and catedyn's in
-# one job with one toolchain and compares them exactly (catenae's scripts/icount.py --report-only
-# --record, then --compare-json): the same cost, or a finding. Their names are written to
-# icount_scenarios.txt, from which that job builds catenae's rows of the same names. The same job
-# gates the own rows against bench/baselines.json.
+# The ratchet's workloads of the dynamics and the gate (CATEDYN_BUILD_BENCH), one binary per
+# scenario, catedyn_icount_<scenario>, in icount/ of the build. .github/workflows/bench.yml counts
+# each on catenae's six keys with catenae's scripts/icount.py and gates it against
+# bench/baselines.json, as catenae's ratchet gates its own rows.
 if(CATENAE_CHECKS STREQUAL "audit")
     message(FATAL_ERROR "catedyn's bench is built at boundary only, as catenae's is: its counts are the shipping level's")
 endif()
@@ -22,26 +17,13 @@ target_include_directories(catedyn_bench_support INTERFACE "${_catedyn_catenae_r
                                                            "${PROJECT_SOURCE_DIR}/examples")
 target_link_libraries(catedyn_bench_support INTERFACE catedyn catenae::test_warnings)
 
-set(_catedyn_scenarios)
 function(catedyn_add_icount scenario source)
     cmake_parse_arguments(PARSE_ARGV 2 arg "" "" "DEFINITIONS")
     set(_target catedyn_icount_${scenario})
     add_executable(${_target} ${source})
     target_compile_definitions(${_target} PRIVATE ${arg_DEFINITIONS})
     target_link_libraries(${_target} PRIVATE catedyn_bench_support)
-    set_target_properties(${_target} PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/carried")
-    set(_catedyn_scenarios ${_catedyn_scenarios} ${scenario} PARENT_SCOPE)
-endfunction()
-
-# catedyn's own rows: built into own/, gated by bench.yml against bench/baselines.json, and not
-# written to icount_scenarios.txt, so no row of catenae's is built or compared for them.
-function(catedyn_add_own_icount scenario source)
-    cmake_parse_arguments(PARSE_ARGV 2 arg "" "" "DEFINITIONS")
-    set(_target catedyn_icount_${scenario})
-    add_executable(${_target} ${source})
-    target_compile_definitions(${_target} PRIVATE ${arg_DEFINITIONS})
-    target_link_libraries(${_target} PRIVATE catedyn_bench_support)
-    set_target_properties(${_target} PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/own")
+    set_target_properties(${_target} PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/icount")
 endfunction()
 
 # Each stage of examples/dynamics_tables.h alone and the strip, in float; the de-esser in float and
@@ -84,15 +66,12 @@ foreach(_format IN ITEMS f32:0 q31:1)
         string(REPLACE ":" ";" _parts "${_kind}")
         list(GET _parts 0 _kname)
         list(GET _parts 1 _kid)
-        catedyn_add_own_icount(${_kname}_${_fname} icount/gate_main.cpp
-                               DEFINITIONS CATEDYN_GATE_KIND=${_kid} CATEDYN_GATE_Q31=${_fq31})
+        catedyn_add_icount(${_kname}_${_fname} icount/gate_main.cpp
+                           DEFINITIONS CATEDYN_GATE_KIND=${_kid} CATEDYN_GATE_Q31=${_fq31})
     endforeach()
 endforeach()
-catedyn_add_own_icount(callmax_design_gate icount/gate_design_main.cpp)
-catedyn_add_own_icount(callmax_design_q31_gate icount/gate_design_main.cpp DEFINITIONS CATEDYN_GATE_Q31=1)
-
-list(JOIN _catedyn_scenarios "\n" _catedyn_scenario_lines)
-file(WRITE "${CMAKE_CURRENT_BINARY_DIR}/icount_scenarios.txt" "${_catedyn_scenario_lines}\n")
+catedyn_add_icount(callmax_design_gate icount/gate_design_main.cpp)
+catedyn_add_icount(callmax_design_q31_gate icount/gate_design_main.cpp DEFINITIONS CATEDYN_GATE_Q31=1)
 
 # --- The size and stack probes -----------------------------------------------------------
 # catedyn_probe_<set> (sizes, from its map) and catedyn_stack_<set> (the stack painted and bounded),

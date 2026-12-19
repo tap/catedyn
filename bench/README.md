@@ -2,16 +2,20 @@
 
 The ratchet's workloads, one binary per scenario, `catedyn_icount_<scenario>`, built with
 `-DCATEDYN_BUILD_BENCH=ON` at `boundary` and counted by catenae's `scripts/icount.py` on catenae's six
-keys (`.github/workflows/bench.yml`). They are of two kinds, built into two directories of the build.
+keys (`.github/workflows/bench.yml`), each gated against `bench/baselines.json` within `icount.py`'s
+tolerance, as catenae's ratchet gates its own.
 
-**Carried** (`bench/carried/`): the 29 rows of the dynamics whose sources are `scripts/carry.py`'s
-output from catenae's `bench/icount/` at the pin. The Bench job builds catenae's rows of the same
-names at the pin with the same toolchain, records them with `icount.py --report-only --record`, and
-gates catedyn's exactly against that record with `--compare-json`: the same instructions and the same
-checksum, or a finding. They have no baselines here; catenae's are theirs.
+**The dynamics** (`dynamics_main.cpp`, `dynamics_design_main.cpp`, `agc_main.cpp`): 29 rows on the QEMU keys and 21
+on the host, carried from catenae's `bench/icount/` with the stages. Each stage of `examples/dynamics_tables.h` alone and
+the strip, in float; the strip and the expander in q31; the de-esser in float and q31; the keyed
+stages in float, q31 and q15, and the strip with its compressor keyed; the leveler unweighted and
+K-weighted in float, the microphone's in q31, and keyed by a mono key; and the worst single
+`from_spec()` of the compressor, the limiter, the expander and the leveler in float and q31
+(`callmax_design_*`, QEMU keys only). Until the carry was retired the Bench job built catenae's rows
+of the same names at the pin and compared these with them exactly, the same instructions and the
+same checksum, and none differed; their baselines are catedyn's own since.
 
-**Own** (`bench/own/`): catedyn's own rows, which catenae has none of, gated in the same job against
-`bench/baselines.json` within `icount.py`'s tolerance, as catenae's ratchet gates its own:
+**The gate** (`gate_main.cpp`, `gate_design_main.cpp`), catedyn's own:
 
 | Row | What it runs (`icount/`) |
 |---|---|
@@ -25,16 +29,18 @@ checksum, or a finding. They have no baselines here; catenae's are theirs.
 | `gate_q31`, `gate_key1_q31`, `closed_gate_q31`, `hard_expander_q31`, `hard_expander_key1_q31`, `closed_hard_expander_q31` | the six above in q31, `gate_q31`'s design |
 | `callmax_design_q31_gate` | the worst single `gate_design<catenae::q31>::from_spec()` of the same four (QEMU keys only) |
 
-A baseline is never typed in: it is copied from the `own-<key>.json` artifacts of the Bench run that
-measured it, and the run is named here. The gate's float rows are Bench run 50109638975's, on all six
-keys, and its q31 rows Bench run 50158243295's, in which the float rows counted as before. To count them on the host
+A baseline is never typed in: it is copied from the `measured-<key>.json` artifacts of the Bench run
+that measured it (`own-<key>.json` before the carry's retirement), and the run is named here. The
+gate's float rows are Bench run 50109638975's, on all six keys, and its q31 rows Bench run
+50158243295's, in which the float rows counted as before. The dynamics' rows are Bench run
+BENCHRUN's. To count them on the host
 (valgrind on `PATH`):
 
 ```sh
 cmake -S . -B build-bench -DCMAKE_BUILD_TYPE=Release -DCATEDYN_BUILD_TESTS=OFF -DCATEDYN_BUILD_EXAMPLES=OFF \
       -DCATEDYN_BUILD_CAPI=OFF -DCATEDYN_BUILD_BENCH=ON
 cmake --build build-bench
-python3 ../catenae/scripts/icount.py --key host --build-dir build-bench/bench/own --prefix catedyn_icount_ \
+python3 ../catenae/scripts/icount.py --key host --build-dir build-bench/bench/icount --prefix catedyn_icount_ \
       --baselines bench/baselines.json
 ```
 

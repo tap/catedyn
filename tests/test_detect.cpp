@@ -553,7 +553,7 @@ namespace {
 
     TYPED_TEST_SUITE(detect_agc_formats, formats, );
 
-    // @relation(CDY-AGC-067, scope=function)
+    // @relation(CDY-AGC-066, scope=function)
     TYPED_TEST(detect_agc_formats, TheDetectFormIsASecondSpellingOfTheWeighting) {
         using sample   = TypeParam;
         using detected = detected_t<sample>;

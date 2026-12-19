@@ -89,7 +89,8 @@ namespace {
                              share, key_type, key_vpf, inputs, input_args)                                             \
     CATEDYN_C_TEST_CHAIN(name, in_type, in_vpf, out_type, out_vpf, ccap, calign, scap, salign, wcap, walign, share)
         CATEDYN_C_MANIFEST(CATEDYN_C_TEST_CHAIN, CATENAE_C_SKIP, CATENAE_C_SKIP, CATENAE_C_SKIP, CATENAE_C_SKIP,
-                           CATENAE_C_SKIP, CATENAE_C_SKIP, CATEDYN_C_TEST_KEYED, CATENAE_C_SKIP, CATENAE_C_SKIP)
+                           CATENAE_C_SKIP, CATENAE_C_SKIP, CATEDYN_C_TEST_KEYED, CATENAE_C_SKIP, CATENAE_C_SKIP,
+                           CATENAE_C_SKIP, CATENAE_C_SKIP)
 #undef CATEDYN_C_TEST_KEYED
 #undef CATEDYN_C_TEST_CHAIN
     }
@@ -106,7 +107,7 @@ namespace {
 #define CATEDYN_C_NAMES_READER(name, reader, value_type, count) v.push_back("catedyn_c_" #name "_" #reader);
         CATEDYN_C_MANIFEST(CATEDYN_C_NAMES_CHAIN, CATENAE_C_SKIP, CATEDYN_C_NAMES_MAKER, CATENAE_C_SKIP, CATENAE_C_SKIP,
                            CATEDYN_C_NAMES_READER, CATENAE_C_SKIP, CATEDYN_C_NAMES_CHAIN, CATENAE_C_SKIP,
-                           CATENAE_C_SKIP)
+                           CATENAE_C_SKIP, CATENAE_C_SKIP, CATENAE_C_SKIP)
 #undef CATEDYN_C_NAMES_CHAIN
 #undef CATEDYN_C_NAMES_MAKER
 #undef CATEDYN_C_NAMES_READER
@@ -539,13 +540,16 @@ namespace {
         }                                                                                                              \
     }
         CATEDYN_C_MANIFEST(CATEDYN_C_TEST_RUN_CHAIN, CATENAE_C_SKIP, CATENAE_C_SKIP, CATENAE_C_SKIP, CATENAE_C_SKIP,
-                           CATENAE_C_SKIP, CATENAE_C_SKIP, CATEDYN_C_TEST_RUN_KEYED, CATENAE_C_SKIP, CATENAE_C_SKIP)
+                           CATENAE_C_SKIP, CATENAE_C_SKIP, CATEDYN_C_TEST_RUN_KEYED, CATENAE_C_SKIP, CATENAE_C_SKIP,
+                           CATENAE_C_SKIP, CATENAE_C_SKIP)
         std::size_t rows = 0;
         CATEDYN_C_MANIFEST(CATEDYN_C_TEST_COUNT, CATENAE_C_SKIP, CATENAE_C_SKIP, CATENAE_C_SKIP, CATENAE_C_SKIP,
-                           CATENAE_C_SKIP, CATENAE_C_SKIP, CATEDYN_C_TEST_COUNT, CATENAE_C_SKIP, CATENAE_C_SKIP)
+                           CATENAE_C_SKIP, CATENAE_C_SKIP, CATEDYN_C_TEST_COUNT, CATENAE_C_SKIP, CATENAE_C_SKIP,
+                           CATENAE_C_SKIP, CATENAE_C_SKIP)
         EXPECT_EQ(held.size(), rows); // each entry's name its own
         CATEDYN_C_MANIFEST(CATENAE_C_SKIP, CATENAE_C_SKIP, CATENAE_C_SKIP, CATENAE_C_SKIP, CATENAE_C_SKIP,
-                           CATEDYN_C_TEST_READ, CATENAE_C_SKIP, CATENAE_C_SKIP, CATENAE_C_SKIP, CATENAE_C_SKIP)
+                           CATEDYN_C_TEST_READ, CATENAE_C_SKIP, CATENAE_C_SKIP, CATENAE_C_SKIP, CATENAE_C_SKIP,
+                           CATENAE_C_SKIP, CATENAE_C_SKIP)
 #undef CATEDYN_C_TEST_RUN_CHAIN
 #undef CATEDYN_C_TEST_RUN_KEYED
 #undef CATEDYN_C_TEST_COUNT

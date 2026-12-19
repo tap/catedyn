@@ -102,7 +102,7 @@ room. It is a level: it does not tell noise from signal. White noise 10 dB above
 leaves at -20.02 dB, at the target. Near the gate the level
 reads low, since only the louder syllables open it: speech-like bursts 10 dB and 2 dB
 above the gate settle 0.9 and 3.8 dB under where the same bursts 30 dB above it settle
-(CDY-AGC-033 and CDY-AGC-034).
+(CDY-AGC-032 and CDY-AGC-033).
 
 ### What the times give
 
@@ -163,7 +163,7 @@ explains the scripts).
 cmake -S . -B build-bench -DCMAKE_BUILD_TYPE=Release -DCMAKE_TOOLCHAIN_FILE=../catenae/cmake/arm-cortex-m33-mps2.cmake \
       -DCATEDYN_BUILD_TESTS=OFF -DCATEDYN_BUILD_EXAMPLES=OFF -DCATEDYN_BUILD_CAPI=OFF -DCATEDYN_BUILD_BENCH=ON
 cmake --build build-bench
-python3 ../catenae/scripts/icount.py --key m33 --build-dir build-bench/bench/carried --prefix catedyn_icount_ \
+python3 ../catenae/scripts/icount.py --key m33 --build-dir build-bench/bench/icount --prefix catedyn_icount_ \
       --report-only --plugin /tmp/libinsncount.so
 ```
 
@@ -214,7 +214,7 @@ corrected by one gain.
 
 **One gain serves every channel.** The channels' powers add into one level, as
 BS.1770's do, so one signal in both channels of a stereo stage settles its gain 3.01 dB
-lower than in a mono stage of the same numbers (CDY-AGC-038). A caller who wants the
+lower than in a mono stage of the same numbers (CDY-AGC-037). A caller who wants the
 channels' mean gives each a weight of 1 / Ch.
 
 **A frame that is not finite moves nothing.**
@@ -241,7 +241,7 @@ Q4.27 between two converts.
 {{#include ../../examples/leveling.h:microphone_strip_q31}}
 ```
 
-A `q31` leveler would clip at full scale what its gain lifts past it (CDY-AGC-062). Q4.27
+A `q31` leveler would clip at full scale what its gain lifts past it (CDY-AGC-061). Q4.27
 has headroom, to 16 full scales, until the limiter returns the signal under one.
 
 ```cpp
@@ -251,7 +251,7 @@ has headroom, to 16 full scales, until the limiter returns the signal under one.
 The example's third line has the float chain's level and gain, and a largest sample of
 0.891225. The notebook finds the gain within 1.6e-05 dB of float's over the level's steps,
 and the battery within 1e-5 dB of double's on every frame, over bursts none within 0.1 dB
-of the gate (CDY-AGC-055).
+of the gate (CDY-AGC-054).
 
 The harness runs this leveler alone, mono, over 64,000 frames of integer noise stepping
 between -72, -30, -12 and 0 dBFS: 288 instructions a frame on that M4, and 293 on the M33,
@@ -261,7 +261,7 @@ Fixed point's `from_spec()` refuses more: a most gain from 24.0823996 dB, since 
 holds less than 16; a time above 2^33 frames, whose step rounds to 0 in Q0.32; and a gate
 whose units round to 0 (CDY-AGC-DESIGN-007). A `q31` input clips where it enters: the
 programme's dialogue fed at -16 LUFS reaches 1.23 of full scale, and `q31` clips 610 of
-its samples and reads it at +3.03 LU where float reads +3.06 (CDY-AGC-041).
+its samples and reads it at +3.03 LU where float reads +3.06 (CDY-AGC-040).
 
 The cards are on the pages of [`agc.h`](api/agc_8h.html) and
 [`agc_design.h`](api/agc__design_8h.html), the words in the [glossary](glossary.md), and
