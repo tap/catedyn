@@ -66,9 +66,10 @@ the script's output.
 and are what their names say at 48 kHz, and `agc_spec{}` is a microphone's leveler where it was the
 stage that does nothing (CDY-DYNAMICS-DESIGN-005, CDY-AGC-DESIGN-009); a spec of zeros is written by
 position. They are carried: the pin is catenae's `fce9586`, the last commit of catenae's that holds
-the dynamics with them, and stands there until the carry is retired. `gate_spec` has none yet, its
-values the maintainer's to choose. A Getting started of catedyn's own, which shows catenae used with
-*a library built on catenae*, is decided and not begun (Y16).
+the dynamics with them, and stands there until the carry is retired. `gate_spec{}` is the gate the
+design measured, -50 dB, 6 dB of hysteresis, 40 dB, attack 48 frames, hold 480 and release 4,800
+(CDY-GATE-026), values proposed and the maintainer's to read. A Getting started of catedyn's
+own, which shows catenae used with *a library built on catenae*, is decided and not begun (Y16).
 
 ## How to work here
 
