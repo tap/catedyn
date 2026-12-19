@@ -61,6 +61,15 @@ F15, the carried ratchet's comment that every detector releases; and the fixed-p
 step, not measured) is catedyn's to mend once they are (Y14, `PLAN.md` 7.1); until then they stay
 the script's output.
 
+**The four specs have defaults** (Y15, catenae's rule CAT-STAGE-027 and the maintainer's choices of
+2026-12-18): `compressor_spec{}`, `limiter_spec{}` and `expander_spec{}` are made by their designers
+and are what their names say at 48 kHz, and `agc_spec{}` is a microphone's leveler where it was the
+stage that does nothing (CDY-DYNAMICS-DESIGN-005, CDY-AGC-DESIGN-009); a spec of zeros is written by
+position. They are carried: the pin is catenae's `fce9586`, the last commit of catenae's that holds
+the dynamics with them, and stands there until the carry is retired. `gate_spec` has none yet, its
+values the maintainer's to choose. A Getting started of catedyn's own, which shows catenae used with
+*a library built on catenae*, is decided and not begun (Y16).
+
 ## How to work here
 
 - **The carried files are not edited by hand.** `scripts/carry.py --list` names them;
