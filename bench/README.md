@@ -37,7 +37,13 @@ gate's float rows are Bench run 50109638975's, on all six keys, and its q31 rows
 recorded `callmax_design_q31_gate` again. Against Bench run 50341952595, at the pin before
 catenae's removal, the two q31 designers that check that an expander's close moves count 11 to
 28 instructions more on each key, `callmax_design_q31_expander` and `callmax_design_q31_gate`,
-and every other row the same instructions and checksum. To count them on the host
+and every other row the same instructions and checksum. `callmax_design_agc` and
+`callmax_design_q31_agc` are Bench run
+[50501433938](https://github.com/tap/catedyn/actions/runs/50501433938)'s, on `24d0dfe`, where the
+merge of `main` brought the specs' defaults and the pin moved to catenae's `8362954`: the same
+checksums, and 525 to 551 instructions more on each Arm key (the counted region builds the spec,
+`agc_spec{}` and nine `with_` copies), none on Hexagon; every other row as in Bench run
+50455055477. To count them on the host
 (valgrind on `PATH`):
 
 ```sh
