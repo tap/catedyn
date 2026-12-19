@@ -393,7 +393,9 @@ namespace detail {
         if (release_c * range < whole) {
             return false;
         }
-        const std::int64_t rest = range - (whole - 1) / release_c;
+        // 2^31 - release is 1 to 2^31, a pole being at least 0, so the quotient is a 32-bit one.
+        const std::uint32_t settle = std::uint32_t{0x7FFFFFFFU} / static_cast<std::uint32_t>(release_c);
+        const std::int64_t  rest   = range - std::int64_t{settle};
         return attack_c * rest >= whole;
     }
 
