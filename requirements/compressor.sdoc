@@ -230,3 +230,19 @@ RATIONALE: >>>
 The key's last frames are in the caller's delay when the input ends, and a flush has no key: a
 caller who wants the tail detected gives it by ``process`` and not ``flush``.
 <<<
+
+[REQUIREMENT]
+UID: CDY-COMPRESSOR-017
+TITLE: A fixed-point compression settles short of its reduction
+KIND: Limit
+WHEN: A fixed-point compressor holds a steady reduction.
+THEN: >>>
+Its attack is a floored one-pole, so the reduction applied settles short of the detector's by about
+the attack's frames in steps of Q7.24, and a reduction smaller than that is not applied: in q31, at
+15 dB of reduction, 0.0017 dB short at an attack of 4800 frames and 0.0172 dB at 48,000.
+<<<
+RATIONALE: >>>
+As the expander's close: a step toward more reduction stops where the distance left is below about
+the time in bits of Q7.24, 3.59e-7 dB a frame. The release, toward less reduction, rounds the other
+way and arrives.
+<<<

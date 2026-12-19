@@ -8,14 +8,11 @@ catenae (`tap/catenae`) and the commit of catenae it came from.
 
 ## Carried by the script
 
-Until the dynamics leave catenae, catenae's copy is the source: each file below is
-`scripts/carry.py`'s output from catenae at the commit `catenae.pin` names, made again when the
-pin moves and never edited by hand. CI runs `scripts/carry.py --check`. The list between the two
-markers is the script's too.
-
-<!-- carried: begin, written by scripts/carry.py -->
-
-Carried from catenae at `fce958681283d0d487a0ff485bd0499649a25676` by `scripts/carry.py`, 77 files:
+These files were `scripts/carry.py`'s output from catenae, made again each time the pin moved,
+until the dynamics left catenae (its pull request 151, merged as `294a956`). The last carry was
+from `fce958681283d0d487a0ff485bd0499649a25676`, the last commit of catenae's that holds them, on
+the branch of its pull request 150, which gave every spec its defaults and merged after the removal
+as `8362954`. The script is retired, and they are catedyn's own since: they are edited here. The 77 files, as the script last listed them:
 
 | In catedyn | From catenae |
 |---|---|
@@ -96,7 +93,55 @@ Carried from catenae at `fce958681283d0d487a0ff485bd0499649a25676` by `scripts/c
 | `tests/test_dynamics_design.cpp` | `tests/test_dynamics_design.cpp` |
 | `tests/test_dynamics_fixed.cpp` | `tests/test_dynamics_fixed.cpp` |
 | `tests/test_keyed_dynamics.cpp` | `tests/test_keyed_dynamics.cpp` |
-<!-- carried: end -->
+
+## The requirements' numbers closed up
+
+While the script ran each carried requirement kept catenae's number, its prefix `CDY-`. When it
+was retired the numbers were closed up: the leveler's document alone had a gap, catenae's
+withdrawn 031, so each of its requirements from 032 moved down by one. Every other identifier is
+as catenae numbered it.
+
+| Was | Is |
+|---|---|
+| `CDY-AGC-032` | `CDY-AGC-031` |
+| `CDY-AGC-033` | `CDY-AGC-032` |
+| `CDY-AGC-034` | `CDY-AGC-033` |
+| `CDY-AGC-035` | `CDY-AGC-034` |
+| `CDY-AGC-036` | `CDY-AGC-035` |
+| `CDY-AGC-037` | `CDY-AGC-036` |
+| `CDY-AGC-038` | `CDY-AGC-037` |
+| `CDY-AGC-039` | `CDY-AGC-038` |
+| `CDY-AGC-040` | `CDY-AGC-039` |
+| `CDY-AGC-041` | `CDY-AGC-040` |
+| `CDY-AGC-042` | `CDY-AGC-041` |
+| `CDY-AGC-043` | `CDY-AGC-042` |
+| `CDY-AGC-044` | `CDY-AGC-043` |
+| `CDY-AGC-045` | `CDY-AGC-044` |
+| `CDY-AGC-046` | `CDY-AGC-045` |
+| `CDY-AGC-047` | `CDY-AGC-046` |
+| `CDY-AGC-048` | `CDY-AGC-047` |
+| `CDY-AGC-049` | `CDY-AGC-048` |
+| `CDY-AGC-050` | `CDY-AGC-049` |
+| `CDY-AGC-051` | `CDY-AGC-050` |
+| `CDY-AGC-052` | `CDY-AGC-051` |
+| `CDY-AGC-053` | `CDY-AGC-052` |
+| `CDY-AGC-054` | `CDY-AGC-053` |
+| `CDY-AGC-055` | `CDY-AGC-054` |
+| `CDY-AGC-056` | `CDY-AGC-055` |
+| `CDY-AGC-057` | `CDY-AGC-056` |
+| `CDY-AGC-058` | `CDY-AGC-057` |
+| `CDY-AGC-059` | `CDY-AGC-058` |
+| `CDY-AGC-060` | `CDY-AGC-059` |
+| `CDY-AGC-061` | `CDY-AGC-060` |
+| `CDY-AGC-062` | `CDY-AGC-061` |
+| `CDY-AGC-063` | `CDY-AGC-062` |
+| `CDY-AGC-064` | `CDY-AGC-063` |
+| `CDY-AGC-065` | `CDY-AGC-064` |
+| `CDY-AGC-066` | `CDY-AGC-065` |
+| `CDY-AGC-067` | `CDY-AGC-066` |
+| `CDY-AGC-068` | `CDY-AGC-067` |
+| `CDY-AGC-069` | `CDY-AGC-068` |
+| `CDY-AGC-070` | `CDY-AGC-069` |
 
 ## Written here from catenae's
 
@@ -105,7 +150,6 @@ These are catedyn's own files, written by hand, that take something of catenae's
 | In catedyn | What it takes, from catenae at the pin |
 |---|---|
 | `tests/fixtures/catedyn_fixtures/` | One stage of each of catenae's fixtures `catenae_fixtures::swept`, `added` and `lagged` (`tests/fixtures/catenae_fixtures/controlled.h`, `keyed.h`, `backed.h`), written again for the carried compile-fail cases, which take a stage with a control, a key or a backing: catenae's fixtures are its own. |
-| `scripts/carry.py` | Its rules are the second spike's (`docs/sketches/breakout/port.py` and `carry.sh`), written again for the seed. `scripts/carry_names.txt` began as that spike's `names.txt`. |
 | `tests/test_multiband.cpp` | The composition the audit of the plan checked (`docs/sketches/breakout/audit/multiband.cpp`), written again as a test. |
 | `tests/link/calls_designer.cpp` and the link cases in `tests/CMakeLists.txt` | The pattern of catenae's `tests/consumer/` (`link/calls_trim_word.cpp` and its `CMakeLists.txt`): an object at each level linked into a probe at each level. |
 | `scripts/fetch_catenae.sh` | The form of catenae's `scripts/fetch_cmsis.sh`: a fetch by commit, checked against it. |

@@ -18,14 +18,15 @@
 /// In q15, q31 and Q4.27 the numbers are the expander's int32s, levels in bits as Q7.24, and T_c is
 /// T_o's bits less round(H / (20 log10 2) 2^24). The release is a floored one-pole there, so where
 /// its first step from 0 toward the range, floor((2^31 - release) range / 2^31), is 0 the gate would
-/// never close: such numbers are outside the card's ranges, from a spec or a table.
+/// never close, and so would an attack whose first step toward where the release rests is 0: such
+/// numbers are outside the expander's ranges, and so the card's, from a spec or a table.
 ///
 /// | Contract |                                                                                         |
 /// |----------|-----------------------------------------------------------------------------------------|
 /// | Spec     | T_o, H >= 0, a range above 0, an attack, a hold in whole frames, a release              |
 /// | Numbers  | `expander_numbers<T>` at R infinite and W 0, and T_c, in nepers or bits in Q7.24          |
 /// | Rejects  | H negative or not finite; the expander's; T_o or T_o - H below -192 dB; rounded, the     |
-/// |          | card's ranges, and in fixed point a release whose first step from 0 floors to 0          |
+/// |          | card's ranges, and in fixed point a close whose first step from open floors to 0         |
 /// | Table    | `from_table()` checks the expander's ranges, R infinite, W 0, T_o and T_c within -192 dB |
 /// |          | and T_c at most T_o: no constant, or `check::table_rejected`                            |
 /// | Cost     | `from_spec()`: the expander's designer and a subtraction in double, outside the audio path |
@@ -124,15 +125,14 @@ namespace detail {
                && n.close >= k_dynamics_lowest<T>;
     }
 
-    /// Whether a fixed-point gate's numbers are within the card's ranges: the expander's, a gate's
-    /// slope, a hard knee, T_o at least -192 dB, T_c between it and -192 dB, and a release whose
-    /// first step from 0 toward the range does not floor to 0.
+    /// Whether a fixed-point gate's numbers are within the card's ranges: the expander's, among them
+    /// a close that moves from open, a gate's slope, a hard knee, T_o at least -192 dB and T_c
+    /// between it and -192 dB.
     constexpr bool valid_gate(const gate_numbers<std::int32_t>& n) noexcept {
         const expander_numbers<std::int32_t>& e = n.expander;
         return valid_fixed(e, 0) && e.below == k_dynamics_gate && e.half_knee == 0 && e.knee_inverse == 0
                && e.knee_shift == 0 && e.threshold >= k_dynamics_fixed_lowest && n.close <= e.threshold
-               && n.close >= k_dynamics_fixed_lowest
-               && (std::int64_t{2147483648} - e.release) * e.range >= std::int64_t{2147483648};
+               && n.close >= k_dynamics_fixed_lowest;
     }
 
 } // namespace detail

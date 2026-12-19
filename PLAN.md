@@ -16,18 +16,18 @@ Each is the maintainer's, and settled. The E numbers are the breakout plan's.
 | Y1 | **The line** (E2). A stage that measures a level, of its input or of a key, computes a gain from it and applies it belongs here. `compressor`, `limiter`, `expander` and `agc`, with `detect` and everything of theirs, are its first stages. |
 | Y2 | **Namespace `catedyn::`**, opened by `CATEDYN_BEGIN_NAMESPACE` and closed by `CATEDYN_END_NAMESPACE` (`include/catedyn/namespace.h`), an inline namespace inside it spelled by catenae's `CATENAE_CHECKS_NAMESPACE`, so a compiled function's name carries the check level and an object built at one level does not link into an image built at the other (E9). A trait of catenae's is specialised in `namespace catenae`. |
 | Y3 | **catenae is a checkout at a pin** (E26). No submodule and no `FetchContent`. The pin is `catenae.pin`; the checkout is `../catenae`, or where `CATEDYN_CATENAE_ROOT` names it; an including project's own `catenae::catenae` wins; configure stops when the checkout is not at the pin, unless `-DCATEDYN_CHECK_PIN=OFF` (`cmake/catedyn_catenae.cmake`). `scripts/fetch_catenae.sh` fetches it. |
-| Y4 | **The carried files are a script's output** (E20). Until the stages leave catenae, catenae's copy is the source: the library, its batteries, its compile-fail cases, the examples' table headers and the requirement documents are `scripts/carry.py`'s output from catenae at the pin, made again when the pin moves, never edited by hand. A fix is made in catenae. CI runs `scripts/carry.py --check`. |
-| Y5 | **The requirements are `CDY-`** (E28), their numbers kept while the script runs and closed up once when it is retired, `NOTICE.md` then listing each identifier that moved. A carried test that cites a requirement of catenae's that stays keeps its `CAT-`. |
+| Y4 | **The carried files were a script's output** (E20). Until the stages left catenae, catenae's copy was the source: the library, its batteries, its compile-fail cases, the examples' table headers and the requirement documents were `scripts/carry.py`'s output from catenae at the pin, made again when the pin moved, never edited by hand, and CI ran `scripts/carry.py --check`. Once catenae's pull request 151 removed them (its `294a956`) the script was retired, the pin moved past the removal, and the files became catedyn's own (section 5). |
+| Y5 | **The requirements are `CDY-`** (E28), their numbers kept while the script ran and closed up once when it was retired, `NOTICE.md` listing each identifier that moved: the leveler's 032 to 070 each down by one, catenae's withdrawn 031 the only gap. A carried test that cites a requirement of catenae's that stays keeps its `CAT-`. |
 | Y6 | **catenae's rules, by name** (E31), as section 3 lists them, with the few it does not adopt and why. |
 | Y7 | **CMake alone**, until waf is asked for (E31). |
 | Y8 | **Every leg from the seed** (E31): section 6's. catenae's CI does not build catedyn; catedyn's nightly builds against catenae's `main` beside its pin and reports, and a break found there is raised in catenae (E30). |
 | Y9 | **No licence is chosen** (E33): no licence file and no identifier. The banner is `Copyright 2026 Timothy Place`. |
 | Y10 | **`main` is reached by pull request.** It was seeded with `README.md` and `NOTICE.md` alone (E32, `ca412f1`). |
 | Y11 | **The roadmap's order** (E34): the gate, the broadcast chain, the ducker, the multiband compressor (section 8). |
-| Y12 | **The gate** (`docs/design/gate.md`, its G1 to G18, decided 2026-12-17): `gate<S, Ch, Detect, Chunk>`, `expander`'s sibling with hysteresis, its reduction the expander's at a ratio of infinity and a hard knee held at 0 while it is open and its level at or above the closing threshold, so that at no hysteresis it is the expander bit for bit with contraction off; every format, in two pull requests, float and double first; its own rows built and gated apart from the 29 compared. |
-| Y13 | **The stages leave catenae** (E36, 2026-12-17). The proof is whole, and the removal follows: catenae's CB7, catedyn's CB8, then catenae's CB9, after which catedyn's copy is the source (Y4, Y5). |
-| Y14 | **What the gate found in the carried code is catedyn's to mend, after the removal** (E37). Section 7.1 lists it. Until CB9 the carried files stay the script's output (Y4), and catenae's copy is not changed for these. |
-| Y15 | **A spec's defaults** (catenae's CAT-STAGE-027; the maintainer's choices of 2026-12-18). `Spec{}` is made by its designer in every format the stage has and is what its name says, a time among its values a conventional one at 48 kHz, a member whose zero means none still zero: `compressor_spec{}` is 4:1 above -18 dB with a hard knee and no make-up, attack 480 frames and release 4,800; `limiter_spec{}` a ceiling of -1 dB, release 2,400; `expander_spec{}` 2:1 below -50 dB, at most 40 dB, no hold, attack 48 and release 4,800; and `agc_spec{}` a microphone's leveler, the maintainer's choice in place of the stage that does nothing (CDY-DYNAMICS-DESIGN-005, CDY-AGC-DESIGN-009). A spec written by position still names every member. They were written in catenae before the stages left it and are carried from `fce9586`, the last commit of catenae's that holds the dynamics with them, where the pin stands until the carry is retired. A new spec gets defaults by the same rule. `gate_spec{}` is the gate the design measured: it opens at -50 dB and closes 6 dB below it, cuts 40 dB, attack 48 frames, hold 480 and release 4,800, the default expander's threshold, range and times with the two things a gate adds, neither zero, since at no hold a hysteresis changes nothing (CDY-GATE-026), the maintainer's choice of 2026-12-19. |
+| Y12 | **The gate** (`docs/design/gate.md`, its G1 to G18, decided 2026-12-17): `gate<S, Ch, Detect, Chunk>`, `expander`'s sibling with hysteresis, its reduction the expander's at a ratio of infinity and a hard knee held at 0 while it is open and its level at or above the closing threshold, so that at no hysteresis it is the expander bit for bit with contraction off; every format, in two pull requests, float and double first; its own rows built and gated apart from the 29 compared, until the carry's retirement put every row against `bench/baselines.json`. |
+| Y13 | **The stages leave catenae** (E36, 2026-12-17). The proof is whole, and the removal followed: catenae's CB7, catedyn's CB8, then catenae's CB9, its pull request 151, merged as `294a956`, after which catedyn's copy is the source (Y4, Y5). |
+| Y14 | **What the gate found in the carried code is catedyn's to mend, after the removal** (E37). Section 7.1 lists it and says how each was mended, once the carried files became catedyn's own. |
+| Y15 | **A spec's defaults** (catenae's CAT-STAGE-027; the maintainer's choices of 2026-12-18). `Spec{}` is made by its designer in every format the stage has and is what its name says, a time among its values a conventional one at 48 kHz, a member whose zero means none still zero: `compressor_spec{}` is 4:1 above -18 dB with a hard knee and no make-up, attack 480 frames and release 4,800; `limiter_spec{}` a ceiling of -1 dB, release 2,400; `expander_spec{}` 2:1 below -50 dB, at most 40 dB, no hold, attack 48 and release 4,800; and `agc_spec{}` a microphone's leveler, the maintainer's choice in place of the stage that does nothing (CDY-DYNAMICS-DESIGN-005, CDY-AGC-DESIGN-009). A spec written by position still names every member. They were written in catenae before the stages left it, on the branch of its pull request 150, and carried from `fce9586`, the last commit of catenae's that holds the dynamics with them; that pull request merged after the removal as `8362954`, where the pin stands since the carry was retired (Y4). A new spec gets defaults by the same rule. `gate_spec{}` is the gate the design measured: it opens at -50 dB and closes 6 dB below it, cuts 40 dB, attack 48 frames, hold 480 and release 4,800, the default expander's threshold, range and times with the two things a gate adds, neither zero, since at no hold a hysteresis changes nothing (CDY-GATE-026), the maintainer's choice of 2026-12-19. |
 | Y16 | **A Getting started of catedyn's own** (the maintainer's choice of 2026-12-19). The chapter that shows catenae used with a library that extends it is written here and not in catenae's Getting started, catedyn its example; such a library is called *a library built on catenae*. Not begun. |
 
 ## 2. What is here
@@ -42,19 +42,19 @@ four images (`catedyn_tests_dynamics`, `catedyn_tests_agc`, `catedyn_tests_detec
 (`tests/link/`) and catedyn's own fixtures (`tests/fixtures/catedyn_fixtures/`). `examples/` holds
 the table headers the battery and the rows include, and the examples' programs (`dynamics.cpp`,
 `leveling.cpp`, `ducking.cpp`), which CTest runs. `capi/` is the C ABI under the prefix
-`catedyn_c_`: the manifest `capi/catedyn_manifest.h` and a notebook's section a file, carried, and
+`catedyn_c_`: the manifest `capi/catedyn_manifest.h` and a notebook's section a file, and
 the shared target `catedyn_c`, whose battery and C11 consumer are `tests/capi/`. `notebooks/` holds
 the executed notebooks over it, through the bridge `notebooks/catedyn_py.py`, and their figures are
 `guide/src/figures/<notebook>/`. `bench/` holds the ratchet's three workloads of
-the dynamics, 29 rows, each counted beside catenae's row of the same name, and the gate's own rows,
-gated against `bench/baselines.json` (section 6, `bench/README.md`). `requirements/` holds the StrictDoc documents. `docs/design/` holds a stage's design while it is
-decided and built, over a throwaway sketch in `docs/sketches/` that goes with its last pull request. `NOTICE.md` lists what is carried and
+the dynamics and the gate's two, each row gated against `bench/baselines.json` (section 6,
+`bench/README.md`). `requirements/` holds the StrictDoc documents. `docs/design/` holds a stage's design while it is
+decided and built, over a throwaway sketch in `docs/sketches/` that goes with its last pull request. `NOTICE.md` lists what was carried and
 what is written here from catenae's.
 
-Written here, not carried: the build (`CMakeLists.txt`, `cmake/`, `tests/CMakeLists.txt`), the
+Written here, never carried: the build (`CMakeLists.txt`, `cmake/`, `tests/CMakeLists.txt`), the
 namespace's macros and the umbrella, the fixtures, the C ABI's header (`capi/catedyn_c.h`), its
 battery and the notebooks' bridge, the composition of two bands (`tests/test_multiband.cpp`), the tables' test
-(`tests/test_tables.cpp`), the link probes, the bench's build (`bench/CMakeLists.txt`), the scripts,
+(`tests/test_tables.cpp`), the link probes, the bench's build (`bench/CMakeLists.txt`), `scripts/fetch_catenae.sh`,
 `workshop.toml` and the workflows; and the gate, all of it: its headers, designer, battery,
 requirements, compile-fail and link cases, tables and rows.
 
@@ -94,8 +94,6 @@ scripts/fetch_catenae.sh                       # catenae at the pin, into ../cat
 cmake -S . -B build -DCMAKE_BUILD_TYPE=Release # -DCATENAE_CHECKS=audit, -DCATENAE_CXX_STANDARD=20
 cmake --build build
 ctest --test-dir build --output-on-failure     # -L compile_fail, -L link
-python3 scripts/carry.py --check               # the carried files are the script's output
-python3 scripts/carry.py                       # write them again, after the pin moves
 ```
 
 catenae's source checks read this tree's `workshop.toml` when given `--root .`:
@@ -107,33 +105,34 @@ others, as catenae's `CLAUDE.md` says.
 
 ## 5. The carry
 
-`scripts/carry.py` qualifies each name of catenae's that the dynamics use unqualified
-(`scripts/carry_names.txt`, which `--discover` finds again by compiling), moves each
-specialisation of a trait of catenae's into `namespace catenae`, makes each message
+Until catenae's pull request 151 removed the dynamics, `scripts/carry.py` made catedyn's copy from
+catenae at the pin: it qualified each name of catenae's that the dynamics use unqualified, moved
+each specialisation of a trait of catenae's into `namespace catenae`, made each message
 `"catedyn: ..."`, each requirement of the dynamics `CDY-`, each guard the one its new path asks
-for, and formats its output with catenae's `.clang-format`. When the pin moves the script is run
-again and its output committed with the pin, in one change.
+for, and formatted its output with catenae's `.clang-format`; CI's `--check` held the files to it.
+Its last carry was from `fce9586`, the last commit of catenae's that holds them, on the branch of
+catenae's pull request 150, which gave every spec its defaults (Y15). It was retired with the
+removal: the pin moved to `8362954`, where that pull request merged after the removal, the carried files became catedyn's own and are edited here, and the requirements' numbers
+were closed up (Y5). `NOTICE.md` lists the files it carried and the identifiers that moved; the
+script is in this repository's history before the change that retired it.
 
 ## 6. The legs
 
 Linux GCC 13 and Clang 18, Windows MSVC, macOS AppleClang, ASan with UBSan, the Cortex-M4 with
 soft float, the M4F, the M33 and the M55 under `qemu-system-arm`, and Hexagon under
 `qemu-hexagon`, each at C++17 and both check levels, against catenae at the pin
-(`.github/workflows/ci.yml`). A job checks the carry, the sources and the trace. The nightly
+(`.github/workflows/ci.yml`). A job checks the sources and the trace. The nightly
 builds Linux GCC 13 and Clang 18 at both levels against catenae's `main`.
 
-The same cost is measured on catenae's six keys (`.github/workflows/bench.yml`): the Cortex-M4 with
-soft float, the M4F, the M33 and the M55 under `qemu-system-arm`, Hexagon under a plugin-enabled
-`qemu-hexagon`, and the host under callgrind. On each, one job builds catenae's rows at the pin and
-catedyn's with one toolchain, records catenae's counts and checksums with catenae's
-`scripts/icount.py --report-only --record`, and gates catedyn's against them exactly with
-`--compare-json`: 29 rows on the QEMU keys and 21 on the host, which counts no `callmax_` row. A
-difference of one instruction fails the job, and is a finding. The same job gates catedyn's own
-rows, which catenae has none of, against `bench/baselines.json` within `icount.py`'s tolerance, as
-catenae's ratchet gates its own: built into a directory of their own, `bench/own` in the build
-(the compared rows' is `bench/carried`), and not written to the list from which catenae's rows are
-built (Y12). They are the gate's, in float and q31, fourteen on the QEMU keys and twelve on the host
-(`bench/README.md`).
+The ratchet counts every row on catenae's six keys (`.github/workflows/bench.yml`): the Cortex-M4
+with soft float, the M4F, the M33 and the M55 under `qemu-system-arm`, Hexagon under a
+plugin-enabled `qemu-hexagon`, and the host under callgrind, each with catenae's toolchain and
+catenae's `scripts/icount.py`, against `bench/baselines.json` within its tolerance, as catenae's
+ratchet gates its own: the ratchet's three workloads of the dynamics, 29 rows on the QEMU keys and
+21 on the host, which counts no `callmax_` row, and the gate's, fourteen and twelve
+(`bench/README.md`). Until the carry was retired the 29 were compared exactly with catenae's rows of
+the same names at the pin, in the same job, a difference of one instruction a finding; none was
+found, and their baselines are catedyn's own since.
 
 ## 7. Milestones
 
@@ -145,22 +144,21 @@ The breakout plan's rows that are catedyn's:
 | CB6 | **The rows**: the ratchet's three workloads carried, counted in one Bench job beside catenae's at the pin, counts and checksums compared exactly. | Written. |
 | The gate | `expander`'s sibling with hysteresis, the roadmap's first: a design, an audit, a decision, then the stage. | Decided (Y12): `docs/design/gate.md`, over the maintainer's G1 to G18, audited on 2026-12-17 (`docs/audits/2026-12-17-gate-design.md`, 33 findings, 6 major) and revised by every finding (`docs/audits/2026-12-17-gate-design-response.md`). Its first pull request, the stage in float and double, is catedyn's pull request 3; its second, fixed point (q15, q31 and Q4.27, a release that never moves refused, its q31 rows), is pull request 4. |
 | CB8 | **The pages and the probes**: the examples' programs, the C ABI's sections, the notebooks, catedyn's guide (Dynamics, Leveling, keyed dynamics), and the probe sets with their ceilings and link gates. | Its first pull request is written: the programs `dynamics`, `leveling` and `ducking`, carried with `examples/flush_to_zero.h` and the whole of `examples/loudness.h` (the leveling program measures with its `programme_meters`, so the K-weighting table written here for CB5 gave way to catenae's header, carried); the C ABI, its four sections (`dynamics`, `leveling`, `ducking` and `loudness`, the leveling notebook's instrument) and its manifest and export list carried, its header, build, battery and consumer written here, catenae's `capi/catenae_c.cpp` compiled for this manifest; and the three notebooks, taken once and executed against `catedyn_c` in the environment catenae's `notebooks/requirements.txt` pins, their figures the same bytes as catenae's, checked again by CI's notebooks job. The second is written too: the probe sets `dynamics`, `dynamics_fixed`, `agc`, `agc_fixed`, `gate`, `designers` and `designers_fixed` (`bench/probe/`, named in `workshop.toml`'s `[ceilings]`), measured by catenae's `scripts/ceilings.py --root .` on the five cross keys against `bench/ceilings.json`, their ceilings Bench run 50317648561's, and the link-stage gate's tests on the Cortex-M keys (no software double in a chain's image, a designer made at run time linking it where double is software, no allocator in the libraries or the probes); and the site, catenae's `scripts/build_site.sh .` over this tree: the guide (About, Dynamics, Leveling, Ducking and de-essing, Fixed point, Glossary, `guide/`), the reference (`docs/Doxyfile`) and the requirements with catenae's beside them, built by `.github/workflows/docs.yml` and kept as an artifact. |
-| The defaults | **The four specs' defaults** (Y15): the pin moved to catenae's `fce9586` and the carry run again, which changes the two design headers, their two requirement documents and five batteries. | Written. Nothing of catedyn's own leaned on a default's zero: its tests, probes and link case name each member they read. |
+| The defaults | **The four specs' defaults** (Y15): the pin moved to catenae's `fce9586` and the carry was run again, its last run, which changes the two design headers, their two requirement documents and five batteries. | Written. Nothing of catedyn's own leaned on a default's zero: its tests, probes and link case name each member they read. |
 | The gate's defaults | **`gate_spec{}`** (Y15): the default expander's threshold, range and times, with 6 dB of hysteresis and a hold of 480 frames, made in every format (CDY-GATE-026). | Written. |
+| The retirement | **The carried files become catedyn's own**, after catenae's removal (its CB9, pull request 151, `294a956`): the pin moved past it, to `8362954`, where catenae's pull request 150, whose branch holds `fce9586`, merged after the removal; the script and its check retired, every row of the ratchet against `bench/baselines.json`, the requirements' numbers closed up (Y5), and section 7.1's three findings mended. | Written. |
 
-After catenae's removal (its CB9) the carry is retired, the carried files become catedyn's own,
-and the requirements' numbers are closed up (Y5).
+### 7.1 Mended once the carried files were catedyn's
 
-### 7.1 To mend once the carried files are catedyn's
+What the gate's design and pull requests found in the carried code (Y14), and how each was mended
+once the files were catedyn's own. The F numbers are the breakout plan's section 4.3, where each is
+shown.
 
-What the gate's design and pull requests found in the carried code (Y14). The F numbers are the
-breakout plan's section 4.3, where each is shown.
-
-| | What | Where |
+| | What | Mended |
 |---|---|---|
-| F14 | **A fixed-point expander whose release's first step floors to 0 never releases.** In q15, q31 and Q4.27 the release's first step from 0 toward the range is floor((2^31 - release) range / 2^31), 0 at a release of 2.787e6 frames or more at a range of 1 dB; the expander then cuts nothing, on silence too. Its designer makes such a spec and its card does not say so. The gate's designer refuses one (CDY-GATE-020, its limit CDY-GATE-021). | `dynamics_design.h`, `src/dynamics_design.cpp`, `requirements/expander.sdoc` |
-| F15 | **The ratchet's comment on the dynamics' workload is false.** `dynamics_main.cpp` says its signal steps "so every detector attacks, holds and releases"; at the expander's hold of 2400 frames over steps of 512 the expander's rows never release. | `bench/icount/dynamics_main.cpp` |
-| The attack | **Not measured.** In fixed point the attack is a floored one-pole too, so a long attack beside a small range may hold a close short of the range, as F14's release holds an opening. Neither the expander's designer nor the gate's refuses such a spec. To be measured on both before it is refused or stated. | `gate.h`, `dynamics_kernel.h` and both designers |
+| F14 | **A fixed-point expander whose release's first step floors to 0 never releases.** In q15, q31 and Q4.27 the release's first step from 0 toward the range is floor((2^31 - release) range / 2^31), 0 at a release of 2.787e6 frames or more at a range of 1 dB; the expander then cut nothing, on silence too, and its designer made such a spec. | The expander's designer refuses it, from a spec or a table (CDY-DYNAMICS-DESIGN-006), and states the longest release it makes at each range (CDY-DYNAMICS-DESIGN-007); the gate inherits the refusal, its own term gone (CDY-GATE-020). `tests/test_dynamics_floors.cpp`. |
+| F15 | **The ratchet's comment on the dynamics' workload was false.** `dynamics_main.cpp` said its signal steps "so every detector attacks, holds and releases"; at the expander's hold of 2400 frames over steps of 512 the expander's rows never release. | The comment says so; no row moved. |
+| The attack | **Measured.** In fixed point the attack is a floored one-pole too. A close from open is the release taking the detector's first pole toward the range and the attack taking the second after it, so an attack whose first step floors to 0 there never closes the expander at all, whatever its release; and an attack that moves still stops one step short, a compressor's reduction too. | The expander's designer refuses the attack that never moves, as the release (CDY-DYNAMICS-DESIGN-006, whose longest attack CDY-DYNAMICS-DESIGN-007 states), and the gate with it; the settling short is a Limit of the expander's and the compressor's, 0.0017 dB at 4800 frames and 0.0172 dB at 48000 (CDY-EXPANDER-017, CDY-COMPRESSOR-017). The limiter is not affected. |
 
 ## 8. The roadmap
 

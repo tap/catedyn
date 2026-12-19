@@ -52,9 +52,9 @@
 /// |             | above full scale has no headroom for its weighting. A mono key of a stereo programme    |
 /// |             | reads 3.01 dB low                                                                       |
 ///
-/// Its requirements, @reqref{CDY-AGC-001} to @reqref{CDY-AGC-070}, are in `requirements/agc.sdoc`,
-/// its limits @reqref{CDY-AGC-033} to @reqref{CDY-AGC-041}, @reqref{CDY-AGC-058} to
-/// @reqref{CDY-AGC-064} and @reqref{CDY-AGC-070}.
+/// Its requirements, @reqref{CDY-AGC-001} to @reqref{CDY-AGC-069}, are in `requirements/agc.sdoc`,
+/// its limits @reqref{CDY-AGC-032} to @reqref{CDY-AGC-040}, @reqref{CDY-AGC-057} to
+/// @reqref{CDY-AGC-063} and @reqref{CDY-AGC-069}.
 //
 // Copyright 2026 Timothy Place
 

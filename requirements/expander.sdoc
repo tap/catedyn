@@ -199,3 +199,20 @@ RATIONALE: >>>
 Unity is exact in each format's gain, so the copy changes no bit the multiply would have kept; a
 NaN y, which is not at or below 0, still goes the multiply's way.
 <<<
+
+[REQUIREMENT]
+UID: CDY-EXPANDER-017
+TITLE: A fixed-point close settles short of the range
+KIND: Limit
+WHEN: A fixed-point expander closes on silence.
+THEN: >>>
+Its release and attack are floored one-poles, so it settles short of its range by about the steps of
+Q7.24 that each floors away, the release's and the attack's frames together: in q31, as a gate of
+range 6 dB at an attack of 48 frames, 0.0017 dB short at a release of 4800 frames and 0.0172 dB at
+48,000.
+<<<
+RATIONALE: >>>
+A step toward more reduction is floor(c d / 2^31) for a complement c of about 2^31 over the time in
+frames, so it stops where d, the distance left, is below about the time in bits of Q7.24, 2^-24
+bits or 3.59e-7 dB a frame.
+<<<

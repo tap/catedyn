@@ -45,38 +45,40 @@ expander's reduction with its override while open, `is_open(state)`, and its des
 `catedyn_tests_gate` (`tests/test_gate.cpp`, `test_gate_limits.cpp`, over `tests/gate_support.h`),
 its requirements `requirements/gate.sdoc` (CDY-GATE-001 to 018, its limits 011 to 018), three
 compile-fail cases (`gate_*`) and a link case at each level; and its own rows
-(`bench/icount/gate_main.cpp` and `gate_design_main.cpp`, the design `examples/gate_tables.h`), built
-into `bench/own` and gated against `bench/baselines.json` (`bench/README.md`), apart from the 29
-compared rows, now built into `bench/carried`. Its second, fixed point, is pull request 4: q15, q31 and
-Q4.27 by the expander's integer method, T_c in Q7.24 as T_o's bits less the hysteresis's rounded, and
+(`bench/icount/gate_main.cpp` and `gate_design_main.cpp`, the design `examples/gate_tables.h`),
+gated against `bench/baselines.json` (`bench/README.md`). Its second, fixed point, is pull request
+4: q15, q31 and Q4.27 by the expander's integer method, T_c in Q7.24 as T_o's bits less the hysteresis's rounded, and
 a release whose first step from an open gate floors to 0 refused from a spec or a table
 (CDY-GATE-019 to 025, its limits 021 to 025); the typed battery runs in all five formats, the
 fixed-point limits in `test_gate_limits.cpp`; and the q31 rows and `callmax_design_q31_gate`, their
 baselines Bench run 50158243295's.
 
-**The stages leave catenae** (Y13, the maintainer's decision of 2026-12-17): catenae's CB7, this
-library's CB8, then catenae's CB9, after which the carried files are catedyn's own. What the gate
-found in the carried code (F14, the expander's fixed-point release whose first step floors to 0;
-F15, the carried ratchet's comment that every detector releases; and the fixed-point attack's first
-step, not measured) is catedyn's to mend once they are (Y14, `PLAN.md` 7.1); until then they stay
-the script's output.
+**The stages have left catenae** (Y13, the maintainer's decision of 2026-12-17): catenae's CB7,
+this library's CB8, then catenae's CB9, its pull request 151, merged as `294a956`. The carry was
+retired with it (Y4): the pin is past the removal, at `8362954`, where catenae's pull request 150
+merged after it, `scripts/carry.py` and its check are gone, the
+files it carried (`NOTICE.md` lists them) are catedyn's own and edited here, every row of the
+ratchet is gated against `bench/baselines.json`, and the requirements' numbers are closed up (Y5,
+the leveler's 032 to 070 down by one). What the gate found in the carried code is mended (Y14,
+`PLAN.md` 7.1): the expander's designer refuses a fixed-point close that never moves, its release's
+or its attack's first step flooring to 0, and states the longest it makes at each range
+(CDY-DYNAMICS-DESIGN-006 and 007), the gate inheriting the refusal (CDY-GATE-020); a fixed-point
+close or compression settling one step short is a Limit of the expander's and the compressor's
+(CDY-EXPANDER-017, CDY-COMPRESSOR-017), over `tests/test_dynamics_floors.cpp`; and the ratchet's
+comment says the expander's rows never release (F15).
 
 **The four specs have defaults** (Y15, catenae's rule CAT-STAGE-027 and the maintainer's choices of
 2026-12-18): `compressor_spec{}`, `limiter_spec{}` and `expander_spec{}` are made by their designers
 and are what their names say at 48 kHz, and `agc_spec{}` is a microphone's leveler where it was the
 stage that does nothing (CDY-DYNAMICS-DESIGN-005, CDY-AGC-DESIGN-009); a spec of zeros is written by
-position. They are carried: the pin is catenae's `fce9586`, the last commit of catenae's that holds
-the dynamics with them, and stands there until the carry is retired. `gate_spec{}` is the gate the
-design measured, -50 dB, 6 dB of hysteresis, 40 dB, attack 48 frames, hold 480 and release 4,800
+position. They were the carry's last run, from catenae's `fce9586`, the last commit of catenae's
+that holds the dynamics, on the branch of its pull request 150. `gate_spec{}` is the gate the design
+measured, -50 dB, 6 dB of hysteresis, 40 dB, attack 48 frames, hold 480 and release 4,800
 (CDY-GATE-026, the maintainer's choice of 2026-12-19). A Getting started of catedyn's own, which
 shows catenae used with *a library built on catenae*, is decided and not begun (Y16).
 
 ## How to work here
 
-- **The carried files are not edited by hand.** `scripts/carry.py --list` names them;
-  `NOTICE.md` lists them between its markers. A fix to one is made in catenae, and reaches here
-  when the pin moves and the script is run again (`python3 scripts/carry.py`, then commit its
-  output with the new pin). CI's `scripts/carry.py --check` fails otherwise.
 - **The decisions in `PLAN.md` section 1 are the maintainer's, and settled**, as are the rules
   of catenae's it adopts. Do not reopen one; if something cannot be built as worded, stop and
   report.
@@ -100,7 +102,6 @@ scripts/fetch_catenae.sh                         # catenae at the pin, into ../c
 cmake -S . -B build -DCMAKE_BUILD_TYPE=Release   # -DCATENAE_CHECKS=audit
 cmake --build build                              # -DCATEDYN_CATENAE_ROOT=DIR for another checkout
 ctest --test-dir build --output-on-failure       # -DCATEDYN_CHECK_PIN=OFF off the pin
-python3 scripts/carry.py --check                 # the carried files (clang-format-18 on PATH)
 
 pip install -r ../catenae/notebooks/requirements.txt   # the notebooks' pinned environment, with fonts-inter
 python3 ../catenae/scripts/notebooks.py --root . check   # each re-executed against build/capi
@@ -110,16 +111,9 @@ CATENAE_TESTS="$(cat build/catedyn_test_images.txt)" ../catenae/scripts/build_si
 
 cmake -S . -B build-bench -DCMAKE_BUILD_TYPE=Release -DCATEDYN_BUILD_TESTS=OFF -DCATEDYN_BUILD_EXAMPLES=OFF \
       -DCATEDYN_BUILD_CAPI=OFF -DCATEDYN_BUILD_BENCH=ON
-cmake --build build-bench                        # the 29 carried rows and the own, then catenae's:
-cmake -S ../catenae -B build-catenae -DCMAKE_BUILD_TYPE=Release -DCATENAE_BUILD_TESTS=OFF \
-      -DCATENAE_BUILD_EXAMPLES=OFF -DCATENAE_BUILD_BENCH=ON
-cmake --build build-catenae --target $(sed 's/^/catenae_icount_/' build-bench/bench/icount_scenarios.txt)
-python3 ../catenae/scripts/icount.py --key host --build-dir build-catenae --prefix catenae_icount_ \
-      --report-only --record catenae-host.json
-python3 ../catenae/scripts/icount.py --key host --build-dir build-bench/bench/carried --prefix catedyn_icount_ \
-      --compare-json catenae-host.json          # valgrind on PATH; a QEMU key takes --plugin
-python3 ../catenae/scripts/icount.py --key host --build-dir build-bench/bench/own --prefix catedyn_icount_ \
-      --baselines bench/baselines.json          # catedyn's own rows (bench/README.md)
+cmake --build build-bench                        # the ratchet's rows (bench/README.md), then:
+python3 ../catenae/scripts/icount.py --key host --build-dir build-bench/bench/icount --prefix catedyn_icount_ \
+      --baselines bench/baselines.json          # valgrind on PATH; a QEMU key takes --plugin
 cmake -S . -B build-size -DCMAKE_BUILD_TYPE=MinSizeRel -DCMAKE_TOOLCHAIN_FILE=../catenae/cmake/arm-cortex-m4-mps2.cmake \
       -DCATENAE_M4_FPU=ON -DCATEDYN_BUILD_TESTS=OFF -DCATEDYN_BUILD_EXAMPLES=OFF -DCATEDYN_BUILD_CAPI=OFF \
       -DCATEDYN_BUILD_BENCH=ON && cmake --build build-size   # the probes, then:

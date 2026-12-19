@@ -24,7 +24,8 @@
 /// log2 of the largest magnitude in bits as Q7.24 against full scale (silence -32 bits), each
 /// one-pole is y += (2^31 - alpha)(x - y) / 2^31 floored, toward less reduction, and the gain
 /// 2^(M - y) is the integer log domain's Q4.27 (`log_domain.h`), each sample one rounding of
-/// its product, saturated. Below the knee with no make-up the output is the input, bit for bit. It
+/// its product, saturated. Below the knee with no make-up the output is the input, bit for bit. The
+/// reduction applied settles short of the detector's by the steps the attack floors away. It
 /// assumes a finite input: a caller who cannot vouch for its input puts `sanitize` before it.
 ///
 /// | Contract    |                                                                                                |
@@ -41,12 +42,13 @@
 /// | Formats     | float, double, q15, q31 and Q4.27                                                              |
 /// | Contraction | pinned with it off; under a caller's flags a fused multiply-add moves the detector's last bits |
 /// | Limits      | a NaN sample, an infinite sample; a filter's latency; q31's copy below -100 dBFS; Q4.27's copy |
-/// |             | held at its rail; a silent key; a key out of time; a flush behind a matched latency            |
+/// |             | held at its rail; a silent key; a key out of time; a flush behind a matched latency; a         |
+/// |             | fixed-point reduction short of the detector's                                                  |
 ///
-/// Its requirements, @reqref{CDY-COMPRESSOR-001} to @reqref{CDY-COMPRESSOR-016}, are in
+/// Its requirements, @reqref{CDY-COMPRESSOR-001} to @reqref{CDY-COMPRESSOR-017}, are in
 /// `requirements/compressor.sdoc`, its limits @reqref{CDY-COMPRESSOR-006},
 /// @reqref{CDY-COMPRESSOR-007}, @reqref{CDY-COMPRESSOR-010} to @reqref{CDY-COMPRESSOR-012} and
-/// @reqref{CDY-COMPRESSOR-014} to @reqref{CDY-COMPRESSOR-016}.
+/// @reqref{CDY-COMPRESSOR-014} to @reqref{CDY-COMPRESSOR-017}.
 //
 // Copyright 2026 Timothy Place
 

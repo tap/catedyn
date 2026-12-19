@@ -2,7 +2,7 @@
 //
 // A stereo leveler keyed by a mono key whose weighting reads two channels: a weighting over a key
 // reads the key's port, its detector_port, not the audio's.
-// @relation(CDY-AGC-068, scope=line)
+// @relation(CDY-AGC-067, scope=line)
 // Expect: weighting reads its detector_port
 
 #include "catedyn/agc.h"

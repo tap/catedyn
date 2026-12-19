@@ -103,3 +103,43 @@ A spec then says only what differs: a threshold and a ratio make a compressor, w
 left at zero made one whose gain follows every sample. The rate has to be someone's, and 48 kHz
 is the examples'.
 <<<
+
+[REQUIREMENT]
+UID: CDY-DYNAMICS-DESIGN-006
+TITLE: An expander's close that never moves
+KIND: Promise
+WHEN: >>>
+In fixed point, an expander's numbers whose release's first step from 0 toward the range,
+floor((2^31 - release) range / 2^31) in Q7.24, is 0, or whose attack's first step toward the least
+the release comes to rest at, floor((2^31 - attack) (range - floor((2^31 - 1) / (2^31 - release))) /
+2^31), is 0.
+<<<
+THEN: >>>
+``from_spec()`` refuses the spec with ``status::out_of_range``, and ``from_table()`` fails
+``check::table_rejected``. At each edge, a first step of one bit of Q7.24, an open expander's
+reduction moves off 0 on its first silent frame.
+<<<
+RATIONALE: >>>
+Each one-pole is floored, so a step toward more reduction can be 0, and from there it stays 0: an
+expander opened by a burst would cut nothing for ever, on silence too, where the float expander
+closes. The release comes to rest where its step floors to 0, at least the range less
+floor((2^31 - 1) / (2^31 - release)), and the attack follows it there.
+<<<
+
+[REQUIREMENT]
+UID: CDY-DYNAMICS-DESIGN-007
+TITLE: The longest release and attack made
+KIND: Limit
+WHEN: In fixed point, an expander's release or attack is long beside its range.
+THEN: >>>
+The longest release a design is made of at an attack of 48 frames, and the longest attack at a
+release of 4800, are each about the range in steps of Q7.24, the same in q15, q31 and Q4.27: the
+release 2.786e5 frames at a range of 0.1 dB, 2.787e6 at 1 dB, 1.671e7 at 6 dB, 5.578e7 at 20 dB,
+1.101e8 at 40 dB and 1.718e8 at 60 dB (5.8 s, 58.1 s, 348.2 s, 1162.1 s, 2294.3 s and 3579.1 s at
+48 kHz); the attack 2.739e5 at 0.1 dB and 2.784e6 at 1 dB, and from 6 dB the release's.
+<<<
+RATIONALE: >>>
+``TheLongestReleaseAndAttackMadeAreByRange`` finds each by bisection on the designer and prints
+it. The attack's is shorter than the release's by about the release, which the range less its rest
+loses.
+<<<

@@ -25,12 +25,14 @@
 //   catedyn_icount_dynamics_keyed      15: the strip, its compressor keyed by a mono key
 //
 // Each runs 1000 callbacks of 64 stereo frames of noise whose level steps every 8 callbacks
-// between -70, -30, -12 and +6 dBFS, so every detector attacks, holds and releases, and folds
-// the first and last value written each call into a checksum. In q31 the noise is integers and
-// its levels are -72, -30, -12 and 0 dBFS (a shift of 12, 5 and 2 bits, and full scale), so the
-// counted region holds no floating arithmetic; q15's are the same, its noise the top half of
-// q31's. A key of one channel is each frame's sample of the greater magnitude, made in the counted
-// region from the input; a key of two is the input itself.
+// between -70, -30, -12 and +6 dBFS, 512 frames to a step, so the compressor's and the limiter's
+// detectors attack and release and the expander's opens and holds, but never releases: its hold
+// of 2400 frames is longer than a step. Each folds the first and last value written each call
+// into a checksum. In q31 the noise is integers and its levels are -72, -30, -12 and 0 dBFS (a
+// shift of 12, 5 and 2 bits, and full scale), so the counted region holds no floating arithmetic;
+// q15's are the same, its noise the top half of q31's. A key of one channel is each frame's sample
+// of the greater magnitude, made in the counted region from the input; a key of two is the input
+// itself.
 
 #include <array>
 #include <cinttypes>

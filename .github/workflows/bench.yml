@@ -1,17 +1,12 @@
 name: Bench
 
-# The same cost (catenae's docs/design/breakout.md, E21 and section 6's third test): on each of
-# catenae's six keys, one job builds the ratchet's rows of the dynamics twice with one toolchain,
-# catenae's at the pin (catenae_icount_<scenario>, from ../catenae) and catedyn's carried copies
-# (catedyn_icount_<scenario>, bench/), counts catenae's with its scripts/icount.py --report-only
-# --record, and gates catedyn's exactly against that record with --compare-json: each scenario's
-# instruction count and checksum equal, and the two sets the same. A difference of one instruction
-# fails the job, and is a finding. The keys, their toolchains, the counting plugin and the
-# plugin-enabled qemu-hexagon are catenae's bench.yml's, and the workloads are built as catenae's
-# are (Release, C++17, boundary). The host key counts no callmax_ row, as catenae's does not.
-# catedyn's own rows, the gate's, which catenae has no row of, are built into their own directory
-# (bench/own in the build, the carried rows' bench/carried) and gated in the same job against
-# catedyn's bench/baselines.json, as catenae's ratchet gates its own (gate.md, section 10.4).
+# The ratchet: on each of catenae's six keys, one job builds catedyn's workloads (bench/, Release,
+# C++17, boundary, as catenae's are built), counts each with catenae's scripts/icount.py and gates it
+# against bench/baselines.json, as catenae's ratchet gates its own rows. Until catenae's pull request
+# 151 removed the dynamics the rows they share were compared with catenae's own, exactly; their
+# baselines are now catedyn's. The keys, their toolchains, the counting plugin and the
+# plugin-enabled qemu-hexagon are catenae's bench.yml's. The host key counts no callmax_ row, as
+# catenae's does not.
 # On the five QEMU keys the job then builds catedyn's size and stack probes (bench/probe/), MinSizeRel
 # as the test legs build, measures them with catenae's scripts/ceilings.py --root . against
 # catedyn's bench/ceilings.json, and on the four Arm keys runs catenae's link-stage gate over them
@@ -30,7 +25,7 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch' }}
 
 jobs:
-  same-cost:
+  ratchet:
     name: ${{ matrix.key }}
     runs-on: ubuntu-24.04
     timeout-minutes: 60
@@ -153,40 +148,20 @@ jobs:
           esac
           cmake --version | head -1
 
-      - name: Build catedyn's workloads and catenae's of the same names (Release, C++17)
+      - name: Build catedyn's workloads (Release, C++17)
         run: |
           toolchain="$(echo '${{ matrix.toolchain }}' | sed "s|CATENAE/|$CATENAE/|")"
           cmake -S . -B build-catedyn -DCMAKE_BUILD_TYPE=Release $toolchain \
             -DCATEDYN_BUILD_TESTS=OFF -DCATEDYN_BUILD_EXAMPLES=OFF -DCATEDYN_BUILD_CAPI=OFF -DCATEDYN_BUILD_BENCH=ON
           cmake --build build-catedyn -j 4
-          cmake -S "$CATENAE" -B build-catenae -DCMAKE_BUILD_TYPE=Release $toolchain \
-            -DCATENAE_BUILD_TESTS=OFF -DCATENAE_BUILD_EXAMPLES=OFF -DCATENAE_BUILD_BENCH=ON
-          cmake --build build-catenae -j 4 --target $(sed 's/^/catenae_icount_/' build-catedyn/bench/icount_scenarios.txt)
 
-      - name: Count catenae's rows at the pin
+      - name: Count the rows against bench/baselines.json
         run: |
           set -o pipefail
           plugin=""
           if [ "$KEY" != host ]; then plugin="--plugin $PLUGIN"; fi
-          python3 "$CATENAE/scripts/icount.py" --key "$KEY" --build-dir build-catenae $plugin --prefix catenae_icount_ \
-            --report-only --record "catenae-$KEY.json" | tee catenae.txt
-
-      - name: Count catedyn's, each equal to catenae's (counts and checksums)
-        run: |
-          set -o pipefail
-          plugin=""
-          if [ "$KEY" != host ]; then plugin="--plugin $PLUGIN"; fi
-          python3 "$CATENAE/scripts/icount.py" --key "$KEY" --build-dir build-catedyn/bench/carried $plugin \
-            --prefix catedyn_icount_ --compare-json "catenae-$KEY.json" --record "catedyn-$KEY.json" | tee catedyn.txt
-
-      - name: Count catedyn's own rows against its baselines
-        if: ${{ !cancelled() }}
-        run: |
-          set -o pipefail
-          plugin=""
-          if [ "$KEY" != host ]; then plugin="--plugin $PLUGIN"; fi
-          python3 "$CATENAE/scripts/icount.py" --key "$KEY" --build-dir build-catedyn/bench/own $plugin \
-            --prefix catedyn_icount_ --baselines bench/baselines.json --record "own-$KEY.json" | tee own.txt
+          python3 "$CATENAE/scripts/icount.py" --key "$KEY" --build-dir build-catedyn/bench/icount $plugin \
+            --prefix catedyn_icount_ --baselines bench/baselines.json --record "measured-$KEY.json" | tee icount.txt
 
       - name: Build the probes (MinSizeRel)
         if: ${{ !cancelled() && matrix.key != 'host' }}
@@ -208,10 +183,8 @@ jobs:
       - name: Summary
         if: ${{ !cancelled() }}
         run: |
-          { echo "### $KEY: catedyn's rows against catenae's at $(cat catenae.pin | cut -c1-12)"; echo
-            echo '```'; cat catedyn.txt 2>/dev/null; echo '```'
-            echo; echo "### $KEY: catedyn's own rows against bench/baselines.json"; echo
-            echo '```'; cat own.txt 2>/dev/null; echo '```'
+          { echo "### $KEY: the rows against bench/baselines.json"; echo
+            echo '```'; cat icount.txt 2>/dev/null; echo '```'
             if [ -f ceilings.txt ]; then
               echo; echo "### $KEY: the probes against bench/ceilings.json"; echo
               echo '```'; cat ceilings.txt; echo '```'
@@ -223,8 +196,6 @@ jobs:
         with:
           name: measured-${{ matrix.key }}
           path: |
-            catenae-${{ matrix.key }}.json
-            catedyn-${{ matrix.key }}.json
-            own-${{ matrix.key }}.json
+            measured-${{ matrix.key }}.json
             ceilings-measured-${{ matrix.key }}.json
           if-no-files-found: ignore

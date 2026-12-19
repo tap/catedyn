@@ -1,7 +1,7 @@
 # Copyright 2026 Timothy Place
 #
 # The shared target's exports, one a line in byte order: the C ABI's functions and no others,
-# each row's of capi/catedyn_manifest.h and the library's five. Written by scripts/carry.py;
+# each row's of capi/catedyn_manifest.h and the library's five.
 # capi.TheSharedTargetExportsTheManifest compares the library's dynamic symbols with it.
 catedyn_c_build
 catedyn_c_bus_compressor_configuration_copy
