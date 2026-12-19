@@ -266,15 +266,19 @@ gate of no hysteresis is the expander by construction in fixed point as in float
 UID: CDY-GATE-020
 TITLE: A release that never moves
 KIND: Promise
-WHEN: In fixed point, a release whose first step from 0 toward the range, floor((2^31 - release) range / 2^31) in Q7.24, is 0.
+WHEN: >>>
+In fixed point, a release whose first step from 0 toward the range, floor((2^31 - release) range /
+2^31) in Q7.24, is 0, or an attack whose first step toward the least the release comes to rest at
+is 0, as the expander's designer refuses them (CDY-DYNAMICS-DESIGN-005).
+<<<
 THEN: >>>
 ``from_spec()`` refuses the spec with ``status::out_of_range``, after the floors of T_o and T_c, and
-``from_table()`` fails ``check::table_rejected``. At the edge, a first step of one bit of Q7.24, the
-gate closes on the release's first frame.
+``from_table()`` fails ``check::table_rejected``. At the release's edge, a first step of one bit of
+Q7.24, the gate closes on the release's first frame.
 <<<
 RATIONALE: >>>
 From an open gate y1 is 0, and a release step of 0 would leave it there for ever, the gate open on
-silence.
+silence; an attack step of 0 would leave y there, the gate closed and cutting nothing.
 <<<
 
 [REQUIREMENT]

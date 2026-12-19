@@ -28,7 +28,10 @@
 /// expander's R - 1 in Q16.16 (32,768 or more, or an infinite ratio, a gate), each knee's 1 / (2W)
 /// as a 31-bit mantissa and a shift, each time constant's coefficient in Q0.31 with its complement
 /// 2^31 less it, and the limiter's ceiling in the sample's own units, rounded down. Levels are read
-/// against full scale, 1.0, in every format.
+/// against full scale, 1.0, in every format. The one-poles are floored, so a step toward more
+/// reduction can be 0: an expander whose release's first step from 0 toward the range is 0, or whose
+/// attack's toward the least the release comes to rest at is, would never close from open, and is
+/// refused, from a spec or a table; its longest release and attack are about the range in bits.
 ///
 /// | Contract    |                                                                                                  |
 /// |-------------|--------------------------------------------------------------------------------------------------|
@@ -41,11 +44,12 @@
 /// | Rejects     | with `status::invalid_argument` or `status::out_of_range`, as its requirements name              |
 /// | Table       | `from_table()` checks ranges and finiteness in S: no constant, or `check::table_rejected`        |
 /// | Cost        | `from_spec()`: a few `exp` and `expm1` in double, on the caller's stack, outside the audio path  |
-/// | Fixed point | int32s: levels in bits as Q7.24, slopes in Q1.30 and Q16.16, coefficients in Q0.31               |
+/// | Fixed point | int32s: levels in bits as Q7.24, slopes in Q1.30 and Q16.16, coefficients in Q0.31; an expander  |
+/// |             | whose close would not move from open is refused                                                  |
 /// | Formats     | float, double, q15, q31 and Q4.27                                                                |
 ///
-/// Its requirements, @reqref{CDY-DYNAMICS-DESIGN-001} to @reqref{CDY-DYNAMICS-DESIGN-004}, are in
-/// `requirements/dynamics_design.sdoc`.
+/// Its requirements, @reqref{CDY-DYNAMICS-DESIGN-001} to @reqref{CDY-DYNAMICS-DESIGN-006}, are in
+/// `requirements/dynamics_design.sdoc`, its limit @reqref{CDY-DYNAMICS-DESIGN-006}.
 //
 // Copyright 2026 Timothy Place
 
@@ -378,9 +382,25 @@ namespace detail {
                && n.ceiling <= largest && fixed_pole(n.release);
     }
 
+    /// Whether a fixed-point expander's close moves from open: the release's first step from 0
+    /// toward the range, and the attack's toward the least the release comes to rest at, the range
+    /// less floor((2^31 - 1) / (2^31 - release)), each at least one bit of Q7.24. Both one-poles are
+    /// floored, so a step toward more reduction can be 0, and from there it stays 0.
+    constexpr bool fixed_close_moves(std::int32_t attack, std::int32_t release, std::int32_t range) noexcept {
+        const std::int64_t whole     = std::int64_t{2147483648};
+        const std::int64_t release_c = whole - release;
+        const std::int64_t attack_c  = whole - attack;
+        if (release_c * range < whole) {
+            return false;
+        }
+        const std::int64_t rest = range - (whole - 1) / release_c;
+        return attack_c * rest >= whole;
+    }
+
     constexpr bool valid_fixed(const expander_numbers<std::int32_t>& n, std::int32_t) noexcept {
         return fixed_level(n.threshold) && fixed_knee(n.half_knee, n.knee_inverse, n.knee_shift) && n.below >= 0
-               && n.range > 0 && n.range <= k_dynamics_fixed_bound && fixed_pole(n.attack) && fixed_pole(n.release);
+               && n.range > 0 && n.range <= k_dynamics_fixed_bound && fixed_pole(n.attack) && fixed_pole(n.release)
+               && fixed_close_moves(n.attack, n.release, n.range);
     }
 
     /// Every number of a design in double, rounded to T.

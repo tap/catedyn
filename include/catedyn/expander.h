@@ -23,8 +23,10 @@
 ///
 /// In q15, q31 and Q4.27 the same equations run in integers, as in `compressor`: levels in bits as
 /// Q7.24, one-poles floored toward less reduction, and the gain 2^-y the integer log domain's
-/// Q4.27; open and at rest, the output is the input bit for bit. It assumes a finite input: a
-/// caller who cannot vouch for its input puts `sanitize` before it.
+/// Q4.27; open and at rest, the output is the input bit for bit. A close settles short of the range
+/// by the steps the release and the attack floor away, and a design whose close would not move
+/// from open is refused (`dynamics_design.h`). It assumes a finite input: a caller who cannot vouch
+/// for its input puts `sanitize` before it.
 ///
 /// | Contract    |                                                                                                |
 /// |-------------|------------------------------------------------------------------------------------------------|
@@ -42,12 +44,12 @@
 /// | Contraction | pinned with it off; under a caller's flags a fused multiply-add moves the detector's last bits |
 /// | Limits      | a NaN sample; open, the input bit for bit only once at rest; a gate's step, within rounding;   |
 /// |             | a filter's latency; q31's copy below -100 dBFS; Q4.27's copy held at its rail; a silent key;   |
-/// |             | a flush behind a matched latency                                                               |
+/// |             | a flush behind a matched latency; a fixed-point close short of the range                       |
 ///
-/// Its requirements, @reqref{CDY-EXPANDER-001} to @reqref{CDY-EXPANDER-016}, are in
+/// Its requirements, @reqref{CDY-EXPANDER-001} to @reqref{CDY-EXPANDER-017}, are in
 /// `requirements/expander.sdoc`, its limits @reqref{CDY-EXPANDER-006} to @reqref{CDY-EXPANDER-008},
-/// @reqref{CDY-EXPANDER-010} to @reqref{CDY-EXPANDER-012}, @reqref{CDY-EXPANDER-014} and
-/// @reqref{CDY-EXPANDER-015}.
+/// @reqref{CDY-EXPANDER-010} to @reqref{CDY-EXPANDER-012}, @reqref{CDY-EXPANDER-014},
+/// @reqref{CDY-EXPANDER-015} and @reqref{CDY-EXPANDER-017}.
 //
 // Copyright 2026 Timothy Place
 

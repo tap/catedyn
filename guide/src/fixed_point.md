@@ -58,7 +58,7 @@ scripts/fetch_catenae.sh
 cmake -S . -B build-bench -DCMAKE_BUILD_TYPE=Release -DCMAKE_TOOLCHAIN_FILE=../catenae/cmake/arm-cortex-m4-mps2.cmake \
       -DCATEDYN_BUILD_TESTS=OFF -DCATEDYN_BUILD_EXAMPLES=OFF -DCATEDYN_BUILD_CAPI=OFF -DCATEDYN_BUILD_BENCH=ON
 cmake --build build-bench
-python3 ../catenae/scripts/icount.py --key m4-softfp --build-dir build-bench/bench/carried --prefix catedyn_icount_ \
+python3 ../catenae/scripts/icount.py --key m4-softfp --build-dir build-bench/bench/icount --prefix catedyn_icount_ \
       --report-only --plugin /tmp/libinsncount.so
 ```
 
@@ -105,12 +105,18 @@ core.
 - **Speed on the M55.** Where the FPU has `double`, q31 costs half as much again as
   `float`. It is chosen there for its bits, not its speed.
 - **A little accuracy.** The compressor's, the expander's and the limiter's reductions are
-  within 0.0006 dB, 0.0001 dB and 0.004 dB of `double`, in that order.
+  within 0.0006 dB, 0.0001 dB and 0.004 dB of `double`, in that order. A compression or a
+  close comes to rest a step of its one-pole short of its goal: 0.0017 dB at 4,800 frames,
+  0.0172 dB at 48,000 (`AFixedPointCompressionSettlesShortOfItsReduction`).
 - **Float's words.** The `float` strip and the q31 strip are two roundings of the same
   designs. A test that pins one does not pin the other.
 - **Some specs.** A fixed format's gain is applied in Q4.27, so `from_spec()` refuses a
   make-up gain Q4.27 cannot hold, and a ceiling below the format's last bit, with
-  `out_of_range` (`MakeRefusesAMakeUpQ4_27CannotApplyAndACeilingBelowAnLsb`).
+  `out_of_range` (`MakeRefusesAMakeUpQ4_27CannotApplyAndACeilingBelowAnLsb`). It refuses an
+  expander whose close would never move, its release's or its attack's first step from
+  open floored to 0: at a range of 1 dB, an attack longer than 2.784 million frames, a
+  release longer than 2.787 million (`AnExpanderWhoseCloseNeverMovesIsRefused`,
+  `TheLongestReleaseAndAttackMadeAreByRange`).
 - **A flag.** The format is in every type along the path: changing it edits each stage
   and each table, and the designs are made again.
 

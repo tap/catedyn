@@ -2,8 +2,8 @@
 #
 # catedyn's battery, each image made by catenae_add_test_image() of catenae's
 # cmake/catenae_testing.cmake: hosted, an image's tests are registered one by one; on the
-# bare-metal legs each image is one CTest test judged on what it prints. The carried files are
-# scripts/carry.py's output from catenae at the pin (NOTICE.md); the rest is catedyn's own.
+# bare-metal legs each image is one CTest test judged on what it prints. What was carried from
+# catenae is listed in NOTICE.md.
 
 # The compressor, the limiter and the expander, their designs and their fixed point, as catenae's
 # main image holds them; with the composition of two bands and the tables catedyn writes for itself.
@@ -12,6 +12,7 @@ catenae_add_test_image(catedyn_tests_dynamics
         test_dynamics.cpp
         test_dynamics_design.cpp
         test_dynamics_fixed.cpp
+        test_dynamics_floors.cpp
         test_multiband.cpp
         test_tables.cpp)
 target_link_libraries(catedyn_tests_dynamics PRIVATE catedyn)
