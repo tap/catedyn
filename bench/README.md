@@ -33,7 +33,11 @@ A baseline is never typed in: it is copied from the `measured-<key>.json` artifa
 that measured it (`own-<key>.json` before the carry's retirement), and the run is named here. The
 gate's float rows are Bench run 50109638975's, on all six keys, and its q31 rows Bench run
 50158243295's, in which the float rows counted as before. The dynamics' rows are Bench run
-BENCHRUN's. To count them on the host
+[50455055477](https://github.com/tap/catedyn/actions/runs/50455055477)'s, on `5c00cb7`, which also
+recorded `callmax_design_q31_gate` again. Against Bench run 50341952595, at the pin before
+catenae's removal, the two q31 designers that check that an expander's close moves count 11 to
+28 instructions more on each key, `callmax_design_q31_expander` and `callmax_design_q31_gate`,
+and every other row the same instructions and checksum. To count them on the host
 (valgrind on `PATH`):
 
 ```sh

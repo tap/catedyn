@@ -27,9 +27,9 @@ and an integer's is not obvious.
 
 **Emulated float is slow.** The harness runs the channel strip in `float` and in q31:
 stereo, 1000 buffers of 64 frames, 128,000 samples. The counts are instructions executed,
-on Hexagon packets. They are catenae's records at the commit catedyn pins: catedyn's Bench
-job counts its rows beside catenae's of the same names on each key, and one instruction's
-difference fails it.
+on Hexagon packets. They are catenae's records from before the stages left it, where they
+were measured; catedyn's Bench job now gates the same rows against its own baselines
+(`bench/README.md`).
 
 | Key | `dynamics` (float) | `dynamics_q31` |
 |---|--:|--:|
