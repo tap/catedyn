@@ -50,7 +50,7 @@ namespace {
     // In fixed point a release whose first step from 0 toward the range floors to 0, or an attack
     // whose first step toward the least the release comes to rest at does, is refused, from a spec
     // and from a table; the gate's designer refuses the same, by the expander's.
-    // @relation(CDY-DYNAMICS-DESIGN-005, CDY-GATE-020, scope=function)
+    // @relation(CDY-DYNAMICS-DESIGN-006, CDY-GATE-020, scope=function)
     TYPED_TEST(floors_formats, AnExpanderWhoseCloseNeverMovesIsRefused) {
         using design_t = catedyn::expander_design<TypeParam>;
         auto why       = [](const catedyn::expander_spec& s) {
@@ -98,7 +98,7 @@ namespace {
 
     // At each edge the close moves from open on its first silent frame, and one past it the
     // detector, run as the stage runs it, stays at 0, open, which is why such numbers are refused.
-    // @relation(CDY-DYNAMICS-DESIGN-005, scope=function)
+    // @relation(CDY-DYNAMICS-DESIGN-006, scope=function)
     TEST(floors, AtTheEdgeACloseMovesAndPastItItNeverDoes) {
         using design_t = catedyn::expander_design<catenae::q31>;
         auto n         = design_t::from_spec(gate_spec_of(6.0, 48.0, 4800.0))->numbers();
@@ -118,7 +118,7 @@ namespace {
     // The longest release a design is made of at an attack of 48 frames, and the longest attack at a
     // release of 4800, by range, found by bisection on the designer: about the range in steps of
     // Q7.24 each, the same in the three formats.
-    // @relation(CDY-DYNAMICS-DESIGN-006, scope=function)
+    // @relation(CDY-DYNAMICS-DESIGN-007, scope=function)
     TEST(floors, TheLongestReleaseAndAttackMadeAreByRange) {
         struct row {
             double range;

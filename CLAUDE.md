@@ -55,16 +55,26 @@ baselines Bench run 50158243295's.
 
 **The stages have left catenae** (Y13, the maintainer's decision of 2026-12-17): catenae's CB7,
 this library's CB8, then catenae's CB9, its pull request 151, merged as `294a956`. The carry was
-retired with it (Y4): the pin is past the removal, `scripts/carry.py` and its check are gone, the
+retired with it (Y4): the pin is past the removal, at `8362954`, where catenae's pull request 150
+merged after it, `scripts/carry.py` and its check are gone, the
 files it carried (`NOTICE.md` lists them) are catedyn's own and edited here, every row of the
 ratchet is gated against `bench/baselines.json`, and the requirements' numbers are closed up (Y5,
 the leveler's 032 to 070 down by one). What the gate found in the carried code is mended (Y14,
 `PLAN.md` 7.1): the expander's designer refuses a fixed-point close that never moves, its release's
 or its attack's first step flooring to 0, and states the longest it makes at each range
-(CDY-DYNAMICS-DESIGN-005 and 006), the gate inheriting the refusal (CDY-GATE-020); a fixed-point
+(CDY-DYNAMICS-DESIGN-006 and 007), the gate inheriting the refusal (CDY-GATE-020); a fixed-point
 close or compression settling one step short is a Limit of the expander's and the compressor's
 (CDY-EXPANDER-017, CDY-COMPRESSOR-017), over `tests/test_dynamics_floors.cpp`; and the ratchet's
 comment says the expander's rows never release (F15).
+
+**The four specs have defaults** (Y15, catenae's rule CAT-STAGE-027 and the maintainer's choices of
+2026-12-18): `compressor_spec{}`, `limiter_spec{}` and `expander_spec{}` are made by their designers
+and are what their names say at 48 kHz, and `agc_spec{}` is a microphone's leveler where it was the
+stage that does nothing (CDY-DYNAMICS-DESIGN-005, CDY-AGC-DESIGN-009); a spec of zeros is written by
+position. They were the carry's last run, from catenae's `fce9586`, the last commit of catenae's
+that holds the dynamics, on the branch of its pull request 150. `gate_spec` has none yet, its
+values the maintainer's to choose. A Getting started of catedyn's own, which shows catenae used with
+*a library built on catenae*, is decided and not begun (Y16).
 
 ## How to work here
 

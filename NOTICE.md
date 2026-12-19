@@ -10,9 +10,9 @@ catenae (`tap/catenae`) and the commit of catenae it came from.
 
 These files were `scripts/carry.py`'s output from catenae, made again each time the pin moved,
 until the dynamics left catenae (its pull request 151, merged as `294a956`). The last carry was
-from `c55a1ea20f2f3aa43d254cf9e678fc1948a30c7e`, and each file is the same at
-`fdbd0bb53964a7d99511fb583bd56e0c014c3343`, the last commit of catenae's `main` that holds them.
-The script is retired, and they are catedyn's own since: they are edited here.
+from `fce958681283d0d487a0ff485bd0499649a25676`, the last commit of catenae's that holds them, on
+the branch of its pull request 150, which gave every spec its defaults and merged after the removal
+as `8362954`. The script is retired, and they are catedyn's own since: they are edited here. The 77 files, as the script last listed them:
 
 | In catedyn | From catenae |
 |---|---|
