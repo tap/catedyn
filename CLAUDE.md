@@ -72,9 +72,10 @@ comment says the expander's rows never release (F15).
 and are what their names say at 48 kHz, and `agc_spec{}` is a microphone's leveler where it was the
 stage that does nothing (CDY-DYNAMICS-DESIGN-005, CDY-AGC-DESIGN-009); a spec of zeros is written by
 position. They were the carry's last run, from catenae's `fce9586`, the last commit of catenae's
-that holds the dynamics, on the branch of its pull request 150. `gate_spec` has none yet, its
-values the maintainer's to choose. A Getting started of catedyn's own, which shows catenae used with
-*a library built on catenae*, is decided and not begun (Y16).
+that holds the dynamics, on the branch of its pull request 150. `gate_spec{}` is the gate the design
+measured, -50 dB, 6 dB of hysteresis, 40 dB, attack 48 frames, hold 480 and release 4,800
+(CDY-GATE-026, the maintainer's choice of 2026-12-19). A Getting started of catedyn's own, which
+shows catenae used with *a library built on catenae*, is decided and not begun (Y16).
 
 ## How to work here
 

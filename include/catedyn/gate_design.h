@@ -32,8 +32,8 @@
 /// | Cost     | `from_spec()`: the expander's designer and a subtraction in double, outside the audio path |
 /// | Formats  | float, double, q15, q31 and Q4.27, the last three the same numbers                       |
 ///
-/// Its requirements, @reqref{CDY-GATE-004}, @reqref{CDY-GATE-005}, @reqref{CDY-GATE-019} and
-/// @reqref{CDY-GATE-020}, are in `requirements/gate.sdoc`.
+/// Its requirements, @reqref{CDY-GATE-004}, @reqref{CDY-GATE-005}, @reqref{CDY-GATE-019},
+/// @reqref{CDY-GATE-020} and @reqref{CDY-GATE-026}, are in `requirements/gate.sdoc`.
 //
 // Copyright 2026 Timothy Place
 
@@ -54,14 +54,15 @@
 CATEDYN_BEGIN_NAMESPACE
 
 
-/// What a gate is designed from.
+/// What a gate is designed from. `gate_spec{}` opens at -50 dB and closes 6 dB below it, cuts 40 dB
+/// and holds 480 frames, its times 1 ms, 10 ms and 100 ms at a rate of 48 kHz.
 struct gate_spec {
-    double        threshold_db;   ///< T_o: it opens at or above it, dB re full scale
-    double        hysteresis_db;  ///< H, at least 0: it closes below T_o - H
-    double        range_db;       ///< the most it cuts, dB, above 0
-    double        attack_frames;  ///< the opening's time constant, frames
-    std::uint32_t hold_frames;    ///< frames it stays open below the closing threshold
-    double        release_frames; ///< the closing's time constant, frames
+    double        threshold_db   = -50.0;  ///< T_o: it opens at or above it, dB re full scale
+    double        hysteresis_db  = 6.0;    ///< H, at least 0: it closes below T_o - H
+    double        range_db       = 40.0;   ///< the most it cuts, dB, above 0
+    double        attack_frames  = 48.0;   ///< the opening's time constant, frames
+    std::uint32_t hold_frames    = 480;    ///< frames it stays open below the closing threshold
+    double        release_frames = 4800.0; ///< the closing's time constant, frames
 
     /// A copy with this `threshold_db`.
     constexpr gate_spec with_threshold_db(double value) const noexcept {

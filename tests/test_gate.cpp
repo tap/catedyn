@@ -486,6 +486,30 @@ namespace {
         EXPECT_TRUE(same_numbers(made->design().numbers(), design_of<sample>(spec(6.0, 0)).numbers()));
     }
 
+    // A spec with no member given is the gate its header states, made in every format, and a spec
+    // that names one member keeps the rest.
+    // @relation(CDY-GATE-026, scope=function)
+    TYPED_TEST(gate_formats, ASpecHasUsableDefaults) {
+        constexpr catedyn::gate_spec g{};
+        static_assert(g.threshold_db <= -50.0 && g.threshold_db >= -50.0 && g.hysteresis_db <= 6.0
+                          && g.hysteresis_db >= 6.0 && g.range_db <= 40.0 && g.range_db >= 40.0
+                          && g.attack_frames <= 48.0 && g.attack_frames >= 48.0 && g.hold_frames == 480u
+                          && g.release_frames <= 4800.0 && g.release_frames >= 4800.0,
+                      "gate_spec: -50 dB, 6 dB below it, 40 dB, 1 ms, 10 ms and 100 ms at 48 kHz");
+        const auto made = gate_design<TypeParam>::from_spec(catedyn::gate_spec{});
+        ASSERT_TRUE(made.has_value());
+        EXPECT_TRUE(same_numbers(made->numbers(), design_of<TypeParam>(spec(6.0, 480)).numbers()));
+        EXPECT_TRUE(made->numbers().close < made->numbers().expander.threshold);
+
+        constexpr catedyn::gate_spec named = catedyn::gate_spec{}.with_threshold_db(-40.0);
+        static_assert(named.threshold_db <= -40.0 && named.threshold_db >= -40.0 && named.hysteresis_db <= 6.0
+                          && named.hysteresis_db >= 6.0 && named.hold_frames == 480u,
+                      "the rest as the header states");
+        const auto forty = gate_design<TypeParam>::from_spec(named);
+        ASSERT_TRUE(forty.has_value());
+        EXPECT_TRUE(same_numbers(forty->numbers(), design_of<TypeParam>(spec(6.0, 480, 4800.0, -40.0)).numbers()));
+    }
+
     // The rows' constant design is from_spec()'s, bit for bit, and from_table() takes a design's own
     // numbers back.
     // @relation(CDY-GATE-005, scope=function)
