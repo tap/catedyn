@@ -1,7 +1,7 @@
 # catedyn: the plan
 
-catedyn is dynamics processing for audio written on catenae: stages that measure a level, of
-their input or of a key, compute a gain from it and apply it. It is catenae's breakout of its
+catedyn controls audio dynamics using measurements of a signal or a key. A stage can change
+gain, redistribute energy in time through phase, or do both. It is catenae's breakout of its
 dynamics (catenae's decision D66 and its plan, `docs/design/breakout.md`, whose E1 to E37 are the
 maintainer's), and a library like any other written on catenae: it meets catenae's public
 contracts and uses nothing private to it. This file says what is decided for catedyn; catenae's
@@ -13,7 +13,7 @@ Each is the maintainer's, and settled. The E numbers are the breakout plan's.
 
 | | Decision |
 |---|---|
-| Y1 | **The line** (E2). A stage that measures a level, of its input or of a key, computes a gain from it and applies it belongs here. `compressor`, `limiter`, `expander` and `agc`, with `detect` and everything of theirs, are its first stages. |
+| Y1 | **The line** (amends E2, 2026-12-21). A stage belongs in catedyn when its primary purpose is to control the level, dynamic range, peak amplitude or crest factor of an audio signal through processing derived from measurements of that signal or of a key. The processing may act on amplitude, phase, or both. General-purpose filters, delays, transforms and signal-analysis primitives belong to their respective libraries. A dynamics processor that employs them to achieve a dynamics objective belongs in catedyn. |
 | Y2 | **Namespace `catedyn::`**, opened by `CATEDYN_BEGIN_NAMESPACE` and closed by `CATEDYN_END_NAMESPACE` (`include/catedyn/namespace.h`), an inline namespace inside it spelled by catenae's `CATENAE_CHECKS_NAMESPACE`, so a compiled function's name carries the check level and an object built at one level does not link into an image built at the other (E9). A trait of catenae's is specialised in `namespace catenae`. |
 | Y3 | **catenae is a checkout at a pin** (E26). No submodule and no `FetchContent`. The pin is `catenae.pin`; the checkout is `../catenae`, or where `CATEDYN_CATENAE_ROOT` names it; an including project's own `catenae::catenae` wins; configure stops when the checkout is not at the pin, unless `-DCATEDYN_CHECK_PIN=OFF` (`cmake/catedyn_catenae.cmake`). `scripts/fetch_catenae.sh` fetches it. |
 | Y4 | **The carried files were a script's output** (E20). Until the stages left catenae, catenae's copy was the source: the library, its batteries, its compile-fail cases, the examples' table headers and the requirement documents were `scripts/carry.py`'s output from catenae at the pin, made again when the pin moved, never edited by hand, and CI ran `scripts/carry.py --check`. Once catenae's pull request 151 removed them (its `294a956`) the script was retired, the pin moved past the removal, and the files became catedyn's own (section 5). |
@@ -161,6 +161,10 @@ shown.
 | The attack | **Measured.** In fixed point the attack is a floored one-pole too. A close from open is the release taking the detector's first pole toward the range and the attack taking the second after it, so an attack whose first step floors to 0 there never closes the expander at all, whatever its release; and an attack that moves still stops one step short, a compressor's reduction too. | The expander's designer refuses the attack that never moves, as the release (CDY-DYNAMICS-DESIGN-006, whose longest attack CDY-DYNAMICS-DESIGN-007 states), and the gate with it; the settling short is a Limit of the expander's and the compressor's, 0.0017 dB at 4800 frames and 0.0172 dB at 48000 (CDY-EXPANDER-017, CDY-COMPRESSOR-017). The limiter is not affected. |
 
 ## 8. The roadmap
+
+[Peak reduction for a loudspeaker](docs/design/peak_reducer.md) is a feasibility study under
+the revised Y1. Its place in the chain and any change to Y11 remain open.
+
 
 In the maintainer's order (Y11). Each gets a design and a decision of its own here; the first, the
 gate, is designed (section 7's row). The breakout plan's section 8 says what each would show of the architecture and what it may

@@ -1,8 +1,11 @@
 # catedyn
 
-Dynamics processing for audio, built on [catenae](https://github.com/tap/catenae): stages that
-measure a level, of their input or of a key, compute a gain from that level and apply it. Its
-namespace is `catedyn::`.
+Dynamics processing for audio, built on [catenae](https://github.com/tap/catenae). A stage measures its
+input or a key and controls level, dynamic range, peaks or crest factor through gain or phase.
+The namespace is `catedyn::`.
+
+[Peak reduction for speech](docs/design/peak_reducer.md) is a design study with
+[reproducible notebooks](docs/sketches/peak_reducer/). The public stages below use gain.
 
 **Status:** its first stages, `compressor`, `limiter`, `expander` and the leveler `agc` with
 their detector, came from catenae, which they have left, and the first of its roadmap, a noise

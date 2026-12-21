@@ -1,0 +1,7 @@
+/speech/
+/outputs/
+/results-*.csv
+/speakers.csv
+/_build/
+__pycache__/
+.ipynb_checkpoints/

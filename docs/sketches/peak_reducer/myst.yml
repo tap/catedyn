@@ -1,0 +1,9 @@
+version: 1
+project:
+  title: Peak reduction for speech
+  toc:
+    - file: receive.ipynb
+    - file: speakers.ipynb
+    - file: cortex-m0.ipynb
+site:
+  template: book-theme
