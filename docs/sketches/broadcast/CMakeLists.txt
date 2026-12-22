@@ -12,6 +12,17 @@ set(CATEDYN_BUILD_CAPI OFF CACHE BOOL "" FORCE)
 set(CATEDYN_BUILD_BENCH ON CACHE BOOL "" FORCE)
 add_subdirectory(../../.. catedyn)
 
+foreach(_kind IN ITEMS broadcast_f32:0 broadcast_q31:1 tp_limiter_f32:2 limiter_f32:3 tp_limiter_q31:4 limiter_q31:5
+                       tp0_limiter_f32:6 tp0_limiter_q31:7 overhead_f32:8 overhead_q31:9)
+    string(REPLACE ":" ";" _parts "${_kind}")
+    list(GET _parts 0 _name)
+    list(GET _parts 1 _id)
+    add_executable(sketch_icount_${_name} count_main.cpp)
+    target_compile_definitions(sketch_icount_${_name} PRIVATE SKETCH_KIND=${_id})
+    target_include_directories(sketch_icount_${_name} PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
+    target_link_libraries(sketch_icount_${_name} PRIVATE catedyn_bench_support catenae::trap_handler)
+endforeach()
+
 if(NOT CMAKE_CROSSCOMPILING)
     add_executable(measure measure.cpp)
     target_include_directories(measure PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})

@@ -151,10 +151,10 @@ namespace {
     }
 
     // The test signals, at 48 kHz.
-    signal tone(std::size_t frames, double freq, double amplitude, double phase = 0.0) {
+    signal tone(std::size_t frames, double freq, double amplitude, double phase = 0.0, double rate = 48000.0) {
         signal out(2 * frames);
         for (std::size_t f = 0; f < frames; ++f) {
-            const double v = amplitude * std::sin(2.0 * k_pi * freq * static_cast<double>(f) / 48000.0 + phase);
+            const double v = amplitude * std::sin(2.0 * k_pi * freq * static_cast<double>(f) / rate + phase);
             out[2 * f] = out[2 * f + 1] = v;
         }
         return out;
@@ -162,14 +162,15 @@ namespace {
 
     // Programme: pink noise in phrases, 2.4 s at a level, 0.6 s 15 dB below, and a drum-like burst
     // 12 dB above every 0.5 s, decaying in 50 ms.
-    signal programme(std::size_t frames, std::uint64_t seed) {
+    signal programme(std::size_t frames, std::uint64_t seed, double burst_db = 12.0) {
         signal       x = pink(frames, seed);
+        const double peak = std::pow(10.0, burst_db / 20.0);
         noise_source n{seed ^ 0x5555};
         for (std::size_t f = 0; f < frames; ++f) {
             const std::size_t phrase = f % 144000;
             double            g      = phrase < 115200 ? 1.0 : std::pow(10.0, -15.0 / 20.0);
             const std::size_t beat   = f % 24000;
-            const double      burst  = 4.0 * std::exp(-static_cast<double>(beat) / 2400.0);
+            const double      burst  = peak * std::exp(-static_cast<double>(beat) / 2400.0);
             for (int c = 0; c < 2; ++c) {
                 x[2 * f + c] = g * x[2 * f + c] + burst * 0.25 * n.next();
             }
@@ -233,7 +234,14 @@ namespace {
     // The chain at a spec over a signal: the loudness after the first 20 s and the peaks.
     template <typename S>
     void chain_row(const char* name, const sketch::broadcast_spec& s, const signal& x) {
-        const auto c = sketch::make_broadcast<S, 2>(s);
+        const auto c = [&] {
+            if constexpr (std::is_same<S, catenae::q31>::value) {
+                return sketch::make_broadcast_q31<2>(s);
+            }
+            else {
+                return sketch::make_broadcast<S, 2>(s);
+            }
+        }();
         if (!c) {
             std::printf("%-30s refused %d\n", name, static_cast<int>(c.error()));
             return;
@@ -260,6 +268,7 @@ int main() {
         const signal prog_quiet = at_lufs(programme(minute, 1), -35.0);
         const signal prog_loud  = at_lufs(programme(minute, 2), -12.0);
         const signal tone_low   = tone(minute, 1000.0, std::pow(10.0, -30.0 / 20.0));
+        const signal punchy     = at_lufs(programme(minute, 6, 24.0), -20.0);
         const char*  names[]    = {"none", "gentle", "moderate", "firm"};
         for (int k = 0; k < 4; ++k) {
             auto s     = sketch::broadcast_spec{};
@@ -269,9 +278,122 @@ int main() {
             chain_row<float>(label, s, prog_quiet);
             std::snprintf(label, sizeof label, "%s, programme -12", names[k]);
             chain_row<float>(label, s, prog_loud);
+            std::snprintf(label, sizeof label, "%s, punchy -20", names[k]);
+            chain_row<float>(label, s, punchy);
             std::snprintf(label, sizeof label, "%s, 1 kHz -30 dBFS", names[k]);
             chain_row<float>(label, s, tone_low);
         }
+    }
+
+    std::printf("\n== 2b. The chain at a target of -14 LUFS and a ceiling of -1 dB TP, where the limiter acts\n");
+    {
+        const signal punchy = at_lufs(programme(minute, 6, 24.0), -20.0);
+        const signal prog   = at_lufs(programme(minute, 2), -20.0);
+        const char*  names[] = {"none", "gentle", "moderate", "firm"};
+        for (int k = 0; k < 4; ++k) {
+            auto s        = sketch::broadcast_spec{};
+            s.target_lufs = -14.0;
+            s.strength    = static_cast<sketch::broadcast_strength>(k);
+            char label[64];
+            std::snprintf(label, sizeof label, "%s, punchy -20", names[k]);
+            chain_row<float>(label, s, punchy);
+            std::snprintf(label, sizeof label, "%s, programme -20", names[k]);
+            chain_row<float>(label, s, prog);
+        }
+    }
+
+    std::printf("\n== 3. The high-pass: programme at -23 LUFS under rumble at 8 Hz, -12 dBFS, moderate\n");
+    {
+        signal x = at_lufs(programme(minute, 3), -23.0);
+        for (std::size_t f = 0; f < minute; ++f) {
+            const double r = std::pow(10.0, -12.0 / 20.0) * std::sin(2.0 * k_pi * 8.0 * static_cast<double>(f) / 48000.0);
+            x[2 * f] += r;
+            x[2 * f + 1] += r;
+        }
+        const signal clean = at_lufs(programme(minute, 3), -23.0);
+        auto         s     = sketch::broadcast_spec{};
+        chain_row<float>("clean, corner 20 Hz", s, clean);
+        chain_row<float>("rumble, corner 20 Hz", s, x);
+        s.corner = 40.0 / 48000.0;
+        chain_row<float>("rumble, corner 40 Hz", s, x);
+        s.corner = 1.0 / 48000.0;
+        chain_row<float>("rumble, corner 1 Hz", s, x);
+    }
+
+    std::printf("\n== 4. The formats: the chain at EBU R128, moderate, in float, double and q31 (Q4.27 within)\n");
+    {
+        const signal prog = at_lufs(programme(minute, 4), -16.0);
+        const signal tone_low = tone(minute, 1000.0, std::pow(10.0, -30.0 / 20.0));
+        chain_row<float>("float, programme -16", sketch::broadcast_spec{}, prog);
+        chain_row<double>("double, programme -16", sketch::broadcast_spec{}, prog);
+        chain_row<catenae::q31>("q31, programme -16", sketch::broadcast_spec{}, prog);
+        const signal punchy = at_lufs(programme(minute, 6, 24.0), -20.0);
+        chain_row<float>("float, punchy -20", sketch::broadcast_spec{}, punchy);
+        chain_row<double>("double, punchy -20", sketch::broadcast_spec{}, punchy);
+        chain_row<catenae::q31>("q31, punchy -20", sketch::broadcast_spec{}, punchy);
+        chain_row<float>("float, 1 kHz -30 dBFS", sketch::broadcast_spec{}, tone_low);
+        chain_row<catenae::q31>("q31, 1 kHz -30 dBFS", sketch::broadcast_spec{}, tone_low);
+        const auto cf = sketch::make_broadcast<float, 2>(sketch::broadcast_spec{});
+        const auto cd = sketch::make_broadcast<double, 2>(sketch::broadcast_spec{});
+        const auto cq = sketch::make_broadcast_q31<2>(sketch::broadcast_spec{});
+        const signal yf = run_through<float>(*cf, prog);
+        const signal yd = run_through<double>(*cd, prog);
+        const signal yq = run_through<catenae::q31>(*cq, prog);
+        double ef = 0.0, eq = 0.0;
+        for (std::size_t i = 0; i < yd.size(); ++i) {
+            ef = std::max(ef, std::fabs(yf[i] - yd[i]));
+            eq = std::max(eq, std::fabs(yq[i] - yd[i]));
+        }
+        std::printf("largest difference from double: float %.2f dBFS, q31 %.2f dBFS\n", db(ef), db(eq));
+    }
+
+    std::printf("\n== 4b. The presets at other rates: 1 kHz at -30 dBFS and pink noise at -16 LUFS, 60 s, after 20 s\n");
+    {
+        const double rates[2] = {44100.0, 96000.0};
+        for (const double rate : rates) {
+            const auto frames = static_cast<std::size_t>(60.0 * rate);
+            const auto skip   = static_cast<std::size_t>(20.0 * rate);
+            for (int which = 0; which < 2; ++which) {
+                const sketch::broadcast_spec s = which == 0 ? sketch::broadcast_preset::ebu_r128(rate)
+                                                            : sketch::broadcast_preset::atsc_a85(rate);
+                const auto c = sketch::make_broadcast<float, 2>(s);
+                signal     x = tone(frames, 1000.0, std::pow(10.0, -30.0 / 20.0), 0.0, rate);
+                signal     n = pink(frames, 11);
+                const double ln = rate < 50000.0 ? loudness<882>(n, rate, 0) : loudness<1920>(n, rate, 0);
+                for (double& v : n) {
+                    v *= std::pow(10.0, (-16.0 - ln) / 20.0);
+                }
+                for (int k = 0; k < 2; ++k) {
+                    const signal& in = k == 0 ? x : n;
+                    const signal  y  = run_through<float>(*c, in);
+                    const double  lo = rate < 50000.0 ? loudness<882>(y, rate, skip) : loudness<1920>(y, rate, skip);
+                    std::printf("%s(%.0f), %-10s out %+7.2f LUFS (target %+5.1f, miss %+5.2f)  tp %+7.3f\n",
+                                which == 0 ? "ebu_r128" : "atsc_a85", rate, k == 0 ? "1 kHz" : "pink noise", lo,
+                                s.target_lufs, lo - s.target_lufs, peaks_of(y, skip).tp);
+                }
+            }
+        }
+    }
+
+    std::printf("\n== 5. The latency, frames, and the presets\n");
+    {
+        using C = sketch::broadcast_chain<float, 2>;
+        const auto c = sketch::make_broadcast<float, 2>(sketch::broadcast_spec{});
+        const auto l = c->latency();
+        std::printf("chain latency %.3f frames (+%.3f): the limiter's %zu, the high-pass's group delay at DC\n",
+                    static_cast<double>(l.nominal), static_cast<double>(l.deviation),
+                    static_cast<std::size_t>(sketch::tp_limiter<float, 2, 48, 6>::exact_latency.up));
+        (void)sizeof(C);
+        const auto r = sketch::broadcast_preset::ebu_r128(44100.0);
+        const auto a = sketch::broadcast_preset::atsc_a85(96000.0);
+        std::printf("ebu_r128(44100): target %.1f ceiling %.1f corner %.6g -> %s\n", r.target_lufs,
+                    r.ceiling_dbtp, r.corner, sketch::make_broadcast<float, 2>(r) ? "made" : "refused");
+        std::printf("atsc_a85(96000): target %.1f ceiling %.1f corner %.6g -> %s\n", a.target_lufs,
+                    a.ceiling_dbtp, a.corner, sketch::make_broadcast<float, 2>(a) ? "made" : "refused");
+        std::printf("memory_of<broadcast_chain<float, 2>>: %zu bytes; the chain: %zu bytes\n",
+                    sizeof(catenae::memory_of<C>), sizeof(C));
+        std::printf("memory_of<the q31 chain>: %zu bytes\n",
+                    sizeof(catenae::memory_of<std::remove_reference_t<decltype(*sketch::make_broadcast_q31<2>({}))>>));
     }
     return 0;
 }
