@@ -2,7 +2,7 @@
 
 # The broadcast chain: a high-pass, the leveler, a compressor and a true-peak ceiling
 
-**Status: revised after the second audit, for the maintainer's decision. He answered twelve
+**Status: decided on 2026-12-23 (`PLAN.md`, Y17). He answered twelve
 questions on 2026-12-21 and 2026-12-22 (B1 to B12), each as recommended; the design was written over
 a sketch and audited on 2026-12-23 (`docs/audits/2026-12-23-broadcast-design.md`), he answered the
 audit's fourteen questions the same day, each as recommended (B13 to B26), and the design and its
@@ -11,7 +11,8 @@ sketch were revised by them and by every finding
 (`docs/audits/2026-12-23-broadcast-design-second.md`, 7 major findings among 50), he answered its
 ten questions the same day, each as recommended (B27 to B36, section 1b), and the design and its
 sketch are revised by them and by every finding
-(`docs/audits/2026-12-23-broadcast-design-second-response.md`).**
+(`docs/audits/2026-12-23-broadcast-design-second-response.md`). He decided it the same day, choosing
+for `PLAN.md` 7.2 that CDY-LIMITER-006 is amended to state each format's rule.**
 
 This is the roadmap's second item (`PLAN.md` section 8, Y11), the broadcast chain of catenae's
 breakout plan (`docs/design/breakout.md` in catenae, section 8): a high-pass, the leveler, a
