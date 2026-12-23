@@ -46,7 +46,10 @@ the reset:
 The design counted 1000 calls inside a bracket after 6,000 more; these rows are counted whole, as the
 ratchet counts, so under QEMU each holds start-up and the one `from_spec()` its `main()` makes. Their
 baselines are Bench run [51418230842](https://github.com/tap/catedyn/actions/runs/51418230842)'s, on
-`2eaf268`, at the pin on catenae's pull request 167 (`44caed9`).
+`2eaf268`, at the pin on catenae's pull request 167 (`44caed9`). The q31 rows' are Bench run
+[51429510479](https://github.com/tap/catedyn/actions/runs/51429510479)'s, on `957749f`, in which
+every other row counted as its baseline and checksum except `broadcast_f32` on `m4-softfp`, 36,909
+instructions more of 1,457,794,372, the same checksum, inside the gate's tolerance and left as it was.
 
 A baseline is never typed in: it is copied from the `measured-<key>.json` artifacts of the Bench run
 that measured it (`own-<key>.json` before the carry's retirement), and the run is named here. The
