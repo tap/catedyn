@@ -88,12 +88,20 @@ the limiter's `Peak` tag (`peak::sample`, the default, bit for bit what it was, 
 battery in an image of its own, `catedyn_tests_broadcast` (`tests/test_broadcast.cpp`,
 `test_broadcast_limits.cpp`, over `tests/broadcast_support.h` and the generated signals
 `tests/broadcast_signals.h`), its requirements `requirements/broadcast.sdoc` (CDY-BROADCAST-001 to
-018, its limits 011 to 018) and CDY-LIMITER-009 to 016 with 006 amended, five compile-fail cases
-(`limiter_true_peak_lookahead`, `limiter_peak_not_a_tag`, `limiter_true_peak_fixed_point`,
-`broadcast_no_channel`, `broadcast_fixed_point`), a link case at each
+018, its limits 011 to 018) and CDY-LIMITER-009 to 016 with 006 amended, compile-fail cases
+(`limiter_true_peak_lookahead`, `limiter_peak_not_a_tag`, `broadcast_no_channel`), a link case at each
 level, and the rows `broadcast_f32`, `limiter_tp_f32` and `callmax_design_broadcast`
 (`bench/icount/broadcast_main.cpp`, `broadcast_design_main.cpp`), their baselines from the first Bench
-run that measures them.
+run that measures them. The third is written too: fixed point. The form in q15, q31 and Q4.27 sums each
+point exactly in the interpolator's integer, a sample widened before its magnitude is taken, reads the
+largest from 64 bits and raises x - T by 2 of Q7.24's last bit before the grid's rounding up
+(CDY-LIMITER-017 and 018); the chain runs in Q4.27, and in q15 and q31 in Q4.27 between converts, its
+designs made in Q4.27, its lowest target -137.22 LUFS, its range below the 16.37 dB Q4.27 holds
+(CDY-BROADCAST-019 to 021, 020 and 021 limits: each format against double, Q4.27 above full scale);
+its battery `tests/test_broadcast_fixed.cpp` in the same image, the form bit for bit against a model
+written again from its requirements; another format refused (`broadcast_not_a_format`); and the rows
+`broadcast_q31`, `limiter_tp_q31`, `limiter_q31` and `callmax_design_q31_broadcast`, their baselines
+from the first Bench run that measures them.
 
 **The four specs have defaults** (Y15, catenae's rule CAT-STAGE-027 and the maintainer's choices of
 2026-12-18): `compressor_spec{}`, `limiter_spec{}` and `expander_spec{}` are made by their designers

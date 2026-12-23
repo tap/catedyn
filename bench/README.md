@@ -38,6 +38,10 @@ the reset:
 | `broadcast_f32` | `broadcast_chain<float, 2>` at EBU R 128, 48 kHz, made by `broadcast_designer<float, 2>::from_spec(broadcast_spec{})` (`broadcast_main.cpp`) |
 | `limiter_tp_f32` | `limiter<float, 2, 48, peak::true_peak>` at -1 dB, alone |
 | `callmax_design_broadcast` | the worst single `broadcast_designer<float, 2>::from_spec()` of six: EBU R 128 at 44.1, 48, 96 and 192 kHz, ATSC A/85 at 48 kHz, and `broadcast_spec{}` firm (`broadcast_design_main.cpp`; QEMU keys only) |
+| `broadcast_q31` | `broadcast_chain<catenae::q31, 2>`, Q4.27 between converts, the same spec; each value times 2^31 toward zero, the transient at 2^31 - 128 |
+| `limiter_tp_q31` | `limiter<catenae::q31, 2, 48, peak::true_peak>` at -1 dB, alone |
+| `limiter_q31` | `limiter<catenae::q31, 2, 48>` at -1 dB, the sample peak's, alone, so the form's cost reads beside it |
+| `callmax_design_q31_broadcast` | the worst single `broadcast_designer<catenae::q31, 2>::from_spec()` of the same six (QEMU keys only) |
 
 The design counted 1000 calls inside a bracket after 6,000 more; these rows are counted whole, as the
 ratchet counts, so under QEMU each holds start-up and the one `from_spec()` its `main()` makes. Their

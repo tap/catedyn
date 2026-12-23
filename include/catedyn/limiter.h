@@ -23,10 +23,13 @@
 /// L + 13 frames and its line L + 12, so a reduction pushed for a frame stands flat six frames
 /// either side of what it was pushed for. Its points are Annex 2's reading, not a bound of the
 /// waveform's: a point can stand over the ceiling where the gain moves within its 12 frames, by a
-/// stated amount. A NaN is read as 0 and an infinity takes 128 nepers. The tag chooses the whole
+/// stated amount. Floating, a NaN is read as 0 and an infinity takes 128 nepers. The tag chooses the whole
 /// state. In q15, q31 and Q4.27 the window runs in integers: r in bits as Q7.24 on a grid of 2^-12
 /// bit, the release floored, the gain 2^-y as Q4.27, and the ceiling 2^T in the sample's units,
-/// rounded down; below the threshold the output is the line, bit for bit.
+/// rounded down; below the threshold the sample form's output is the line, bit for bit. A true peak's
+/// points are summed there exactly, a sample widened before its magnitude is taken, the largest read
+/// from 64 bits, and x - T raised by 2 of Q7.24's last bit before the grid's rounding up, which covers
+/// log2's error either way and lowers a level within those 2 below the threshold by a step.
 ///
 /// | Contract    |                                                                                               |
 /// |-------------|-----------------------------------------------------------------------------------------------|
@@ -36,20 +39,20 @@
 /// | Peak        | `peak::sample`, its samples; `peak::true_peak`, Annex 2's points about frame m - 6 too        |
 /// | Configured  | a `limiter_design<S>` by value (16 bytes in float); `set_design()` between calls              |
 /// | Level       | the log of a frame's largest magnitude, or point, at least 2^-32: one gain for all channels   |
-/// | State       | the line, the maxima, Lemire's wedge, the release; a true peak's history too; rests at zero  |
+/// | State       | the line, the maxima, Lemire's wedge, the release; a true peak's history too; rests at zero   |
 /// | Workspace   | none                                                                                          |
 /// | Ceiling     | no sample above it in magnitude; under one design the last hold moves none by over 4 ULP      |
 /// | Latency     | exactly `Lookahead` frames, `Lookahead + 12` reading a true peak                              |
 /// | Tail        | the latency: the line empties; residue 0                                                      |
-/// | Formats     | float, double, q15, q31 and Q4.27; a true peak in float and double                            |
+/// | Formats     | float, double, q15, q31 and Q4.27, reading either peak                                        |
 /// | Contraction | pinned with it off; under a caller's flags a fused multiply-add moves the release's and a     |
 /// |             | point's last bits                                                                             |
 /// | Limits      | a sample not finite, in each format; a double beyond 128 nepers; after a new design; a true   |
-/// |             | peak's ceiling on its points, Annex 2's filter                                                |
+/// |             | peak's ceiling on its points, Annex 2's filter, and in q15 where the gain's product rounds up |
 ///
-/// Its requirements, @reqref{CDY-LIMITER-001} to @reqref{CDY-LIMITER-016}, are in
-/// `requirements/limiter.sdoc`, its limits @reqref{CDY-LIMITER-006} to @reqref{CDY-LIMITER-008}
-/// and @reqref{CDY-LIMITER-014} to @reqref{CDY-LIMITER-016}.
+/// Its requirements, @reqref{CDY-LIMITER-001} to @reqref{CDY-LIMITER-018}, are in
+/// `requirements/limiter.sdoc`, its limits @reqref{CDY-LIMITER-006} to @reqref{CDY-LIMITER-008},
+/// @reqref{CDY-LIMITER-014} to @reqref{CDY-LIMITER-016} and @reqref{CDY-LIMITER-018}.
 //
 // Copyright 2026 Timothy Place
 
@@ -169,8 +172,6 @@ class limiter : public catenae::one_to_one {
     static_assert(Lookahead >= 1 && Lookahead <= 4096, "catedyn: a limiter looks 1 to 4,096 frames ahead");
     static constexpr bool k_true_peak = std::is_same<Peak, peak::true_peak>::value;
     static_assert(!k_true_peak || Lookahead >= 12, "catedyn: a true-peak limiter looks 12 to 4,096 frames ahead");
-    static_assert(!k_true_peak || !catenae::format_traits<S>::is_fixed_point,
-                  "catedyn: a true-peak limiter runs in float or double");
 
   public:
     using input_port  = catenae::port<S, Ch>; ///< what it reads
@@ -282,9 +283,8 @@ class limiter : public catenae::one_to_one {
     static void one_frame(state& st, const value_type* from, value_type* to,
                           const typename design_type::numbers_type& n, level_type ceiling) noexcept {
         if constexpr (k_is_fixed) {
-            const std::int32_t level =
-                detail::frame_level_fixed<value_type, Ch, catenae::format_traits<S>::fraction_bits>(from);
-            const std::int32_t g = catenae::exp2_q4_27(-step(st, level, n));
+            const std::int32_t y = step(st, frame_required(st, from, n), n);
+            const std::int32_t g = catenae::exp2_q4_27(-y);
             value_type*        d = st.line.data() + st.at * Ch;
             for (std::size_t c = 0; c < Ch; ++c) {
                 const std::int32_t v = catenae::apply_q4_27(d[c], g);
@@ -293,13 +293,7 @@ class limiter : public catenae::one_to_one {
             }
         }
         else {
-            level_type y{};
-            if constexpr (k_true_peak) {
-                y = step(st, true_peak_required(st, from, n), n);
-            }
-            else {
-                y = step(st, detail::frame_level<value_type, Ch>(from), n);
-            }
+            const level_type y = step(st, frame_required(st, from, n), n);
             const level_type g = std::exp(-y);
             value_type*      d = st.line.data() + st.at * Ch;
             for (std::size_t c = 0; c < Ch; ++c) {
@@ -310,11 +304,91 @@ class limiter : public catenae::one_to_one {
         }
     }
 
+    /// What the window takes for the frame: its samples' level or, reading a true peak, frame m - 6's
+    /// reduction in grid steps.
+    static auto frame_required(state& st, const value_type* from,
+                               const typename design_type::numbers_type& n) noexcept {
+        if constexpr (k_true_peak) {
+            return true_peak_required(st, from, n);
+        }
+        else if constexpr (k_is_fixed) {
+            static_cast<void>(st);
+            static_cast<void>(n);
+            return detail::frame_level_fixed<value_type, Ch, catenae::format_traits<S>::fraction_bits>(from);
+        }
+        else {
+            static_cast<void>(st);
+            static_cast<void>(n);
+            return detail::frame_level<value_type, Ch>(from);
+        }
+    }
+
     /// The required reduction of frame m - 6, m the newest, in grid steps: the largest of its
     /// sample, its neighbours' and the points between them, the points before it the last frame's.
     /// A NaN goes into the history as 0; an infinity, or a point not finite, reads as 128 nepers.
     static detail::limiter_steps true_peak_required(state& st, const value_type* from,
                                                     const typename design_type::numbers_type& n) noexcept {
+        if constexpr (k_is_fixed) {
+            return true_peak_required_fixed(st, from, n);
+        }
+        else {
+            return true_peak_required_floating(st, from, n);
+        }
+    }
+
+    /// The same in fixed point: the points summed exactly in the interpolator's integer, in units of
+    /// 2^-13 of the word, a sample widened to it before its magnitude is taken; the largest taken back
+    /// to the word rounded up, halved, rounding up, while it passes 32 bits, a bit of level for each;
+    /// and 2 of Q7.24's last bit added to x - T before the grid's rounding up, so the reduction is
+    /// never less than the exact points' for log2's error either way.
+    static detail::limiter_steps true_peak_required_fixed(state& st, const value_type* from,
+                                                          const typename design_type::numbers_type& n) noexcept {
+        using interpolator = catenae::true_peak_interpolator<S>;
+        using point_type   = typename interpolator::point_type;
+        static_assert(interpolator::fraction_bits == 13, "catedyn: a point is in units of 2^-13 of the word");
+        constexpr auto      k_scale = static_cast<point_type>(8192);
+        const std::uint32_t at      = st.h;
+        point_type          largest{};
+        for (std::size_t c = 0; c < Ch; ++c) {
+            value_type* const w = st.history[c].data();
+            w[at]               = from[c];
+            w[at + 12]          = from[c];
+            const value_type* o = w + at + 1; // the last 12 frames, oldest first
+            for (const point_type p : interpolator::points(catenae::span<const value_type, 12>(o, 12))) {
+                const point_type a = p < 0 ? -p : p;
+                largest            = a > largest ? a : largest;
+            }
+            for (std::size_t j = 5; j <= 6; ++j) { // frames m - 6 and m - 5, widened first
+                const auto       v = static_cast<point_type>(o[j]);
+                const point_type a = (v < 0 ? -v : v) * k_scale;
+                largest            = a > largest ? a : largest;
+            }
+        }
+        st.h      = at + 1 == 12 ? 0 : at + 1;
+        auto raw  = static_cast<std::int64_t>((largest + (k_scale - 1)) / k_scale);
+        int  bits = 0;
+        while (raw > std::int64_t{0xFFFFFFFF}) {
+            raw = (raw + 1) / 2;
+            ++bits;
+        }
+        const auto         peak = static_cast<std::uint32_t>(raw);
+        const std::int32_t x    = peak == 0 ? detail::k_dynamics_fixed_floor
+                                            : catenae::log2_q7_24(peak)
+                                               + (bits - catenae::format_traits<S>::fraction_bits) * catenae::one_q7_24;
+        // Not negative, and at most 38.24 bits: (r + 4095) / 4096 fits, its sum over 4,097 frames
+        // below 2^32.
+        const std::int32_t  r = detail::larger(x - n.threshold + 2, std::int32_t{0});
+        const std::uint32_t q = static_cast<std::uint32_t>(r + static_cast<std::int32_t>(detail::k_limiter_grid) - 1)
+                                / detail::k_limiter_grid;
+        const std::uint32_t v = q > st.previous ? q : st.previous;
+        st.previous           = q;
+        return {v};
+    }
+
+    /// The same floating: the points in S, a NaN written as 0, a sample or a point not finite read as
+    /// 128 nepers.
+    static detail::limiter_steps true_peak_required_floating(state& st, const value_type* from,
+                                                             const typename design_type::numbers_type& n) noexcept {
         using interpolator     = catenae::true_peak_interpolator<S>;
         const std::uint32_t at = st.h;
         value_type          largest{};

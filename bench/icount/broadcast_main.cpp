@@ -1,6 +1,6 @@
 /// @file broadcast_main.cpp
 /// @brief The broadcast chain's rows: the chain at EBU R 128 and the limiter's true-peak form alone,
-/// in float, in instructions.
+/// in float and q31, and the sample-peak limiter in q31 beside them, in instructions.
 //
 // Copyright 2026 Timothy Place
 //
@@ -10,10 +10,14 @@
 //   catedyn_icount_broadcast_f32     CATEDYN_BROADCAST_KIND=0: broadcast_chain<float, 2>, made by
 //                                    broadcast_designer<float, 2>::from_spec(broadcast_spec{})
 //   catedyn_icount_limiter_tp_f32    1: limiter<float, 2, 48, peak::true_peak> at -1 dB, alone
+//   catedyn_icount_broadcast_q31     2: broadcast_chain<q31, 2>, Q4.27 between converts
+//   catedyn_icount_limiter_tp_q31    3: as 1, in q31
+//   catedyn_icount_limiter_q31       4: limiter<q31, 2, 48> at -1 dB, the sample peak's, alone
 //
 // The signal is the design's counted signal (docs/design/broadcast.md, section 9): uniform noise at
 // -36.8 dBFS RMS, 6 dB louder in every third run of 50 calls, and every 300 calls twelve frames at full
-// scale less a word whose signs are the taps' of Annex 2's phase 1, so a point reads +6.12 dB TP. The
+// scale less a word whose signs are the taps' of Annex 2's phase 1, so a point reads +6.12 dB TP; in
+// q31 each value times 2^31 toward zero, the transient 0.99999994 at 2^31 - 128. The
 // design counts 1000 calls after 6,000 more inside a bracket; the ratchet counts its rows whole, so
 // these run from the reset, and under QEMU the count holds start-up and the one from_spec() made in
 // main() (callmax_design_broadcast counts it alone). The output's first and last samples of each call
@@ -46,24 +50,32 @@ namespace {
     constexpr std::uint64_t k_fnv_basis = 14695981039346656037ull;
     constexpr std::uint64_t k_fnv_prime = 1099511628211ull;
 
-    using sample  = float;
+#if CATEDYN_BROADCAST_KIND < 2
+    using sample = float;
+#else
+    using sample = catenae::q31;
+#endif
     using value_t = catenae::storage_t<sample>;
 
-#if CATEDYN_BROADCAST_KIND == 0
+#if CATEDYN_BROADCAST_KIND == 0 || CATEDYN_BROADCAST_KIND == 2
     using path_t = catedyn::broadcast_chain<sample, 2>;
 
     path_t make_path() noexcept {
         return *catedyn::broadcast_designer<sample, 2>::from_spec(catedyn::broadcast_spec{});
     }
-#elif CATEDYN_BROADCAST_KIND == 1
+#elif CATEDYN_BROADCAST_KIND == 1 || CATEDYN_BROADCAST_KIND == 3 || CATEDYN_BROADCAST_KIND == 4
+#if CATEDYN_BROADCAST_KIND == 4
+    using limiter_t = catedyn::limiter<sample, 2, 48>;
+#else
     using limiter_t = catedyn::limiter<sample, 2, 48, catedyn::peak::true_peak>;
-    using path_t    = decltype(catenae::chain(std::declval<limiter_t>()));
+#endif
+    using path_t = decltype(catenae::chain(std::declval<limiter_t>()));
 
     path_t make_path() noexcept {
         return catenae::chain(limiter_t{*catedyn::limiter_design<sample>::from_spec(catedyn::limiter_spec{})});
     }
 #else
-#error "CATEDYN_BROADCAST_KIND: 0 or 1"
+#error "CATEDYN_BROADCAST_KIND: 0 to 4"
 #endif
 
     CATENAE_CONSTINIT catenae::memory_of<path_t> s_memory{};
@@ -72,6 +84,18 @@ namespace {
     constexpr int   k_calls     = 1000;
     constexpr int   k_every     = 300;                         // calls from one full-scale transient to the next
     constexpr float k_levels[3] = {0.0250f, 0.0250f, 0.0500f}; // uniform noise at -36.8, -36.8 and -30.8 dBFS RMS
+
+    // A value as a word: in float itself; in q31 times 2^31 toward zero, every value within 1 - 2^-24
+    // of full scale, so the transient stands at 2^31 - 128.
+    template <typename V>
+    V word_of(float v) noexcept {
+        if constexpr (std::is_floating_point<V>::value) {
+            return v;
+        }
+        else {
+            return static_cast<V>(static_cast<double>(v) * 2147483648.0);
+        }
+    }
 
     // One call's 64 stereo frames of noise at its level, and every 300 calls the twelve frames whose
     // signs are Annex 2's phase 1's taps at full scale less a word.
@@ -84,7 +108,7 @@ namespace {
             if (call % k_every == 3 && i >= 64 && i < 88) {
                 v = ((0x56Au >> static_cast<unsigned>((i - 64) / 2)) & 1u) != 0u ? 0.99999994f : -0.99999994f;
             }
-            x[i] = v;
+            x[i] = word_of<value_t>(v);
         }
     }
 
@@ -103,6 +127,7 @@ extern "C" CATENAE_PROBE_NOINLINE std::uint64_t catenae_host_counted() noexcept 
         g_path->process(s_memory, in, out);
         for (const std::size_t at : {std::size_t{0}, out.size() - 1}) {
             std::uint32_t bits = 0;
+            static_assert(sizeof out[at] == sizeof bits, "a 32-bit word");
             std::memcpy(&bits, &out[at], sizeof out[at]);
             hash ^= bits;
             hash *= k_fnv_prime;

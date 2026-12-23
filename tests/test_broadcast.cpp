@@ -58,13 +58,6 @@ namespace {
         return *made;
     }
 
-#ifdef CATENAE_TEST_EMULATED // the boards' 4 MB: the bit-for-bit tests run shorter signals there
-    constexpr std::size_t k_long_frames = 12000;
-    constexpr std::size_t k_mid_frames  = 12000;
-#else
-    constexpr std::size_t k_long_frames = 96000;
-    constexpr std::size_t k_mid_frames  = 48000;
-#endif
 
     /// Whether two signals are the same bits.
     template <typename T>
@@ -72,21 +65,6 @@ namespace {
         return a.size() == b.size() && std::memcmp(a.data(), b.data(), a.size() * sizeof(T)) == 0;
     }
 
-    /// Noise whose peak wanders 32 dB, from -30 to +2 dBFS and back every 6,000 frames, stereo, past full
-    /// scale near the top; the seed sets the noise and the cycle's phase.
-    std::vector<double> wandering(std::size_t frames, std::uint64_t seed) {
-        broadcast_test::noise_source n{seed};
-        std::vector<double>          x(2 * frames);
-        const double                 phase = static_cast<double>(seed % 7U) / 7.0;
-        for (std::size_t f = 0; f < frames; ++f) {
-            const double turn  = 2.0 * broadcast_test::k_pi * (static_cast<double>(f) / 6000.0 + phase);
-            const double level = 0.1 * std::pow(10.0, (-10.0 + 16.0 * (1.0 - std::cos(turn))) / 20.0);
-            for (std::size_t c = 0; c < 2; ++c) {
-                x[2 * f + c] = level * n.next();
-            }
-        }
-        return x;
-    }
 
     // The chain is the four stages in their order, in each format, at the look-ahead its third argument
     // names, each reached by its type.
@@ -325,7 +303,7 @@ namespace {
             catedyn::limiter_spec{}.with_threshold_db(-2.0).with_release_frames(2400.0));
         ASSERT_TRUE(hp && kw && lv && cp && lm);
         const auto bits             = [](const auto& a, const auto& b) { return std::memcmp(&a, &b, sizeof a) == 0; };
-        const std::vector<double> x = wandering(k_mid_frames, 5);
+        const std::vector<double> x = broadcast_test::wandering(broadcast_test::k_mid_frames, 5);
         EXPECT_TRUE(same_bits(
             broadcast_test::run<format, 2>(catenae::chain(chain.template stage<typename parts::highpass>()), x),
             broadcast_test::run<format, 2>(catenae::chain(typename parts::highpass{*hp}), x)));
@@ -359,7 +337,8 @@ namespace {
         const auto three = chain.template stage<typename parts::highpass>()
                            | chain.template stage<typename parts::leveler>()
                            | chain.template stage<typename parts::limiter>();
-        const std::vector<double> x = broadcast_test::at_lufs(wandering(k_long_frames, 9), -16.0);
+        const std::vector<double> x =
+            broadcast_test::at_lufs(broadcast_test::wandering(broadcast_test::k_long_frames, 9), -16.0);
         EXPECT_TRUE(same_bits(broadcast_test::run<format, 2>(chain, x), broadcast_test::run<format, 2>(three, x)));
     }
 
@@ -377,7 +356,7 @@ namespace {
         const auto lm = catedyn::limiter_design<format>::from_spec(
             catedyn::limiter_spec{}.with_threshold_db(-1.0).with_release_frames(4800.0));
         ASSERT_TRUE(hp && lm);
-        const std::vector<double> x = wandering(k_mid_frames, 7);
+        const std::vector<double> x = broadcast_test::wandering(broadcast_test::k_mid_frames, 7);
         EXPECT_TRUE(same_bits(
             broadcast_test::run<format, 2>(catenae::chain(chain.template stage<typename parts::highpass>()), x),
             broadcast_test::run<format, 2>(catenae::chain(typename parts::highpass{*hp}), x)));
@@ -447,7 +426,7 @@ namespace {
     /// The input in S, with a NaN, infinities and a burst far above the ceiling.
     template <typename S, std::size_t Ch>
     std::vector<S> form_input(std::uint64_t seed, bool not_finite) {
-        const std::vector<double> w = wandering(20000, seed);
+        const std::vector<double> w = broadcast_test::wandering(20000, seed);
         std::vector<S>            x(Ch * 20000);
         for (std::size_t f = 0; f < 20000; ++f) {
             for (std::size_t c = 0; c < Ch; ++c) {

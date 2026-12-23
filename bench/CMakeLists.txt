@@ -73,14 +73,21 @@ endforeach()
 catedyn_add_icount(callmax_design_gate icount/gate_design_main.cpp)
 catedyn_add_icount(callmax_design_q31_gate icount/gate_design_main.cpp DEFINITIONS CATEDYN_GATE_Q31=1)
 
-# The broadcast chain at EBU R 128 and the limiter's true-peak form alone, in float, on the design's
-# counted signal; and what one broadcast_designer<float, 2>::from_spec() costs (QEMU keys only).
+# The broadcast chain at EBU R 128 and the limiter's true-peak form alone, in float and q31, and the
+# sample-peak limiter in q31 beside them, on the design's counted signal; and what one
+# broadcast_designer<S, 2>::from_spec() costs in each (QEMU keys only).
 catedyn_add_icount(broadcast_f32 icount/broadcast_main.cpp DEFINITIONS CATEDYN_BROADCAST_KIND=0)
 catedyn_add_icount(limiter_tp_f32 icount/broadcast_main.cpp DEFINITIONS CATEDYN_BROADCAST_KIND=1)
+catedyn_add_icount(broadcast_q31 icount/broadcast_main.cpp DEFINITIONS CATEDYN_BROADCAST_KIND=2)
+catedyn_add_icount(limiter_tp_q31 icount/broadcast_main.cpp DEFINITIONS CATEDYN_BROADCAST_KIND=3)
+catedyn_add_icount(limiter_q31 icount/broadcast_main.cpp DEFINITIONS CATEDYN_BROADCAST_KIND=4)
 catedyn_add_icount(callmax_design_broadcast icount/broadcast_design_main.cpp)
+catedyn_add_icount(callmax_design_q31_broadcast icount/broadcast_design_main.cpp
+                   DEFINITIONS CATEDYN_BROADCAST_DESIGN_Q31)
 # The rows unwrap a design made at run time, which links the check's handler, as catenae's svf rows do;
-# the designer's row too, where Hexagon's clang keeps the chain's check out of line.
-foreach(_row IN ITEMS broadcast_f32 limiter_tp_f32 callmax_design_broadcast)
+# the designers' rows too, where Hexagon's clang keeps the chain's check out of line.
+foreach(_row IN ITEMS broadcast_f32 limiter_tp_f32 broadcast_q31 limiter_tp_q31 limiter_q31 callmax_design_broadcast
+                      callmax_design_q31_broadcast)
     target_link_libraries(catedyn_icount_${_row} PRIVATE catenae::trap_handler)
 endforeach()
 
