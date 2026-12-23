@@ -2,9 +2,10 @@
 
 # The broadcast chain: a high-pass, the leveler, a compressor and a true-peak ceiling
 
-**Status: a draft for the audit. The maintainer answered twelve questions on 2026-12-21 and
-2026-12-22 (B1 to B12), each as recommended; the design below is written over a sketch, and section
-11 holds what it asks him.**
+**Status: audited, its revision pending. The maintainer answered twelve questions on 2026-12-21 and
+2026-12-22 (B1 to B12), each as recommended; the design below is written over a sketch. It was
+audited on 2026-12-23, and he answered the audit's fourteen questions the same day, each as
+recommended (section 1a, B13 to B26); sections 2 to 15 are not yet revised by them.**
 
 This is the roadmap's second item (`PLAN.md` section 8, Y11), the broadcast chain of catenae's
 breakout plan (`docs/design/breakout.md` in catenae, section 8): a high-pass, the leveler, a
@@ -42,6 +43,28 @@ prints it: `measure 2b` is section 2b of `measure`'s output, `table.py 1` the fi
 | B10 | **catenae makes the interpolator public**: a finding raised in catenae, a small pull request there publishing BS.1770 Annex 2's interpolator (its taps and one frame's four points), `true_peak_meter` calling it with no bit moved; catedyn's pin moves to it. |
 | B11 | **The high-pass is a Butterworth of order 2**: catenae's `butterworth`, one section, its corner a member of the spec, so rumble neither reaches the audio nor drives the leveler. |
 | B12 | **Its names and records are as the gate's**: `broadcast_chain<S, Ch>`, `broadcast_spec` and `broadcast_preset`; this document over a throwaway sketch measured on the host and counted on catenae's six keys, then a full audit and its response, then the maintainer's decision, a row of `PLAN.md` section 1 numbered when it lands. |
+
+## 1a. What was settled on 2026-12-23, after the audit
+
+The maintainer answered the audit's fourteen questions (`docs/audits/2026-12-23-broadcast-design.md`,
+Q1 to Q14) on 2026-12-23, each as recommended. The rest of this document is revised by them.
+
+| Row | What was settled |
+|---|---|
+| B13 | **Spread 6** (Q1): the gain held flat one frame past the interpolator's support either side, latency `Lookahead + 12`; the argument for it is a frame of margin past the support, which spread 5 covers exactly. |
+| B14 | **A `Peak` tag** (Q2): `limiter<S, Ch, Lookahead, Peak>`, its default the sample peak, its outputs and its state unchanged; B3's "detector form" is read as the limiter's reading of its level, not a `Detect` argument, whose contract holds the latency at 0. |
+| B15 | **A look-ahead of 48 by default, and at least 12** (Q3): the true-peak form refuses a look-ahead below 12 frames by a `static_assert`. |
+| B16 | **The loudness miss is a Limit** (Q4): measured on a programme of 10 to 15 LU of loudness range, on speech and on music, its sign either way, beside R 128's tolerance; no make-up and no correcting loop. |
+| B17 | **The spec holds the rate** (Q5): a requirement says the corner is in cycles per sample at the spec's rate while the designer's own times follow it, so only a preset converts the corner; the setter's comment says so, and the battery holds a case at 96 kHz from the defaults. |
+| B18 | **The designer alone** (Q6): its embedded cost stated, an M4F or M33 image making the chain from a spec linking software `double`; a constant chain is written from the five designs' tables, the same type, and the probe set holds one. |
+| B19 | **The values are measured, then chosen** (Q7): the strengths, the leveler's limits and gate, and the corner are measured on programmes with a range, speech and music, pauses, and rumble at 8, 15 and 30 Hz, and then the maintainer chooses them, as `gate_spec`'s were. |
+| B20 | **The ceiling is Annex 2's reading** (Q8): as B3 decides, stated as such, with a Limit giving what a finer meter reads; the notebook (B8) reads the output at 8x or more beside Annex 2. |
+| B21 | **The ceiling's Limit is pinned on a family and a search** (Q9): at each look-ahead the battery runs, the worst over a named family of programmes and the searched worst case, the input level stated, both signals in the battery, neither called a bound. |
+| B22 | **The leveler's gate is measured first** (Q10): on programmes with pauses whose background stands either side of it; until he chooses, the target less 27 dB, the pump and the return a stated Limit. |
+| B23 | **The EBU preset's ceiling is -1 dB TP** (Q11): R 128's production value, the preset's comment naming EBU Tech 3344's -2 dB TP for an encoder's feed. |
+| B24 | **B11 restated** (Q12): the high-pass is a Butterworth of order 2, made as the cookbook's high-pass at Q = 1/√2, the stage `biquad<S, Ch, 1>`. |
+| B25 | **B10 is recorded in catenae as a breakout finding** (Q13): a finding in catenae's `docs/design/breakout.md` section 4, with a line in catenae's `CLAUDE.md` and a requirement document of its own. |
+| B26 | **An attorney reads two patents before catedyn ships in a product** (Q14): US 12,819,646 B2 and US 9,312,829 B2, named in section 2.3 for that reading; this is no freedom-to-operate opinion. |
 
 ## 2. Scope, sources, and what the work changes
 

@@ -673,8 +673,9 @@ which is right.
 
 ## What is the maintainer's
 
-Each choice comes with the lead's recommendation. None is acted on in this change. The draft put
-seven questions, Q1 to Q7, which the audit's findings bear on and which are put again here. The
+Each choice comes with the lead's recommendation. None is acted on in this change. The maintainer
+answered all fourteen the same day, each as recommended: they are the design's B13 to B26. The draft
+put seven questions, Q1 to Q7, which the audit's findings bear on and which are put again here. The
 audit's own are numbered from Q8.
 
 | | Choice | Recommended |
