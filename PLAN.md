@@ -160,6 +160,15 @@ shown.
 | F15 | **The ratchet's comment on the dynamics' workload was false.** `dynamics_main.cpp` said its signal steps "so every detector attacks, holds and releases"; at the expander's hold of 2400 frames over steps of 512 the expander's rows never release. | The comment says so; no row moved. |
 | The attack | **Measured.** In fixed point the attack is a floored one-pole too. A close from open is the release taking the detector's first pole toward the range and the attack taking the second after it, so an attack whose first step floors to 0 there never closes the expander at all, whatever its release; and an attack that moves still stops one step short, a compressor's reduction too. | The expander's designer refuses the attack that never moves, as the release (CDY-DYNAMICS-DESIGN-006, whose longest attack CDY-DYNAMICS-DESIGN-007 states), and the gate with it; the settling short is a Limit of the expander's and the compressor's, 0.0017 dB at 4800 frames and 0.0172 dB at 48000 (CDY-EXPANDER-017, CDY-COMPRESSOR-017). The limiter is not affected. |
 
+### 7.2 Raised by the broadcast chain's design
+
+What the broadcast chain's second audit found in catedyn's own code (its finding 9), raised here to
+be resolved in the chain's first pull request.
+
+| | What | State |
+|---|---|---|
+| CDY-LIMITER-006 | **In double an infinity leaves the limiter as the ceiling.** The requirement says a sample not finite in leaves not finite out. In float the largest reduction, 128 nepers, underflows the gain and an infinity's own output is not finite; in double exp(-128) is 2.6e-56, so the infinity times its gain stays infinite and the last hold returns the ceiling, and no output sample is not finite. The requirement's test runs float alone (`tests/test_dynamics.cpp`). | Raised: the requirement is to be amended to say each format's rule, or the stage changed to meet it, the maintainer's choice; the broadcast design's 5.6 states each format's rule meanwhile. |
+
 ## 8. The roadmap
 
 In the maintainer's order (Y11). Each gets a design and a decision of its own here; the first, the
@@ -167,8 +176,9 @@ gate, is designed (section 7's row). The second, the broadcast chain, is designe
 (`docs/design/broadcast.md`, his B1 to B12), audited (`docs/audits/2026-12-23-broadcast-design.md`),
 his answers to the audit recorded (B13 to B26) and the design revised by them
 (`docs/audits/2026-12-23-broadcast-design-response.md`), and the revision audited again
-(`docs/audits/2026-12-23-broadcast-design-second.md`), his answers to it recorded (B27 to B36),
-to be revised by them, for him to decide. The breakout plan's section 8 says what each would show of the architecture and what it may
+(`docs/audits/2026-12-23-broadcast-design-second.md`), his answers to it recorded (B27 to B36)
+and the design revised by them and by every finding
+(`docs/audits/2026-12-23-broadcast-design-second-response.md`), for him to decide. The breakout plan's section 8 says what each would show of the architecture and what it may
 ask of catenae.
 
 1. **A noise gate**: `expander`'s sibling with hysteresis, two thresholds.

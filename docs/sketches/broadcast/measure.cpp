@@ -1,15 +1,18 @@
 // Copyright 2026 Timothy Place
 //
-// Throwaway: the broadcast chain's sketch (docs/design/broadcast.md), revised after its audit.
-// Prints measure.txt: the design's measures, each a numbered section that the document names as
-// `measure N`; `measure SECTION` prints one. Every signal is made here in double from a fixed seed.
-// A loudness and its range are read by a meter of the sketch's own (BS.1770-4's 48 kHz
-// K-weighting and gating, EBU Tech 3342's range), checked against catenae's meter in section 0; a
-// true peak by Annex 2's interpolator in double over the whole output, and a finer reading by a
-// band-limited interpolator at 16 times the rate. Section 1c writes the signals its search finds to
-// search_signals.txt, which the battery would hold.
+// Throwaway: the broadcast chain's sketch (docs/design/broadcast.md), revised after its second
+// audit. Prints measure.txt: the design's measures, each a numbered section that the document
+// names as `measure N`; `measure SECTION` prints one. Every signal is made here in double from a
+// fixed seed, but for the constructions construct.py makes, read from constructions.txt. A
+// loudness and its range are read by a meter of the sketch's own (BS.1770-4's 48 kHz K-weighting
+// and gating, EBU Tech 3342's range), checked against catenae's meter in section 0; a true peak by
+// Annex 2's interpolator in double over the whole output, and a finer reading by a band-limited
+// interpolator at 64 times the rate, or a steady period's own Fourier series. Section 1c writes
+// the signals its search finds to search_signals.txt, which the battery would hold.
 //
-//   measure [0 | 1a .. 1h | 2a .. 2c | 3 | 4 4b | 5a .. 5c | 6 | 7a .. 7c | 8 | all]
+//   measure [0 | 1a .. 1k | 2a .. 2f | 3 | 4 4b 4c | 5a .. 5c | 6 | 7a .. 7c | 8 | all]
+//   measure reach                       the chain's reach, which construct.py reads
+//   measure form CH L SPREAD FMT IN OUT the true-peak form over a raw file of doubles
 
 #include <algorithm>
 #include <array>
@@ -20,10 +23,12 @@
 #include <cstdint>
 #include <cstdio>
 #include <cstring>
+#include <fstream>
 #include <functional>
 #include <limits>
 #include <memory>
 #include <random>
+#include <sstream>
 #include <string>
 #include <thread>
 #include <vector>
@@ -217,7 +222,7 @@ namespace {
         return m::lufs(made->result(*st).integrated);
     }
 
-    // ---- true peak: Annex 2 in double, and a band-limited reading at 16 times the rate
+    // ---- true peak: Annex 2 in double, and a band-limited reading at 64 times the rate
     template <std::size_t Ch>
     double annex2_db(const signal& x, std::size_t from = 0, std::size_t to = ~std::size_t{0}) {
         const std::size_t frames  = std::min(x.size() / Ch, to);
@@ -238,11 +243,11 @@ namespace {
         return db(largest);
     }
 
-    // A Kaiser-windowed sinc at 16 phases.
-    // Full band (cutoff 0.5 of the rate, 96 frames) or to 20 kHz (cutoff 21 kHz, 192 frames).
+    // A Kaiser-windowed sinc at 64 phases, a finer meter's reading.
+    // Full band (cutoff 0.5 of the rate, 96 frames) or to 21 kHz (192 frames).
     template <int Half>
     struct fine_reader {
-        static constexpr int k_half = Half, k_phases = 16;
+        static constexpr int k_half = Half, k_phases = 64;
         std::array<std::array<double, 2 * k_half>, k_phases> taps{};
         explicit fine_reader(double cutoff) {
             const double beta = 10.0;
@@ -375,6 +380,98 @@ namespace {
         return annex2_db<Ch>(through_form<S, Ch, L, Sp>(x)) + 1.0;
     }
 
+    // The form at a look-ahead, a spread, a format and a count of channels known at run time.
+    template <std::size_t Ch, std::size_t L, std::size_t Sp>
+    signal form_fmt(const std::string& fmt, const signal& x) {
+        if (fmt == "float") {
+            return through_form<float, Ch, L, Sp>(x);
+        }
+        if (fmt == "q4_27") {
+            return through_form<catenae::q4_27, Ch, L, Sp>(x);
+        }
+        return through_form<double, Ch, L, Sp>(x);
+    }
+
+    template <std::size_t Ch, std::size_t L>
+    signal form_sp(std::size_t sp, const std::string& fmt, const signal& x) {
+        return sp == 0 ? form_fmt<Ch, L, 0>(fmt, x) : (sp == 5 ? form_fmt<Ch, L, 5>(fmt, x) : form_fmt<Ch, L, 6>(fmt, x));
+    }
+
+    template <std::size_t Ch>
+    signal form_l(std::size_t L, std::size_t sp, const std::string& fmt, const signal& x) {
+        switch (L) {
+            case 12: return form_sp<Ch, 12>(sp, fmt, x);
+            case 24: return form_sp<Ch, 24>(sp, fmt, x);
+            case 96: return form_sp<Ch, 96>(sp, fmt, x);
+            case 192: return form_sp<Ch, 192>(sp, fmt, x);
+            default: return form_sp<Ch, 48>(sp, fmt, x);
+        }
+    }
+
+    signal form_any(std::size_t ch, std::size_t L, std::size_t sp, const std::string& fmt, const signal& x) {
+        return ch == 1 ? form_l<1>(L, sp, fmt, x) : form_l<2>(L, sp, fmt, x);
+    }
+
+    // The constructions construct.py writes to constructions.txt (findings 1 and 3 of the second
+    // audit): a click after a quiet signal, and a steady period.
+    struct construction {
+        std::string kind;
+        std::size_t L = 0, spread = 0, ch = 0, period = 0;
+        double      click_db = 0.0, hz = 0.0;
+        signal      x;
+    };
+
+    const std::vector<construction>& constructions() {
+        static const std::vector<construction> all = [] {
+            std::vector<construction> v;
+            std::ifstream             in("constructions.txt");
+            std::string               line;
+            while (std::getline(in, line)) {
+                std::istringstream s(line);
+                construction       c;
+                std::size_t        n = 0;
+                s >> c.kind;
+                if (c.kind == "click") {
+                    s >> c.L >> c.spread >> c.click_db >> c.ch >> n;
+                }
+                else if (c.kind == "steady") {
+                    s >> c.hz >> c.period;
+                    n    = c.period;
+                    c.ch = 1;
+                }
+                else {
+                    continue;
+                }
+                c.x.resize(n * c.ch);
+                for (double& d : c.x) {
+                    s >> d;
+                }
+                v.push_back(std::move(c));
+            }
+            return v;
+        }();
+        return all;
+    }
+
+    // The high-pass's L1 norm at the spec's corner: a full-scale word can leave it at that many full
+    // scales, and the leveler raise that by its range.
+    double highpass_l1(const sketch::broadcast_spec& spec = {}) {
+        using H      = sketch::broadcast_types<double, 2>;
+        const auto d = sketch::designs_of<double, 2>(spec);
+        signal     imp(2 * 400000, 0.0);
+        imp[0] = imp[1] = 1.0;
+        const signal h  = run<double, 2>(catenae::chain(H::highpass{d->highpass}), imp);
+        double       l1 = 0.0;
+        for (std::size_t f = 0; f < h.size() / 2; ++f) {
+            l1 += std::fabs(h[2 * f]);
+        }
+        return l1;
+    }
+
+    double reach_db(double range_db = 12.0) {
+        return db(highpass_l1() * from_db(range_db));
+    }
+
     // ---- the signals, at 48 kHz
     signal tone(std::size_t frames, double freq, double amplitude, double phase = 0.0, double rate = 48000.0) {
         signal out(2 * frames);
@@ -418,7 +515,7 @@ namespace {
 
     // Speech: syllables of band-limited noise, 80 to 250 ms under a raised cosine, in words of one
     // to four with gaps of 20 to 80 ms, words 80 to 200 ms apart, sentences of 6 to 12 words 0.4 to
-    // 0.9 s apart, over room tone 50 dB down; eight talkers of 16 s at levels 12 dB apart, nearly
+    // 0.9 s apart, over room tone 50 dB down; eight talkers of 16 s whose levels span 12 dB, nearly
     // mono. 128 s.
     signal speech(std::uint64_t seed) {
         const std::size_t frames     = k_rate * 128;
@@ -593,6 +690,13 @@ namespace {
                 }
             }
         }
+        double lo = 99.0, hi = -99.0;
+        for (const member& m : fam) {
+            lo = std::min(lo, annex2_db<2>(m.x));
+            hi = std::max(hi, annex2_db<2>(m.x));
+        }
+        std::printf("the draft's programme at seeds 31 to 34, 15 s, pink noise and white-noise bursts of gain 10^(b/20)/4 for b of 12 or 24 dB decaying over 2,400 frames every 24,000, at -10, -6 and -3 LUFS, clipped to full scale or not (48);"
+                    " music(61) and speech(63), 30 s, at -10 and -6 LUFS (4); the inputs %+.2f to %+.2f dB TP\n", lo, hi);
         std::printf("%-12s %-12s %s\n", "column", "worst", "on");
         for (int k = 0; k < cols; ++k) {
             std::printf("%-12s %+11.5f  %s (in %+.2f dB TP)\n", head[k], worst[k], fam[at[k]].name.c_str(),
@@ -607,15 +711,15 @@ namespace {
 
     // ---- 1c. a hill climber on Annex 2's reading of the output
     template <std::size_t L>
-    double search_one(double bound, std::uint64_t seed, int iterations, signal* best_out) {
-        const std::size_t free_n = std::max<std::size_t>(48, 2 * L + 24);
+    double search_one(double bound, std::uint64_t seed, int iterations, signal* best_out, const signal* init = nullptr) {
+        const std::size_t free_n = init != nullptr ? init->size() : std::max<std::size_t>(48, 2 * L + 24);
         const std::size_t total  = free_n + L + 6 + 6 + 24;
         std::mt19937_64   rng(seed);
         std::uniform_real_distribution<double>     u(-1.0, 1.0);
         std::uniform_int_distribution<std::size_t> pick(0, free_n - 1);
         signal                                     x(total, 0.0);
         for (std::size_t i = 0; i < free_n; ++i) {
-            x[i] = 0.5 * u(rng);
+            x[i] = init != nullptr ? std::max(-bound, std::min(bound, (*init)[i])) : 0.5 * u(rng);
         }
         auto   score = [&](const signal& v) { return annex2_db<1>(through_form<double, 1, L>(v)) + 1.0; };
         double best  = score(x);
@@ -636,21 +740,45 @@ namespace {
         return best;
     }
 
+    // The mono click construction at a look-ahead and a level, or none.
+    const construction* mono_click(std::size_t L, double click_db) {
+        const construction* found = nullptr;
+        for (const construction& c : constructions()) {
+            if (c.kind == "click" && c.ch == 1 && c.L == L && c.spread == 6 && std::fabs(c.click_db - click_db) < 0.05) {
+                found = &c;
+            }
+        }
+        return found;
+    }
+
     template <std::size_t L>
     void search_row(double bound_db, std::FILE* out) {
-        const double        bound = from_db(bound_db);
-        std::array<double, 4> score{};
-        std::array<signal, 4> found;
-        parallel_for(4, [&](std::size_t k) { score[k] = search_one<L>(bound, 1000 * L + 10 * 6 + k + 1, 60000, &found[k]); });
+        constexpr std::size_t       seeds = 16;
+        const double                bound = from_db(bound_db);
+        std::array<double, seeds + 1> score{};
+        std::array<signal, seeds + 1> found;
+        const construction*         with = mono_click(L, bound_db);
+        parallel_for(seeds + 1, [&](std::size_t k) {
+            if (k < seeds) {
+                score[k] = search_one<L>(bound, 1000 * L + 10 * 6 + k + 1, 60000, &found[k]);
+            }
+            else {
+                score[k] = with != nullptr ? search_one<L>(bound, 7 * L + 1, 60000, &found[k], &with->x) : -99.0;
+            }
+        });
+        std::array<double, seeds> s{};
+        std::copy(score.begin(), score.begin() + seeds, s.begin());
+        std::sort(s.begin(), s.end());
         const std::size_t best = static_cast<std::size_t>(std::max_element(score.begin(), score.end()) - score.begin());
         const signal&     x    = found[best];
-        std::printf("L %3zu, inputs to %+5.1f dBFS: the worst of 4 x 60,000 steps %+.4f dB over; the same signal in float %+.4f, q4.27 %+.4f",
-                    L, bound_db, score[best], over<float, 1, L>(x), over<catenae::q4_27, 1, L>(x));
+        std::printf("L %3zu, inputs to %+6.2f dBFS: 16 seeds x 60,000 steps, worst %+.4f, median %+.4f, least %+.4f dB over; seeded with the click %+.4f",
+                    L, bound_db, s[seeds - 1], 0.5 * (s[seeds / 2 - 1] + s[seeds / 2]), s[0], score[seeds]);
+        std::printf("; the worst of all %+.4f, in float %+.4f, q4.27 %+.4f", score[best], over<float, 1, L>(x), over<catenae::q4_27, 1, L>(x));
         if (bound_db <= 0.0) {
             std::printf(", q31 %+.4f, q15 %+.4f", over<catenae::q31, 1, L>(x), over<catenae::q15, 1, L>(x));
         }
         std::printf("\n");
-        std::fprintf(out, "L %zu bound %+.1f dBFS over %+.6f dB, %zu frames:", L, bound_db, score[best], x.size());
+        std::fprintf(out, "L %zu bound %+.2f dBFS over %+.6f dB, %zu frames:", L, bound_db, score[best], x.size());
         for (const double v : x) {
             std::fprintf(out, " %.17g", v);
         }
@@ -658,12 +786,15 @@ namespace {
     }
 
     void section_1c() {
-        std::printf("\n== 1c. A search (a hill climber on the output's Annex 2 reading, mono, double); signals in search_signals.txt\n");
+        const double r = reach_db();
+        std::printf("\n== 1c. A search to the chain's reach, %+.2f dBFS (measure 1i): a hill climber on the output's Annex 2 reading, mono, double, its 17th run seeded with the mono click of measure 1j; signals in search_signals.txt\n",
+                    r);
         std::FILE* out = std::fopen("search_signals.txt", "w");
-        search_row<12>(12.0, out);
-        search_row<24>(12.0, out);
-        search_row<48>(12.0, out);
-        search_row<96>(12.0, out);
+        search_row<12>(r, out);
+        search_row<24>(r, out);
+        search_row<48>(r, out);
+        search_row<96>(r, out);
+        search_row<192>(r, out);
         search_row<48>(0.0, out);
         std::fclose(out);
     }
@@ -689,8 +820,8 @@ namespace {
                 seen = true;
             }
         }
-        std::printf("spread %zu (latency L + %zu): the least gain %.6f from frame p%+ld to p%+ld; a point between p and p + 1 reads p-5 to p+6\n",
-                    Sp, Sp + 6, least, lo, hi);
+        std::printf("spread %zu (latency L + %zu): a lone sample at p, pushed at p - 1, p and p + 1: the least gain %.6f from frame p%+ld to p%+ld (p - 1 - %zu to p + 1 + %zu); a point between p and p + 1, pushed at p and p + 1, reads p-5 to p+6 and is flat over p - %zu to p + 1 + %zu\n",
+                    Sp, Sp + 6, least, lo, hi, Sp, Sp, Sp, Sp);
     }
 
     void section_1d() {
@@ -700,45 +831,131 @@ namespace {
         plateau_at<6>();
     }
 
-    void section_1e() {
-        std::printf("\n== 1e. A finer reading: the output read at 16 times the rate beside Annex 2's, 48 frames ahead, float\n");
-        for (double freq : {1000.0, 8000.0, 12000.0, 16000.0, 18000.0, 20000.0}) {
-            double worst = -99.0, at_annex = 0.0, at_fine = 0.0;
-            for (int ph = 0; ph < 16; ++ph) {
-                const signal x     = tone(24000, freq, 2.0, 2.0 * k_pi * ph / 16.0);
-                const signal y     = through_form<float, 2, 48>(x);
-                const double annex = annex2_db<2>(y, 12000, 22000);
-                const double f     = fine().read_db<2>(y, 12000, 22000);
-                if (f > worst) {
-                    worst    = f;
-                    at_annex = annex;
-                    at_fine  = f;
-                }
+    // The largest magnitude of a steady period's own Fourier series, read at 64 points a frame.
+    double periodic_peak(const double* p, std::size_t P) {
+        std::vector<std::complex<double>> X(P / 2 + 1);
+        for (std::size_t k = 0; k <= P / 2; ++k) {
+            for (std::size_t n = 0; n < P; ++n) {
+                X[k] += p[n] * std::polar(1.0, -2.0 * k_pi * static_cast<double>(k * n) / static_cast<double>(P));
             }
-            std::printf("steady %5.0f Hz at +6 dBFS, worst of 16 phases: Annex 2 %+.4f dB TP, 16x %+.4f dB (%+.4f over the ceiling)\n",
-                        freq, at_annex, at_fine, at_fine + 1.0);
         }
-        for (double freq : {12000.0, 16000.0, 20000.0}) {
-            double worst = -99.0, at_annex = 0.0;
-            for (int ph = 0; ph < 8; ++ph) {
-                signal x(2 * 24000, 0.0);
-                for (std::size_t f = 0; f < 24000; ++f) {
-                    const std::size_t in = f % 2400, len = 240, ramp = 48;
-                    double            g  = 0.0;
-                    if (in < len) {
-                        g = in < ramp ? std::sin(0.5 * k_pi * in / ramp) : (in > len - ramp ? std::sin(0.5 * k_pi * (len - in) / ramp) : 1.0);
+        double best = 0.0;
+        for (std::size_t j = 0; j < 64 * P; ++j) {
+            const double tt = static_cast<double>(j) / 64.0;
+            double       v  = X[0].real() / static_cast<double>(P);
+            for (std::size_t k = 1; k <= P / 2; ++k) {
+                const double c = (P % 2 == 0 && k == P / 2) ? 1.0 : 2.0;
+                v += c / static_cast<double>(P) * (X[k] * std::polar(1.0, 2.0 * k_pi * static_cast<double>(k) * tt / static_cast<double>(P))).real();
+            }
+            best = std::max(best, std::fabs(v));
+        }
+        return best;
+    }
+
+    signal tiled(const signal& period, std::size_t reps) {
+        signal out;
+        for (std::size_t r = 0; r < reps; ++r) {
+            out.insert(out.end(), period.begin(), period.end());
+        }
+        return out;
+    }
+
+    void section_1e() {
+        std::printf("\n== 1e. A finer reading: the output read at 64 times the rate beside Annex 2's, 48 frames ahead, float\n");
+        {
+            // The interpolator's response: its prototype at 4 times the rate, the phases interleaved, and each phase.
+            std::printf("Annex 2's interpolator: the prototype at 4x");
+            for (double f : {20000.0, 22000.0, 24000.0}) {
+                std::complex<double> s = 0.0;
+                for (std::size_t j = 0; j < 12; ++j) {
+                    for (std::size_t k = 0; k < 4; ++k) {
+                        s += sketch::annex2_phases[k][j] / 8192.0 * std::polar(1.0, -2.0 * k_pi * f / 192000.0 * static_cast<double>(4 * j + k));
                     }
-                    x[2 * f] = x[2 * f + 1] = 2.0 * g * g * std::sin(2.0 * k_pi * freq * f / 48000.0 + ph * k_pi / 4.0);
                 }
-                const signal y = through_form<float, 2, 48>(x);
-                const double f = fine().read_db<2>(y, 2400);
-                if (f > worst) {
-                    worst    = f;
-                    at_annex = annex2_db<2>(y, 2400);
+                std::printf(" %5.0f Hz %+.2f dB", f, db(std::abs(s) / 4.0));
+            }
+            for (std::size_t k = 0; k < 4; ++k) {
+                std::printf("; phase %zu", k);
+                for (double f : {20000.0, 22000.0, 24000.0}) {
+                    std::complex<double> s = 0.0;
+                    for (std::size_t j = 0; j < 12; ++j) {
+                        s += sketch::annex2_phases[k][j] / 8192.0 * std::polar(1.0, -2.0 * k_pi * f / 48000.0 * static_cast<double>(j));
+                    }
+                    std::printf(" %+.2f", db(std::abs(s)));
                 }
             }
-            std::printf("bursts of 5 ms at %5.0f Hz, +6 dBFS, every 50 ms, worst of 8 phases: Annex 2 %+.4f, 16x %+.4f (%+.4f over)\n",
-                        freq, at_annex, worst, worst + 1.0);
+            std::printf(" dB\n");
+        }
+        for (double freq : {1000.0, 8000.0, 12000.0, 16000.0, 18000.0, 20000.0}) {
+            std::vector<std::array<double, 2>> r(64);
+            parallel_for(64, [&](std::size_t ph) {
+                const signal x = tone(24000, freq, 2.0, 2.0 * k_pi * static_cast<double>(ph) / 64.0);
+                const signal y = through_form<float, 2, 48>(x);
+                r[ph]          = {fine().read_db<2>(y, 12000, 22000), annex2_db<2>(y, 12000, 22000)};
+            });
+            const auto w = std::max_element(r.begin(), r.end(), [](const auto& a, const auto& b) { return a[0] < b[0]; });
+            std::printf("steady %5.0f Hz at +6 dBFS, worst of 64 phases: Annex 2 %+.4f dB TP, 64x %+.4f dB (%+.4f over the ceiling)\n", freq,
+                        (*w)[1], (*w)[0], (*w)[0] + 1.0);
+        }
+        for (int hard = 0; hard < 2; ++hard) {
+            for (std::size_t len : {std::size_t{48}, std::size_t{240}}) {
+                for (double freq : {12000.0, 16000.0, 20000.0}) {
+                    if (!hard && len == 48) {
+                        continue; // a ramp of 48 frames each way needs more than 48
+                    }
+                    std::vector<std::array<double, 2>> r(16);
+                    parallel_for(16, [&](std::size_t ph) {
+                        signal x(2 * 24000, 0.0);
+                        for (std::size_t f = 0; f < 24000; ++f) {
+                            const std::size_t in = f % 2400, ramp = 48;
+                            double            g  = 0.0;
+                            if (in < len) {
+                                g = hard ? 1.0
+                                         : (in < ramp ? std::sin(0.5 * k_pi * static_cast<double>(in) / ramp)
+                                                      : (in > len - ramp ? std::sin(0.5 * k_pi * static_cast<double>(len - in) / ramp) : 1.0));
+                                g = hard ? 1.0 : g * g;
+                            }
+                            x[2 * f] = x[2 * f + 1] = 2.0 * g * std::sin(2.0 * k_pi * freq * static_cast<double>(f) / 48000.0 + static_cast<double>(ph) * k_pi / 8.0);
+                        }
+                        const signal y = through_form<float, 2, 48>(x);
+                        r[ph]          = {fine().read_db<2>(y, 2400), fine20().read_db<2>(y, 2400)};
+                    });
+                    double full = -99.0, band = -99.0;
+                    for (const auto& v : r) {
+                        full = std::max(full, v[0]);
+                        band = std::max(band, v[1]);
+                    }
+                    std::printf("bursts of %3zu frames %s at %5.0f Hz, +6 dBFS, every 2,400, worst of 16 phases: over the ceiling at 64x full band %+.4f, to 21 kHz %+.4f\n",
+                                len, hard ? "gated hard     " : "under a sin^2 of 48", freq, full + 1.0, band + 1.0);
+                }
+            }
+        }
+        // The steady constructions: one period of 48 frames within F Hz, scaled so Annex 2 reads it +6 dB TP,
+        // through the form, one settled period of the output read by its own Fourier series.
+        for (const construction& c : constructions()) {
+            if (c.kind != "steady") {
+                continue;
+            }
+            const std::size_t P   = c.period;
+            const double      own = db(periodic_peak(c.x.data(), P)) - annex2_db<1>(tiled(c.x, 3));
+            signal            period = c.x;
+            const double      s      = from_db(6.0 - annex2_db<1>(tiled(period, 3)));
+            for (double& v : period) {
+                v *= s;
+            }
+            const signal mono = tiled(period, 300);
+            signal       x(2 * mono.size());
+            for (std::size_t f = 0; f < mono.size(); ++f) {
+                x[2 * f] = x[2 * f + 1] = mono[f];
+            }
+            const signal y = through_form<float, 2, 48>(x);
+            const std::size_t n = mono.size();
+            signal            steady(P);
+            for (std::size_t f = 0; f < P; ++f) {
+                steady[f] = y[2 * (n - 2 * P - 7 + f)];
+            }
+            std::printf("steady, a period of %zu frames within %5.0f Hz: its peak %+.3f dB over Annex 2's reading; through the form: Annex 2 %+.4f, at 64x %+.4f dB over the ceiling\n",
+                        P, c.hz, own, annex2_db<1>(tiled(steady, 3)) + 1.0, db(periodic_peak(steady.data(), P)) + 1.0);
         }
         const auto          fam = family();
         std::vector<double> full(fam.size()), band(fam.size()), annex(fam.size());
@@ -783,7 +1000,7 @@ namespace {
         });
         {
             const auto w = static_cast<std::size_t>(std::max_element(inband.begin(), inband.end()) - inband.begin());
-            std::printf("the family low-passed at 20 kHz first, 48 frames, float, read full band at 16x: over the ceiling at most %+.4f dB (%s; Annex 2 %+.4f)\n",
+            std::printf("the family low-passed at 20 kHz first, 48 frames, float, read full band at 64x: over the ceiling at most %+.4f dB (%s; Annex 2 %+.4f)\n",
                         inband[w], fam[w].name.c_str(), inband_annex[w]);
         }
         for (int k = 0; k < 2; ++k) {
@@ -796,14 +1013,14 @@ namespace {
                 }
             }
             std::printf("the family at 48 frames, float, read %s: over the ceiling at most %+.4f dB (%s; Annex 2 %+.4f); the unclipped members at most %+.4f\n",
-                        k == 0 ? "full band at 16x" : "to 20 kHz at 16x", v[w], fam[w].name.c_str(), annex[w],
+                        k == 0 ? "full band at 64x" : "to 21 kHz at 64x", v[w], fam[w].name.c_str(), annex[w],
                         *std::max_element(unclipped.begin(), unclipped.end()));
         }
     }
 
-    void section_1f() {
-        std::printf("\n== 1f. A sample not finite, mono, float, 48 frames ahead\n");
-        const std::size_t frames = 9600, p = 4000;
+    template <typename S>
+    void nonfinite_rows() {
+        const std::size_t frames = 48000, p = 4000, lat = 48 + 12;
         auto make = [&](double bad) {
             signal x(frames, 0.0);
             noise_source n{5};
@@ -811,47 +1028,57 @@ namespace {
                 v = 0.1 * n.next();
             }
             x[p] = bad;
-            // an inter-sample peak 4 frames on: fs/4 at 45 degrees, +6 dB TP
-            for (std::size_t k = 0; k < 8; ++k) {
+            for (std::size_t k = 0; k < 8; ++k) { // an inter-sample peak 4 frames on: fs/4 at 45 degrees, +6 dB TP
                 x[p + 4 + k] = 2.0 * std::sin(0.5 * k_pi * static_cast<double>(k) + 0.25 * k_pi);
             }
             return x;
         };
         for (int k = 0; k < 3; ++k) {
-            const double bad   = k == 0 ? 0.0 : (k == 1 ? std::numeric_limits<double>::quiet_NaN() : std::numeric_limits<double>::infinity());
-            const signal x     = make(bad);
-            const signal y     = through_form<float, 1, 48>(x);
-            const std::size_t lat = 48 + 12;
-            std::size_t  not_finite = 0, quiet = 0;
+            const double bad = k == 0 ? 0.0 : (k == 1 ? std::numeric_limits<double>::quiet_NaN() : std::numeric_limits<double>::infinity());
+            const signal x   = make(bad);
+            const signal y   = through_form<S, 1, 48>(x);
+            std::size_t  not_finite = 0, zeroed = 0;
+            long         last_down  = -1;
             for (std::size_t f = 0; f < frames; ++f) {
                 not_finite += std::isfinite(y[f]) ? 0 : 1;
             }
-            // frames after the bad one whose gain is more than 1 dB down
-            for (std::size_t f = p + 13; f + lat < frames; ++f) {
-                if (std::isfinite(y[f + lat]) && std::fabs(y[f + lat]) < from_db(-1.0) * std::fabs(x[f]) && std::fabs(x[f]) > 0.01) {
-                    ++quiet;
+            for (std::size_t f = 100; f + lat < frames; ++f) {
+                const double v = y[f + lat];
+                if (f != p && std::isfinite(v) && v == 0.0 && x[f] != 0.0) {
+                    ++zeroed;
+                }
+                if (f > p + 12 && std::isfinite(v) && std::fabs(v) < from_db(-1.0) * std::fabs(x[f])) {
+                    last_down = static_cast<long>(f) - static_cast<long>(p);
                 }
             }
-            std::printf("%-8s at frame p, a +6 dB TP peak at p+4: output's Annex 2 over the ceiling %+.4f dB, %zu output samples not finite, %zu frames after p+12 more than 1 dB down\n",
-                        k == 0 ? "0 (none)" : (k == 1 ? "a NaN" : "+inf"), annex2_db<1>(y) + 1.0, not_finite, quiet);
+            std::printf("%-6s %-8s at frame p: its own output %s; %zu output samples not finite, %zu exactly 0; the output more than 1 dB down to p%+ld\n",
+                        std::is_same<S, float>::value ? "float" : "double", k == 0 ? "0 (none)" : (k == 1 ? "a NaN" : "+inf"),
+                        std::isfinite(y[p + lat]) ? (std::fabs(y[p + lat]) >= from_db(-1.0) * 0.9999 ? "the ceiling" : "finite") : "not finite",
+                        not_finite, zeroed, last_down);
         }
+    }
+
+    void section_1f() {
+        std::printf("\n== 1f. A sample not finite at frame p, a +6 dB TP peak at p+4, over noise at -20 dBFS, mono, 48 frames ahead, 48,000 frames\n");
+        nonfinite_rows<float>();
+        nonfinite_rows<double>();
     }
 
     void section_1g() {
         std::printf("\n== 1g. A steady level at the ceiling: DC and a slow tone, float, 48 frames ahead\n");
-        signal dc(2 * 9600, 2.0);
+        signal       dc(2 * 96000, 2.0);
         const signal y = through_form<float, 2, 48>(dc);
-        std::printf("DC at +6 dBFS: the output's sample %+.4f dBFS, its Annex 2 reading %+.4f dB TP (phase 0's taps sum to 8205/8192, %+.4f dB)\n",
-                    db(std::fabs(y[2 * 9000])), annex2_db<2>(y, 8000), db(8205.0 / 8192.0));
-        const signal t  = tone(48000, 100.0, 2.0);
+        std::printf("DC at +6 dBFS: at frame 9,000 the output's sample %+.4f dBFS; settled, at frame 95,000, %+.4f dBFS, its Annex 2 reading %+.4f dB TP (phase 0's taps sum to 8205/8192, %+.4f dB)\n",
+                    db(std::fabs(y[2 * 9000])), db(std::fabs(y[2 * 95000])), annex2_db<2>(y, 90000), db(8205.0 / 8192.0));
+        const signal t  = tone(96000, 100.0, 2.0);
         const signal yt = through_form<float, 2, 48>(t);
-        std::printf("100 Hz at +6 dBFS: the output's sample peak %+.4f dBFS, Annex 2 %+.4f dB TP\n", [&] {
+        std::printf("100 Hz at +6 dBFS, settled: the output's sample peak %+.4f dBFS, Annex 2 %+.4f dB TP\n", [&] {
             double m = 0.0;
-            for (std::size_t i = 2 * 24000; i < yt.size(); ++i) {
+            for (std::size_t i = 2 * 90000; i < yt.size(); ++i) {
                 m = std::max(m, std::fabs(yt[i]));
             }
             return db(m);
-        }(), annex2_db<2>(yt, 24000));
+        }(), annex2_db<2>(yt, 90000));
     }
 
     void section_1h() {
@@ -866,9 +1093,169 @@ namespace {
             const signal  a  = run<float, 2>(pl, x);
             const signal  b  = through_form<float, 2, 48, 0>(x);
             const signal  c  = through_form<float, 2, 48, 6>(x);
-            std::printf("%-26s sample-peak %5.2f LU (%+.3f dB TP) | spread 0 %5.2f LU | spread 6 %5.2f LU, the form takes %.2f LU more\n",
-                        names[k], li - lufs(a), annex2_db<2>(a), li - lufs(b), li - lufs(c), lufs(a) - lufs(c));
+            std::printf("%-26s sample-peak %5.2f LU (reads %+.3f dB TP, %+.3f over the ceiling) | spread 0 %5.2f LU | spread 6 %5.2f LU, the form takes %.2f LU more\n",
+                        names[k], li - lufs(a), annex2_db<2>(a), annex2_db<2>(a) + 1.0, li - lufs(b), li - lufs(c), lufs(a) - lufs(c));
         }
+    }
+
+    // The chain's first stages in double: what reaches the limiter, or the leveler's output.
+    using hd = sketch::broadcast_types<double, 2>;
+
+    auto prefix_of(const sketch::broadcast_designs<double, 2>& d) {
+        return hd::highpass{d.highpass} | hd::leveler{d.leveler, hd::weighting{d.weighting}} | hd::compressor{d.compressor};
+    }
+
+    auto leveled_of(const sketch::broadcast_designs<double, 2>& d) {
+        return hd::highpass{d.highpass} | hd::leveler{d.leveler, hd::weighting{d.weighting}};
+    }
+
+    // 30 s of quiet speech at -36 LUFS, above the gate at the target less 20 dB and 13 dB below the
+    // target, so the leveler stands at the top of its range.
+    signal quiet_passage() {
+        signal s = at_lufs(speech(45), -36.0);
+        s.resize(2 * k_rate * 30);
+        return s;
+    }
+
+    double peak_from(const signal& y, std::size_t from) {
+        double pk = 0.0;
+        for (std::size_t i = from; i < y.size(); ++i) {
+            pk = std::max(pk, std::fabs(y[i]));
+        }
+        return pk;
+    }
+
+    void section_1i() {
+        std::printf("\n== 1i. The chain's reach: what a full-scale word can feed the limiter, double\n");
+        const double l1 = highpass_l1();
+        std::printf("the high-pass at 20 Hz: L1 norm %.4f (%+.2f dB); times the leveler's +12 dB %.3f FS, reach %+.2f dBFS; times +15 dB %.3f FS (%+.2f dBFS)\n",
+                    l1, db(l1), l1 * from_db(12.0), reach_db(12.0), l1 * from_db(15.0), reach_db(15.0));
+        std::printf("Q4.27 holds 16 full scales: a full-scale word stays within them through the leveler for a range below %.2f dB; at a range of 12 dB, an input to %.3f FS\n",
+                    db(16.0 / l1), 16.0 / (l1 * from_db(12.0)));
+        const signal quiet = quiet_passage();
+        struct shape {
+            const char* name;
+            signal      x;
+        };
+        std::vector<shape> shapes;
+        {
+            signal s(2 * k_rate * 2);
+            for (std::size_t f = 0; f < s.size() / 2; ++f) {
+                s[2 * f] = s[2 * f + 1] = std::sin(2.0 * k_pi * 30.0 * static_cast<double>(f) / k_rate) >= 0.0 ? 1.0 : -1.0;
+            }
+            shapes.push_back({"a 30 Hz square", s});
+        }
+        {
+            signal s(2 * k_rate * 3);
+            for (std::size_t f = 0; f < s.size() / 2; ++f) {
+                s[2 * f] = s[2 * f + 1] = f < k_rate * 2 ? -static_cast<double>(f) / static_cast<double>(k_rate * 2) : 1.0;
+            }
+            shapes.push_back({"a drift to -1 over 96,000 frames, then an edge to +1", s});
+        }
+        for (int k : {0, 2}) {
+            sketch::broadcast_spec spec{};
+            spec.strength = static_cast<sketch::broadcast_strength>(k);
+            const auto d  = sketch::designs_of<double, 2>(spec);
+            for (const shape& s : shapes) {
+                const signal x   = concat(quiet, s.x);
+                const double pk  = peak_from(run<double, 2>(prefix_of(*d), x), quiet.size());
+                const signal out = through_chain<double>(spec, x);
+                std::printf("%-8s after quiet speech, %-52s the limiter's input peaks at %.3f FS (%+.2f dBFS); the output %+.4f dB TP\n",
+                            k == 0 ? "none" : "moderate", s.name, pk, db(pk), annex2_db<2>(out, quiet.size() / 2));
+            }
+        }
+    }
+
+    void section_1j() {
+        std::printf("\n== 1j. A click after a quiet signal (construct.py): the victim's every sample and point under the ceiling, so alone it never moves the gain,\n"
+                    "   chosen so a point of its output is as large as possible under the gain the click makes; the output's Annex 2 reading over the ceiling, dB\n");
+        std::vector<const construction*> cs;
+        for (const construction& c : constructions()) {
+            if (c.kind == "click") {
+                cs.push_back(&c);
+            }
+        }
+        if (cs.empty()) {
+            std::printf("(no constructions.txt: run construct.py)\n");
+            return;
+        }
+        std::vector<std::array<double, 4>> r(cs.size());
+        parallel_for(cs.size(), [&](std::size_t i) {
+            const construction& c = *cs[i];
+            const char*         fmts[3] = {"double", "float", "q4_27"};
+            for (int k = 0; k < 3; ++k) {
+                const signal y = form_any(c.ch, c.L, c.spread, fmts[k], c.x);
+                r[i][static_cast<std::size_t>(k)] = (c.ch == 1 ? annex2_db<1>(y) : annex2_db<2>(y)) + 1.0;
+            }
+            if (c.ch == 2) {
+                signal v(c.x.size() / 2);
+                for (std::size_t f = 0; f < v.size(); ++f) {
+                    v[f] = c.x[2 * f + 1];
+                }
+                r[i][3] = annex2_db<1>(v);
+            }
+            else {
+                std::size_t at = 0;
+                for (std::size_t f = 0; f < c.x.size(); ++f) {
+                    at = std::fabs(c.x[f]) > std::fabs(c.x[at]) ? f : at;
+                }
+                r[i][3] = annex2_db<1>(c.x, 0, at - 12);
+            }
+        });
+        for (std::size_t i = 0; i < cs.size(); ++i) {
+            const construction& c = *cs[i];
+            std::printf("%-6s L %3zu spread %zu click %+6.2f dBFS: double %+.4f, float %+.4f, q4.27 %+.4f dB over; the victim alone %+.3f dB TP\n",
+                        c.ch == 1 ? "mono" : "stereo", c.L, c.spread, c.click_db, r[i][0], r[i][1], r[i][2], r[i][3]);
+        }
+    }
+
+    void section_1k() {
+        std::printf("\n== 1k. The fixed-point required reduction against the exact one, q31 at -1 dB: every raw peak from just below the ceiling to the largest a point reaches\n");
+        const std::int32_t T    = ceiling_design<catenae::q31>().numbers().threshold;
+        const std::int64_t grid = catedyn::detail::k_limiter_grid;
+        const std::int32_t one  = catenae::one_q7_24;
+        struct range_ {
+            std::uint64_t lo, hi;
+            int           bits;
+        };
+        const auto    lo   = static_cast<std::uint64_t>(std::ldexp(std::exp2(static_cast<double>(T) / 16777216.0), 31) * 0.999);
+        const auto    top1 = static_cast<std::uint64_t>(std::ceil(16571.0 / 8192.0 * 2147483648.0 / 2.0)) + 1;
+        const range_  ranges[2] = {{lo, 0xFFFFFFFFull, 0}, {0x80000000ull, top1, 1}};
+        constexpr std::size_t chunks = 512;
+        struct tally {
+            std::uint64_t n = 0, short_without = 0, short_with = 0;
+            std::int64_t  most_over = 0;
+        };
+        std::vector<tally> r(2 * chunks);
+        parallel_for(r.size(), [&](std::size_t i) {
+            const range_&       s     = ranges[i / chunks];
+            const std::uint64_t width = (s.hi - s.lo) / chunks + 1;
+            const std::uint64_t a = s.lo + (i % chunks) * width, b = std::min(s.hi + 1, a + width);
+            tally               v;
+            for (std::uint64_t raw = a; raw < b; ++raw) {
+                const std::int32_t x  = catenae::log2_q7_24(static_cast<std::uint32_t>(raw)) + (s.bits - 31) * one;
+                const double       re = (std::log2(static_cast<double>(raw)) + s.bits - 31) * 16777216.0 - T;
+                const std::int64_t qe = re > 0.0 ? static_cast<std::int64_t>(std::ceil(re / static_cast<double>(grid))) : 0;
+                const std::int64_t q0 = (std::max<std::int64_t>(std::int64_t{x} - T, 0) + grid - 1) / grid;
+                const std::int64_t q2 = (std::max<std::int64_t>(std::int64_t{x} - T + 2, 0) + grid - 1) / grid;
+                ++v.n;
+                v.short_without += q0 < qe ? 1 : 0;
+                v.short_with += q2 < qe ? 1 : 0;
+                v.most_over = std::max(v.most_over, q2 - qe);
+            }
+            r[i] = v;
+        });
+        tally all;
+        for (const tally& v : r) {
+            all.n += v.n;
+            all.short_without += v.short_without;
+            all.short_with += v.short_with;
+            all.most_over = std::max(all.most_over, v.most_over);
+        }
+        std::printf("%llu raw peaks: the rule without the 2, a step of the grid below the exact at %llu; with it, the sketch's, at %llu; at most %lld steps above\n",
+                    static_cast<unsigned long long>(all.n), static_cast<unsigned long long>(all.short_without),
+                    static_cast<unsigned long long>(all.short_with), static_cast<long long>(all.most_over));
+        std::printf("a float point's own error: %.3g of the point, %+.3g dB\n", std::ldexp(1.0, -24) * 25.0, db(1.0 + std::ldexp(1.0, -24) * 25.0));
     }
 
     // ---- 2. the loudness
@@ -946,20 +1333,129 @@ namespace {
     }
 
     void section_2c() {
-        std::printf("\n== 2c. The leveler's range and its settling, double, strength none, after 20 s\n");
+        std::printf("\n== 2c. The leveler's range against the miss, double, strength none, after 20 s\n");
+        const auto   mats      = materials();
+        const double inputs[4] = {-23.0, -30.0, -35.0, -38.0};
+        struct cfg {
+            std::size_t m, in;
+            double      gate, range;
+        };
+        std::vector<cfg> cfgs;
+        for (std::size_t m = 0; m < mats.size(); ++m) {
+            for (std::size_t in = 0; in < 4; ++in) {
+                for (double g : {12.0, 15.0, 16.0, 18.0, 24.0, 40.0}) {
+                    cfgs.push_back({m, in, 20.0, g});
+                }
+                for (double gate : {27.0, 35.0}) {
+                    for (double g : {12.0, 15.0, 40.0}) {
+                        cfgs.push_back({m, in, gate, g});
+                    }
+                }
+            }
+        }
+        std::vector<double> r(cfgs.size());
+        parallel_for(cfgs.size(), [&](std::size_t i) {
+            sketch::broadcast_values v{};
+            v.gain_db       = cfgs[i].range;
+            v.gate_below_db = cfgs[i].gate;
+            sketch::broadcast_spec spec{};
+            spec.strength  = sketch::broadcast_strength::none;
+            const signal y = through_chain<double>(spec, at_lufs(mats[cfgs[i].m].x, inputs[cfgs[i].in]), v);
+            r[i]           = lufs(y, 960000) + 23.0;
+        });
+        double last_gate = -1.0;
+        for (std::size_t i = 0; i < cfgs.size(); ++i) {
+            const cfg& c = cfgs[i];
+            if (c.gate != last_gate) {
+                std::printf("%s%-13s in %+3.0f LUFS, gate -%2.0f:", i > 0 ? "\n" : "", mats[c.m].name, inputs[c.in], c.gate);
+                last_gate = c.gate;
+            }
+            std::printf("  range %2.0f dB %+5.2f LU", c.range, r[i]);
+            if (i + 1 < cfgs.size() && cfgs[i + 1].in != c.in) {
+                last_gate = -1.0;
+            }
+        }
+        std::printf("\n");
+    }
+
+    void section_2d() {
+        std::printf("\n== 2d. The limiter's share of the miss: the chain with its limiter and without, EBU R 128, double, at -23 LUFS in, after 20 s\n");
         const auto mats = materials();
-        for (const auto& m : mats) {
-            for (double in : {-35.0, -38.0}) {
-                std::printf("%-13s in %+5.1f LUFS:", m.name, in);
-                for (double g : {12.0, 15.0, 18.0}) {
-                    sketch::broadcast_values v{};
-                    v.gain_db = g;
-                    sketch::broadcast_spec spec{};
-                    spec.strength  = sketch::broadcast_strength::none;
-                    const signal y = through_chain<double>(spec, at_lufs(m.x, in), v);
-                    std::printf("  gain to %2.0f dB: %+5.2f LU", g, lufs(y, 960000) + 23.0);
+        std::vector<std::array<double, 2>> r(mats.size() * 2);
+        parallel_for(r.size(), [&](std::size_t i) {
+            sketch::broadcast_spec spec{};
+            spec.strength  = i % 2 == 0 ? sketch::broadcast_strength::none : sketch::broadcast_strength::moderate;
+            const signal x = at_lufs(mats[i / 2].x, -23.0);
+            const auto   d = sketch::designs_of<double, 2>(spec);
+            r[i]           = {lufs(through_chain<double>(spec, x), 960000) + 23.0, lufs(run<double, 2>(prefix_of(*d), x), 960000) + 23.0};
+        });
+        for (std::size_t i = 0; i < r.size(); ++i) {
+            std::printf("%-13s %-8s with the limiter %+5.2f LU, without %+5.2f LU: it takes %.2f LU\n", mats[i / 2].name,
+                        i % 2 == 0 ? "none" : "moderate", r[i][0], r[i][1], r[i][1] - r[i][0]);
+        }
+    }
+
+    void section_2e() {
+        std::printf("\n== 2e. The strengths' knee and times (B31): each varied from the rows' 6 dB, 480 and 9,600 frames, at -23 LUFS in, double, after 20 s: the miss and the range out\n");
+        const auto mats = materials();
+        struct var {
+            const char* what;
+            double      knee, attack, release;
+        };
+        const var vars[] = {{"the rows'    ", 6.0, 480.0, 9600.0},  {"knee 0       ", 0.0, 480.0, 9600.0},   {"knee 3       ", 3.0, 480.0, 9600.0},
+                            {"knee 10      ", 10.0, 480.0, 9600.0}, {"attack 240   ", 6.0, 240.0, 9600.0},   {"attack 960   ", 6.0, 960.0, 9600.0},
+                            {"attack 1920  ", 6.0, 1920.0, 9600.0}, {"release 4800 ", 6.0, 480.0, 4800.0},   {"release 19200", 6.0, 480.0, 19200.0},
+                            {"release 38400", 6.0, 480.0, 38400.0}};
+        constexpr std::size_t nv = sizeof vars / sizeof vars[0];
+        std::vector<std::array<double, 2>> r(3 * nv * mats.size());
+        parallel_for(r.size(), [&](std::size_t i) {
+            const std::size_t s = i / (nv * mats.size()), k = (i / mats.size()) % nv, m = i % mats.size();
+            sketch::broadcast_values v{};
+            v.knee_db        = vars[k].knee;
+            v.attack_frames  = vars[k].attack;
+            v.release_frames = vars[k].release;
+            sketch::broadcast_spec spec{};
+            spec.strength  = static_cast<sketch::broadcast_strength>(s + 1);
+            const signal y = through_chain<double>(spec, at_lufs(mats[m].x, -23.0), v);
+            const meter  mo(y, 960000);
+            r[i]           = {mo.integrated() + 23.0, mo.range()};
+        });
+        for (std::size_t s = 0; s < 3; ++s) {
+            for (std::size_t k = 0; k < nv; ++k) {
+                std::printf("%-8s %s:", s == 0 ? "gentle" : (s == 1 ? "moderate" : "firm"), vars[k].what);
+                for (std::size_t m = 0; m < mats.size(); ++m) {
+                    const auto& v = r[(s * nv + k) * mats.size() + m];
+                    std::printf("  %s %+5.2f LU (range %5.2f)", mats[m].name, v[0], v[1]);
                 }
                 std::printf("\n");
+            }
+        }
+    }
+
+    void section_2f() {
+        std::printf("\n== 2f. The leveler's times (`leveling.h`'s, attack 48,000 and release 144,000 frames) against the miss, at -23 LUFS in, double, after 20 s\n");
+        const auto   mats        = materials();
+        const double attacks[4]  = {24000.0, 48000.0, 96000.0, 144000.0};
+        const double releases[3] = {48000.0, 144000.0, 288000.0};
+        std::vector<double> r(2 * 4 * 3 * mats.size());
+        parallel_for(r.size(), [&](std::size_t i) {
+            const std::size_t s = i / (12 * mats.size()), a = (i / (3 * mats.size())) % 4, q = (i / mats.size()) % 3, m = i % mats.size();
+            sketch::broadcast_values v{};
+            v.leveler_attack  = attacks[a];
+            v.leveler_release = releases[q];
+            sketch::broadcast_spec spec{};
+            spec.strength = s == 0 ? sketch::broadcast_strength::none : sketch::broadcast_strength::moderate;
+            r[i]          = lufs(through_chain<double>(spec, at_lufs(mats[m].x, -23.0), v), 960000) + 23.0;
+        });
+        for (std::size_t s = 0; s < 2; ++s) {
+            for (std::size_t a = 0; a < 4; ++a) {
+                for (std::size_t q = 0; q < 3; ++q) {
+                    std::printf("%-8s attack %6.0f release %6.0f:", s == 0 ? "none" : "moderate", attacks[a], releases[q]);
+                    for (std::size_t m = 0; m < mats.size(); ++m) {
+                        std::printf("  %s %+5.2f LU", mats[m].name, r[((s * 4 + a) * 3 + q) * mats.size() + m]);
+                    }
+                    std::printf("\n");
+                }
             }
         }
     }
@@ -1080,18 +1576,98 @@ namespace {
         }
     }
 
+    // A 1 kHz sine in both channels, phase continuous, in segments of (dBFS, frames).
+    signal sine_segments(std::initializer_list<std::pair<double, std::size_t>> segs) {
+        signal      out;
+        std::size_t f = 0;
+        for (const auto& s : segs) {
+            const double a = from_db(s.first);
+            for (std::size_t k = 0; k < s.second; ++k, ++f) {
+                const double v = a * std::sin(2.0 * k_pi * 1000.0 * static_cast<double>(f) / k_rate);
+                out.push_back(v);
+                out.push_back(v);
+            }
+        }
+        return out;
+    }
+
+    double largest_window(const signal& y, std::size_t len) {
+        const auto w    = meter(y).windows(len, 4800);
+        double     best = -999.0;
+        for (double b : w) {
+            best = std::max(best, meter::lk(b));
+        }
+        return best;
+    }
+
+    double rms_db(const signal& x, std::size_t from, std::size_t to) {
+        double s = 0.0;
+        for (std::size_t i = 2 * from; i < 2 * to; ++i) {
+            s += x[i] * x[i];
+        }
+        return 10.0 * std::log10(s / static_cast<double>(2 * (to - from)));
+    }
+
+    void section_4c() {
+        std::printf("\n== 4c. EBU's test signals through the chain, EBU R 128, double (Tech 3341 V4 cases 1, 3, 4, 5; Tech 3342 V4 case 4), a 1 kHz sine in both channels\n");
+        struct cas {
+            const char* name;
+            signal      x;
+        };
+        const std::vector<cas> cases = {
+            {"3341 case 1: -23 dBFS for 960,000 frames", sine_segments({{-23.0, 960000}})},
+            {"3341 case 3: -36, -23, -36 dBFS for 480,000, 2,880,000, 480,000", sine_segments({{-36.0, 480000}, {-23.0, 2880000}, {-36.0, 480000}})},
+            {"3341 case 4: -72, -36, -23, -36, -72 dBFS", sine_segments({{-72.0, 480000}, {-36.0, 480000}, {-23.0, 2880000}, {-36.0, 480000}, {-72.0, 480000}})},
+            {"3341 case 5: -26, -20, -26 dBFS for 960,000, 964,800, 960,000", sine_segments({{-26.0, 960000}, {-20.0, 964800}, {-26.0, 960000}})}};
+        std::vector<std::array<double, 4>> r(cases.size() * 2);
+        parallel_for(r.size(), [&](std::size_t i) {
+            sketch::broadcast_spec spec{};
+            spec.strength  = i % 2 == 0 ? sketch::broadcast_strength::none : sketch::broadcast_strength::firm;
+            const signal y = through_chain<double>(spec, cases[i / 2].x);
+            r[i]           = {lufs(cases[i / 2].x), lufs(y), largest_window(y, 19200), largest_window(y, 144000)};
+        });
+        for (std::size_t i = 0; i < r.size(); ++i) {
+            std::printf("%-66s %-5s in %+6.2f LUFS, out %+6.2f LUFS; the largest momentary %+6.2f LUFS, short-term %+6.2f\n", cases[i / 2].name,
+                        i % 2 == 0 ? "none" : "firm", r[i][0], r[i][1], r[i][2], r[i][3]);
+        }
+        // Tech 3342 case 4: -50, -35, -20, -35, -50 dBFS, 960,000 frames each; each segment's last 240,000 frames, out against in.
+        const signal x = sine_segments({{-50.0, 960000}, {-35.0, 960000}, {-20.0, 960000}, {-35.0, 960000}, {-50.0, 960000}});
+        std::vector<std::array<double, 7>> g(3);
+        const double gates[3] = {20.0, 27.0, 35.0};
+        parallel_for(3, [&](std::size_t k) {
+            sketch::broadcast_values v{};
+            v.gate_below_db = gates[k];
+            sketch::broadcast_spec spec{};
+            spec.strength  = sketch::broadcast_strength::none;
+            const signal y = through_chain<double>(spec, x, v);
+            for (std::size_t s = 0; s < 5; ++s) {
+                const std::size_t a = s * 960000 + 720000, b = (s + 1) * 960000;
+                g[k][s]           = rms_db(y, a, b) - rms_db(x, a, b);
+            }
+            g[k][5] = meter(x).range();
+            g[k][6] = meter(y).range();
+        });
+        for (std::size_t k = 0; k < 3; ++k) {
+            std::printf("3342 case 4, -50 -35 -20 -35 -50 dBFS, none, gate -%2.0f: each segment's end raised by", gates[k]);
+            for (std::size_t s = 0; s < 5; ++s) {
+                std::printf(" %+6.2f", g[k][s]);
+            }
+            std::printf(" dB; range in %5.2f LU, out %5.2f\n", g[k][5], g[k][6]);
+        }
+    }
+
     // ---- 5. the formats
     template <typename S>
-    double largest_difference(const signal& a, const signal& b) {
+    double largest_difference(const signal& a, const signal& b, std::size_t from_frame = 960000) {
         double e = 0.0;
-        for (std::size_t i = 0; i < a.size(); ++i) {
+        for (std::size_t i = 2 * from_frame; i < a.size(); ++i) {
             e = std::max(e, std::fabs(a[i] - b[i]));
         }
         return db(e);
     }
 
     void section_5a() {
-        std::printf("\n== 5a. The formats against the double chain, EBU R 128, moderate, 60 s, after 20 s\n");
+        std::printf("\n== 5a. The formats against the double chain, EBU R 128, moderate, 2,880,000 frames, each figure after the first 960,000\n");
         signal m = music(101);
         signal s = speech(107);
         m.resize(2 * k_rate * 60);
@@ -1124,6 +1700,14 @@ namespace {
                         lufs(yf, 960000) - lufs(yd, 960000), lufs(yq, 960000) - lufs(yd, 960000), lufs(yh, 960000) - lufs(yd, 960000),
                         annex2_db<2>(yf, 960000), annex2_db<2>(yq, 960000), annex2_db<2>(yh, 960000));
         }
+        // The same samples taken at a higher rate, the preset made at it.
+        for (double rate : {48000.0, 96000.0, 192000.0}) {
+            const signal x   = at_lufs(m, -23.0);
+            const auto   sp  = sketch::broadcast_preset::ebu_r128(rate);
+            const signal yd  = through_chain<double>(sp, x);
+            std::printf("music at -23 in, its samples taken at %6.0f Hz: from double after 960,000 frames: float %+7.2f dBFS, q31 %+7.2f\n", rate,
+                        largest_difference<float>(through_chain<float>(sp, x), yd), largest_difference<float>(through_chain<catenae::q31>(sp, x), yd));
+        }
     }
 
     void section_5b() {
@@ -1150,7 +1734,75 @@ namespace {
             }
             const signal yd = through_chain<double>(sketch::broadcast_spec{}, x);
             const signal yq = through_chain<catenae::q4_27>(sketch::broadcast_spec{}, x);
-            std::printf("a 20 Hz square, %4.1f full scales: Q4.27 from double %+7.2f dBFS\n", fs, largest_difference<float>(yq, yd));
+            std::printf("a 20 Hz square, %4.1f full scales: Q4.27 from double %+7.2f dBFS\n", fs, largest_difference<float>(yq, yd, 0));
+        }
+        // After quiet speech, so the leveler stands at +12 dB: a burst whose signs follow the high-pass's
+        // impulse response, so the high-pass's output reaches the burst's level times the sum of its taps.
+        // A steady 1 kHz tone for 30 s at a loudness one decibel further below the target than the
+        // range, and above the gate, so the leveler stands at the end of its range.
+        auto steady_below = [](double range) {
+            return at_lufs(tone(k_rate * 30, 1000.0, 0.1), std::max(-23.0 - range - 1.0, -42.0));
+        };
+        const signal quiet = steady_below(12.0);
+        const auto   d0    = sketch::designs_of<double, 2>(sketch::broadcast_spec{});
+        signal       imp(2 * 4000, 0.0);
+        imp[0] = imp[1] = 1.0;
+        const signal h  = run<double, 2>(catenae::chain(hd::highpass{d0->highpass}), imp);
+        auto worst_sign = [&](double a) {
+            signal b(2 * 6000, 0.0);
+            for (std::size_t n = 0; n < 4000; ++n) {
+                b[2 * n] = b[2 * n + 1] = h[2 * (3999 - n)] >= 0.0 ? a : -a;
+            }
+            return concat(quiet, b);
+        };
+        const std::size_t q = quiet.size() / 2;
+        for (double a : {1.5, 1.65, 2.0, 2.5, 3.0}) {
+            const signal x  = worst_sign(a);
+            const signal yd = through_chain<double>(sketch::broadcast_spec{}, x);
+            const signal yq = through_chain<catenae::q4_27>(sketch::broadcast_spec{}, x);
+            std::printf("after a steady tone at -36 LUFS, a burst of the high-pass's signs at %.2f FS: the leveler's output %.2f FS; Q4.27 from double %+7.2f dBFS\n", a,
+                        peak_from(run<double, 2>(leveled_of(*d0), x), 2 * q), largest_difference<float>(yq, yd, q));
+        }
+        for (double a : {4.0, 5.0}) {
+            const signal x  = concat(quiet, tone(48000, 1000.0, a));
+            const signal yd = through_chain<double>(sketch::broadcast_spec{}, x);
+            const signal yq = through_chain<catenae::q4_27>(sketch::broadcast_spec{}, x);
+            std::printf("after a steady tone at -36 LUFS, 1 kHz at %.1f FS: the leveler's output %.2f FS; Q4.27 from double %+7.2f dBFS\n", a,
+                        peak_from(run<double, 2>(leveled_of(*d0), x), 2 * q), largest_difference<float>(yq, yd, q));
+        }
+        for (double range : {12.0, 15.0, 16.0, 18.0, 20.0}) {
+            sketch::broadcast_values v{};
+            v.gain_db       = range;
+            const auto dv   = sketch::designs_of<double, 2>(sketch::broadcast_spec{}, v);
+            const signal quiet_r = steady_below(range);
+            signal       b(2 * 6000, 0.0);
+            for (std::size_t n = 0; n < 4000; ++n) {
+                b[2 * n] = b[2 * n + 1] = h[2 * (3999 - n)] >= 0.0 ? 0.9999999 : -0.9999999;
+            }
+            const signal x  = concat(quiet_r, b);
+            const signal yd = through_chain<double>(sketch::broadcast_spec{}, x, v);
+            const signal yq = through_chain<catenae::q31>(sketch::broadcast_spec{}, x, v);
+            std::printf("range %2.0f dB, after a steady tone at %+.0f LUFS, a q31 burst of the high-pass's signs at full scale: the leveler's output %5.2f FS; q31 from double %+7.2f dBFS\n",
+                        range, std::max(-23.0 - range - 1.0, -42.0), peak_from(run<double, 2>(leveled_of(*dv), x), 2 * q),
+                        largest_difference<float>(yq, yd, q));
+        }
+        // The high-pass alone in Q4.27, unchecked against saturates, the 20 Hz square.
+        const auto hq = catenae::biquad_design<catenae::q4_27, 1>::from_spec(sketch::parts_of(sketch::broadcast_spec{}).highpass);
+        for (double fs : {6.0, 6.58, 7.0, 8.5, 15.0}) {
+            signal x(2 * k_rate * 2);
+            for (std::size_t f = 0; f < x.size() / 2; ++f) {
+                x[2 * f] = x[2 * f + 1] = (f / 1200) % 2 == 0 ? fs : -fs;
+            }
+            const signal yu = run<catenae::q4_27, 2>(catenae::chain(catenae::biquad<catenae::q4_27, 2, 1>{*hq}), x);
+            const signal ys = run<catenae::q4_27, 2>(
+                catenae::chain(catenae::biquad<catenae::q4_27, 2, 1, catenae::biquad_overflow::saturates>{*hq}), x);
+            const signal yd = run<double, 2>(catenae::chain(hd::highpass{d0->highpass}), x);
+            bool changed_sign = false;
+            for (std::size_t i = 0; i < x.size(); ++i) {
+                changed_sign = changed_sign || (yu[i] * yd[i] < 0.0 && std::fabs(yd[i]) > 0.01);
+            }
+            std::printf("the high-pass alone in Q4.27, a 20 Hz square at %5.2f FS: its output's peak %6.3f FS (double %6.3f); unchecked and saturates %s; a sign changed %s\n",
+                        fs, peak_from(yu, 0), peak_from(yd, 0), yu == ys ? "the same bits" : "differ", changed_sign ? "yes" : "no");
         }
     }
 
@@ -1221,6 +1873,29 @@ namespace {
         const auto ch = chain_of<catenae::q15>(sketch::broadcast_spec{});
         const auto l  = cf->latency();
         std::printf("the chain reports latency %.3f frames, deviation %.3f\n", static_cast<double>(l.nominal), static_cast<double>(l.deviation));
+        for (double rate : {44100.0, 48000.0, 96000.0, 192000.0}) {
+            const auto   c  = chain_of<double>(sketch::broadcast_preset::ebu_r128(rate));
+            const auto   lr = c->latency();
+            const auto   hp = sketch::parts_of(sketch::broadcast_preset::ebu_r128(rate)).highpass;
+            const double w0 = 2.0 * k_pi * hp.frequency, al = std::sin(w0) / (2.0 * 0.7071067811865476), cw = std::cos(w0), a0 = 1.0 + al;
+            const row    s{(1.0 + cw) / 2.0 / a0, -(1.0 + cw) / a0, (1.0 + cw) / 2.0 / a0, -2.0 * cw / a0, (1.0 - al) / a0};
+            auto gd = [&](double hz) {
+                auto phase = [&](double w) {
+                    const std::complex<double> z = std::polar(1.0, -w);
+                    return std::arg((s.b0 + s.b1 * z + s.b2 * z * z) / (1.0 + s.a1 * z + s.a2 * z * z));
+                };
+                const double w = 2.0 * k_pi * hz / rate, hh = 1e-8;
+                double       d = phase(w + hh) - phase(w - hh);
+                d              = d > k_pi ? d - 2.0 * k_pi : (d < -k_pi ? d + 2.0 * k_pi : d);
+                return -d / (2.0 * hh);
+            };
+            double pk = 0.0;
+            for (double hz = 1.0; hz < 200.0; hz += 0.05) {
+                pk = std::max(pk, gd(hz));
+            }
+            std::printf("ebu_r128(%6.0f): the chain reports latency %.3f frames, deviation %.3f; the high-pass's group delay %.1f frames at 20 Hz, %.1f at its peak\n",
+                        rate, static_cast<double>(lr.nominal), static_cast<double>(lr.deviation), gd(20.0), pk);
+        }
         std::printf("tails, practical / exact: float %zu / %zu, double %zu / %zu, q31 %zu / %zu, q15 %zu / %zu frames\n",
                     cf->practical_tail_frames(), cf->tail_frames(), cd->practical_tail_frames(), cd->tail_frames(),
                     cq->practical_tail_frames(), cq->tail_frames(), ch->practical_tail_frames(), ch->tail_frames());
@@ -1255,6 +1930,22 @@ namespace {
             std::printf("ebu_r128(%6.0f): float %s, double %s, q31 %s, q15 %s\n", r, made<float>(s), made<double>(s),
                         made<catenae::q31>(s), made<catenae::q15>(s));
         }
+        auto edge = [](auto is_made, double lo, double hi) { // lo made, hi not, or the reverse
+            const bool lo_made = is_made(lo);
+            for (int k = 0; k < 60; ++k) {
+                const double mid = 0.5 * (lo + hi);
+                (is_made(mid) == lo_made ? lo : hi) = mid;
+            }
+            return lo;
+        };
+        auto made_at = [](auto tag) {
+            using S = decltype(tag);
+            return [](double r) { return std::string(made<S>(sketch::broadcast_preset::ebu_r128(r))) == "made"; };
+        };
+        std::printf("the lowest rate made: float %.1f Hz, double %.1f, q31 %.1f, q15 %.1f\n", edge(made_at(float{}), 8000.0, 100.0),
+                    edge(made_at(double{}), 8000.0, 100.0), edge(made_at(catenae::q31{}), 8000.0, 100.0), edge(made_at(catenae::q15{}), 8000.0, 100.0));
+        std::printf("the highest rate made: float %.1f Hz, double %.1f, q31 %.1f, q15 %.1f\n", edge(made_at(float{}), 192000.0, 1e8),
+                    edge(made_at(double{}), 192000.0, 1e8), edge(made_at(catenae::q31{}), 192000.0, 1e8), edge(made_at(catenae::q15{}), 192000.0, 1e8));
         for (double r : {48000.0, 96000.0, 192000.0}) {
             sketch::broadcast_spec spec{};
             spec.sample_rate_hz = r;
@@ -1294,7 +1985,7 @@ namespace {
     }
 
     void section_7c() {
-        std::printf("\n== 7c. The designer's statuses, float\n");
+        std::printf("\n== 7c. The designer's statuses, float and q31\n");
         struct cas {
             const char*            name;
             sketch::broadcast_spec s;
@@ -1321,10 +2012,24 @@ namespace {
             {"ebu_r128(inf)", sketch::broadcast_preset::ebu_r128(std::numeric_limits<double>::infinity())},
             {"ebu_r128(-48000)", sketch::broadcast_preset::ebu_r128(-48000.0)},
             {"target -80 LUFS", spec([](auto& s) { s.target_lufs = -80.0; })},
+            {"target -131 LUFS", spec([](auto& s) { s.target_lufs = -131.0; })},
         };
         for (const cas& c : cases) {
-            std::printf("%-30s %s\n", c.name, made<float>(c.s));
+            std::printf("%-30s %s (q31 %s)\n", c.name, made<float>(c.s), made<catenae::q31>(c.s));
         }
+        auto lowest = [](auto tag) {
+            using S   = decltype(tag);
+            double lo = -400.0, hi = -23.0; // lo refused, hi made
+            for (int k = 0; k < 60; ++k) {
+                const double           mid = 0.5 * (lo + hi);
+                sketch::broadcast_spec s{};
+                s.target_lufs = mid;
+                (std::string(made<S>(s)) == "made" ? hi : lo) = mid;
+            }
+            return hi;
+        };
+        std::printf("the lowest target made: float %.2f LUFS, double %.2f, q31 %.2f, q15 %.2f\n", lowest(float{}), lowest(double{}),
+                    lowest(catenae::q31{}), lowest(catenae::q15{}));
         constexpr auto e = sketch::broadcast_preset::ebu_r128(48000.0);
         static_assert(e.target_lufs == -23.0 && e.ceiling_dbtp == -1.0, "a preset is a constant expression");
         std::printf("ebu_r128(48000.0) is a constant expression: target %.1f, ceiling %.1f\n", e.target_lufs, e.ceiling_dbtp);
@@ -1363,15 +2068,35 @@ namespace {
 
 int main(int argc, char** argv) {
     const std::string which = argc > 1 ? argv[1] : "all";
+    if (which == "reach") {
+        std::printf("the chain's reach %+.4f dBFS\n", reach_db());
+        return 0;
+    }
+    if (which == "form") {
+        if (argc < 8) {
+            std::fprintf(stderr, "measure form CH L SPREAD FMT IN OUT\n");
+            return 2;
+        }
+        std::ifstream in(argv[6], std::ios::binary | std::ios::ate);
+        const auto    bytes = static_cast<std::size_t>(in.tellg());
+        signal        x(bytes / sizeof(double));
+        in.seekg(0);
+        in.read(reinterpret_cast<char*>(x.data()), static_cast<std::streamsize>(bytes));
+        const signal  y = form_any(std::stoul(argv[2]), std::stoul(argv[3]), std::stoul(argv[4]), argv[5], x);
+        std::ofstream out(argv[7], std::ios::binary);
+        out.write(reinterpret_cast<const char*>(y.data()), static_cast<std::streamsize>(y.size() * sizeof(double)));
+        return 0;
+    }
     struct row {
         const char* name;
         void (*fn)();
     };
     const row rows[] = {{"0", section_0},   {"1a", section_1a}, {"1b", section_1b}, {"1c", section_1c}, {"1d", section_1d},
-                        {"1e", section_1e}, {"1f", section_1f}, {"1g", section_1g}, {"1h", section_1h}, {"2a", section_2a},
-                        {"2b", section_2b}, {"2c", section_2c}, {"3", section_3},   {"4", section_4},   {"4b", section_4b},   {"5a", section_5a},
-                        {"5b", section_5b}, {"5c", section_5c}, {"6", section_6},   {"7a", section_7a}, {"7b", section_7b}, {"7c", section_7c},
-                        {"8", section_8}};
+                        {"1e", section_1e}, {"1f", section_1f}, {"1g", section_1g}, {"1h", section_1h}, {"1i", section_1i},
+                        {"1j", section_1j}, {"1k", section_1k}, {"2a", section_2a}, {"2b", section_2b}, {"2c", section_2c},
+                        {"2d", section_2d}, {"2e", section_2e}, {"2f", section_2f}, {"3", section_3},   {"4", section_4},
+                        {"4b", section_4b}, {"4c", section_4c}, {"5a", section_5a}, {"5b", section_5b}, {"5c", section_5c},
+                        {"6", section_6},   {"7a", section_7a}, {"7b", section_7b}, {"7c", section_7c}, {"8", section_8}};
     for (const row& r : rows) {
         if (which == "all" || which == r.name) {
             r.fn();

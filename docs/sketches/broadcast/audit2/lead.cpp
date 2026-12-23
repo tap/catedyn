@@ -14,7 +14,7 @@
 #include <string>
 
 #define main measure_main_unused
-#include "../measure.cpp"
+#include "../as_audited2/measure.cpp"
 #undef main
 
 namespace {

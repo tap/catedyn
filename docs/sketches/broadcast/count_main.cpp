@@ -1,7 +1,7 @@
 // Copyright 2026 Timothy Place
 //
 // Throwaway: the broadcast chain's sketch (docs/design/broadcast.md), counted on catenae's six
-// keys. One scenario per binary, its designs made in main() before the count, 1,500 calls of 64
+// keys. One scenario per binary, its designs made in main() before the count, 6,000 calls of 64
 // stereo frames run before it so the leveler has left its first attack, and the counted region
 // one bracket (tools/probe/call_marker.h) around 1000 calls more:
 //
@@ -24,10 +24,14 @@
 //   sketch_icount_upto_agc_q31       16: as 13 in q31
 //   sketch_icount_upto_comp_q31      17: as 14 in q31
 //
-// The signal is noise whose level steps every 50 calls through -30, -12 and -3 dBFS, with a sample
-// at full scale every 7 calls, the same in every format (q31's and q15's full scale less a word),
-// so the leveler moves, the compressor works and the limiter holds. The prefixes 12 to 17 give each
-// stage's cost as a difference on the same signal.
+// The signal is uniform noise at -36.8 dBFS RMS, 6 dB louder in every third run of 50 calls, and
+// every 300 calls twelve frames at full scale whose signs are the taps' of Annex 2's phase 1, so a
+// point reads +6.12 dB TP; the same in every format (q31's and q15's full scale less a word). Its
+// loudness stands at the target, so the leveler is near its target and moves little, the compressor
+// works on the louder runs and on each transient, and the limiter acts on each. The prefixes 12 to
+// 17 give each stage's cost as a difference on the same signal. Built with SKETCH_REPORT on the host
+// (count_report_f32 and count_report_q31), the program prints instead what
+// each stage does to the counted calls: count.sh's output ends with it.
 
 #include <array>
 #include <cinttypes>
@@ -35,9 +39,13 @@
 #include <cstdint>
 #include <cstdio>
 #include <cstring>
+#include <vector>
+#include <cmath>
 
 #include "broadcast.h"
+#ifndef SKETCH_REPORT
 #include "call_marker.h"
+#endif
 #include "catedyn/limiter.h"
 #include "catenae/chain.h"
 #include "catenae/compiler.h"
@@ -111,9 +119,10 @@ namespace {
     const path_t*                                g_path = nullptr;
 #endif
 
-    constexpr int    k_warm      = 1500;
+    constexpr int    k_warm      = 6000;
+    constexpr int    k_every     = 300; // calls from one full-scale transient to the next
     constexpr int    k_calls     = 1000;
-    constexpr double k_levels[3] = {0.0316, 0.251, 0.708}; // -30, -12 and -3 dBFS
+    constexpr double k_levels[3] = {0.0250, 0.0250, 0.0500}; // uniform noise at -36.8, -36.8 and -30.8 dBFS RMS
 
     // A sample in the workload's format from a float within [-1, 1): fixed point rounded toward
     // zero, and full scale less a word.
@@ -137,8 +146,8 @@ namespace {
             seed          = seed * 1664525u + 1013904223u;
             const float u = static_cast<float>(static_cast<std::int32_t>(seed)) * 0x1p-31f;
             float       v = level * u;
-            if (call % 7 == 3 && i == 64) {
-                v = 1.0f;
+            if (call % k_every == 3 && i >= 64 && i < 88) { // twelve frames at full scale, the signs of Annex 2's phase 1: +6.12 dB TP
+                v = ((0x56Au >> ((i - 64) / 2)) & 1u) != 0u ? 1.0f : -1.0f;
             }
             if constexpr (std::is_floating_point<value_type>::value) {
                 v = v > 0.99999994f ? 0.99999994f : v; // the fixed formats' full scale less a word, near enough
@@ -148,7 +157,7 @@ namespace {
     }
 
 
-#if SKETCH_KIND != 8 && SKETCH_KIND != 9 && SKETCH_KIND != 11
+#if SKETCH_KIND != 8 && SKETCH_KIND != 9 && SKETCH_KIND != 11 && !defined(SKETCH_REPORT)
     void warm(std::uint32_t& seed) noexcept {
         std::array<value_type, 128> in{};
         std::array<value_type, 128> out{};
@@ -164,6 +173,7 @@ namespace {
 
 } // namespace
 
+#ifndef SKETCH_REPORT
 extern "C" CATENAE_PROBE_NOINLINE std::uint64_t catenae_host_counted() noexcept {
     std::array<value_type, 128> in{};
     std::array<value_type, 128> out{};
@@ -186,6 +196,104 @@ extern "C" CATENAE_PROBE_NOINLINE std::uint64_t catenae_host_counted() noexcept 
     return hash;
 }
 
+#endif
+
+#ifdef SKETCH_REPORT
+namespace {
+
+    // The counted calls through the chain and its prefixes, in the chain's format, each read as double.
+    template <typename Path>
+    std::vector<double> through(const Path& p, bool counted_only = true) {
+        static catenae::memory_of<Path> m{};
+        p.reset(m.state);
+        std::uint32_t               seed = 1;
+        std::array<value_type, 128> in{};
+        std::array<value_type, 128> out{};
+        std::vector<double>         y;
+        for (int call = 0; call < k_warm + k_calls; ++call) {
+            fill(call, seed, in.data());
+            static_cast<void>(p.process(m, catenae::span<const value_type>(in), catenae::span<value_type>(out)));
+            if (!counted_only || call >= k_warm) {
+                for (const value_type v : out) {
+                    y.push_back(std::is_integral<value_type>::value ? static_cast<double>(v) * (sizeof(value_type) == 2 ? 0x1p-15 : 0x1p-31)
+                                                                    : static_cast<double>(v));
+                }
+            }
+        }
+        return y;
+    }
+
+    double rms_db(const std::vector<double>& y, std::size_t a, std::size_t b) {
+        double s = 0.0;
+        for (std::size_t i = a; i < b; ++i) {
+            s += y[i] * y[i];
+        }
+        return 10.0 * std::log10(s / static_cast<double>(b - a));
+    }
+
+} // namespace
+
+int main() {
+    using T      = sketch::broadcast_types<std::conditional_t<k_q31, catenae::q4_27, float>, 2>;
+    const auto d = *sketch::designs_of<std::conditional_t<k_q31, catenae::q4_27, float>, 2>(sketch::broadcast_spec{});
+#if SKETCH_KIND == 1
+    using F       = sketch::broadcast_fixed_types<catenae::q31, 2>;
+    const auto hp = through(typename F::in{} | typename T::highpass{d.highpass} | typename F::out{});
+    const auto lv = through(typename F::in{} | typename T::highpass{d.highpass}
+                            | typename T::leveler{d.leveler, typename T::weighting{d.weighting}} | typename F::out{});
+    const auto cp = through(typename F::in{} | typename T::highpass{d.highpass}
+                            | typename T::leveler{d.leveler, typename T::weighting{d.weighting}}
+                            | typename T::compressor{d.compressor} | typename F::out{});
+    const auto whole = through(*sketch::make_broadcast_q31<2>(sketch::broadcast_spec{}));
+#else
+    const auto hp    = through(catenae::chain(typename T::highpass{d.highpass}));
+    const auto lv    = through(typename T::highpass{d.highpass} | typename T::leveler{d.leveler, typename T::weighting{d.weighting}});
+    const auto cp    = through(typename T::highpass{d.highpass} | typename T::leveler{d.leveler, typename T::weighting{d.weighting}}
+                               | typename T::compressor{d.compressor});
+    const auto whole = through(*sketch::make_broadcast<float, 2>(sketch::broadcast_spec{}));
+#endif
+    // The leveler's gain over each run of 50 calls (6,400 values), the first and the last of the bracket.
+    const std::size_t run = 50 * 128, runs = hp.size() / run;
+    double            lo = 1e9, hi = -1e9, comp = 0.0;
+    for (std::size_t r = 0; r < runs; ++r) {
+        const double g = rms_db(lv, r * run, (r + 1) * run) - rms_db(hp, r * run, (r + 1) * run);
+        lo             = std::min(lo, g);
+        hi             = std::max(hi, g);
+        comp           = std::max(comp, rms_db(lv, r * run, (r + 1) * run) - rms_db(cp, r * run, (r + 1) * run));
+    }
+    const double first = rms_db(lv, 0, run) - rms_db(hp, 0, run);
+    const double last  = rms_db(lv, (runs - 1) * run, runs * run) - rms_db(hp, (runs - 1) * run, runs * run);
+    // The limiter: the whole chain's output against the compressor's, 60 frames later, its gain the
+    // larger channel's ratio where the compressor's sample is not small.
+    std::size_t held = 0, deep = 0;
+    double      most = 0.0, peak = 0.0, in_peak = 0.0;
+    for (std::size_t f = 0; f + 60 < hp.size() / 2; ++f) {
+        double g = 1.0;
+        for (std::size_t c = 0; c < 2; ++c) {
+            const double a = cp[2 * f + c], b = whole[2 * (f + 60) + c];
+            peak           = std::max(peak, std::fabs(b));
+            in_peak        = std::max(in_peak, std::fabs(a));
+            if (std::fabs(a) > 1e-3) {
+                g = std::min(g, std::fabs(b) / std::fabs(a));
+            }
+        }
+        held += g < 1.0 - 1e-6 ? 1 : 0;
+        deep += g < 0.98855 ? 1 : 0; // 0.1 dB
+        most = std::max(most, -20.0 * std::log10(g));
+    }
+    const std::size_t frames = hp.size() / 2 - 60;
+    int               transients = 0;
+    for (int call = k_warm; call < k_warm + k_calls; ++call) {
+        transients += call % k_every == 3 ? 1 : 0;
+    }
+    std::printf("%s, the counted 1,000 calls: the leveler's gain %+.2f dB over the first run of 50 calls, %+.2f over the last, from %+.2f to %+.2f over the runs;"
+                " the compressor takes at most %.2f dB over a run; the limiter's input peaks at %+.2f dBFS, and over the bracket's %d transients the limiter's"
+                " gain is below 1 on %zu of %zu frames, 0.1 dB or more below on %zu, at most %.2f dB; the output's sample peak %+.2f dBFS\n",
+                k_q31 ? "q31" : "float", first, last, lo, hi, comp, 20.0 * std::log10(in_peak), transients, held, frames, deep, most,
+                20.0 * std::log10(peak));
+    return 0;
+}
+#else
 int main() {
 #if SKETCH_KIND != 8 && SKETCH_KIND != 9 && SKETCH_KIND != 11
     static const path_t path = make_path();
@@ -202,3 +310,4 @@ int main() {
                 static_cast<std::uint32_t>(h >> 32), static_cast<std::uint32_t>(h));
     return 0;
 }
+#endif

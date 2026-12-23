@@ -3,11 +3,12 @@
 // Throwaway: the broadcast chain's sketch (docs/design/broadcast.md). BS.1770 Annex 2's
 // interpolator as the sketch supposes catenae would publish it (B10, B25): the Annex's taps, the
 // same in BS.1770-3 to -5, and one frame's four points from the last 12 frames, oldest first. Its
-// types are catenae's meter's (true_peak_meter.h's true_peak_t): a floating format's own, int32 for
-// 16-bit words and int64 for 32-bit ones, the points in units of 2^-13 of the sample. The taps are
-// a class's static member, as the meter's are, so no call copies them. The magnitudes and their
-// largest, and what a NaN does to them, are each caller's: the meter lets a NaN win, and the
-// true-peak limiter takes it as the largest reduction (tp_limiter.h).
+// point type is the meter's (the type catenae's true_peak_meter.h names in its detail, which a
+// published header would name as true_peak_interpolator<S>::point_type): a floating format's own,
+// int32 for 16-bit words and int64 for 32-bit ones, the points in units of 2^-13 of the sample. The
+// taps are a class's static member, as the meter's are, so no call copies them. The magnitudes and
+// their largest, and what a NaN does to them, are each caller's: the meter lets a NaN win, and the
+// true-peak limiter writes a NaN into its history as 0 (tp_limiter.h).
 
 #ifndef BROADCAST_SKETCH_ANNEX2_H
 #define BROADCAST_SKETCH_ANNEX2_H
@@ -29,7 +30,7 @@ namespace sketch {
         {{-68, 122, -218, 390, -838, 7964, 1125, -487, 272, -161, 90, 14}},
     }};
 
-    /// A point's type: catenae's true_peak_t.
+    /// A point's type: the meter's own, written out here, since catenae holds it in its detail.
     template <typename S>
     using point_t = std::conditional_t<!catenae::format_traits<S>::is_fixed_point, catenae::storage_t<S>,
                                        std::conditional_t<sizeof(catenae::storage_t<S>) == 2, std::int32_t, std::int64_t>>;

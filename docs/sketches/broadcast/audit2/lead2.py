@@ -7,7 +7,7 @@
 #   python3 lead2.py LEAD2 click     a victim that never moves the gain, before a click (BEH-1)
 #   python3 lead2.py LEAD2 fine      a steady signal within F Hz a finer meter reads over (BEH-2)
 #
-# Annex 2's taps are read from the sketch's annex2.h. The form itself is run by `lead2 form`.
+# Annex 2's taps are read from as_audited2/annex2.h. The form itself is run by `lead2 form`.
 
 import os
 import re
@@ -24,7 +24,7 @@ T = 10.0 ** (-1.0 / 20.0)  # the ceiling, -1 dB TP
 
 
 def taps():
-    text = open(os.path.join(HERE, "..", "annex2.h")).read()
+    text = open(os.path.join(HERE, "..", "as_audited2", "annex2.h")).read()
     body = text[text.index("annex2_phases"):]
     rows = re.findall(r"\{\{([-0-9, ]+)\}\}", body)[:4]
     return np.array([[int(v) for v in r.split(",")] for r in rows], dtype=float) / 8192.0

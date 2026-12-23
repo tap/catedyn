@@ -7,22 +7,27 @@
 //
 // At the newest frame m the interpolator gives the points between frames m - 6 and m - 5. The
 // required reduction pushed at m is that of frame m - 6: the largest of its own sample, the points
-// either side of it and its neighbours' samples. A point between frames p and p + 1 reads frames
-// p - 5 to p + 6 and is held by both p and p + 1. With `Spread` frames the maximum is taken over
-// 2 Spread more frames than the mean and the line is Spread longer, so the gain is flat over p -
-// Spread to p + 1 + Spread: at 5 over exactly the point's support, at 6 (B13) a frame past it either
-// side. What a gain that moves for another reason, a larger peak's attack within L + 2 Spread
-// frames, does to a point is measured, not bounded (measure 1).
+// either side of it and its neighbours' samples. With `Spread` frames the maximum is taken over
+// 2 Spread more frames than the mean and the line is Spread longer, so a reduction pushed for one
+// frame k is flat from k - Spread to k + Spread. A point between frames p and p + 1 reads frames
+// p - 5 to p + 6 and is pushed at p and at p + 1, so its reduction is flat from p - Spread to
+// p + 1 + Spread: at 5 over exactly its support, at 6 (B13) a frame past it either side; a lone
+// sample at p is pushed at p - 1, p and p + 1, flat from p - 1 - Spread to p + 1 + Spread. What a
+// gain that moves for another reason does to a point, a larger peak's attack within the window or
+// a click's after a quiet signal, is measured, not bounded (measure 1c and 1j).
 //
 // In fixed point the largest point is taken back to the sample's units rounded up and its level is
 // read from the 64-bit value, halved, rounding up, while it passes 32 bits, a bit of level added
-// for each halving, so the required reduction is never less than the points' in any format. A
-// sample is widened before its magnitude is taken. A NaN is written into the interpolator's history
-// as 0, so it is dropped from its frame's level as the limiter drops it and the points about it read
-// the rest of the signal; an infinity is kept, and its frame and the points that sum it take the
-// largest reduction, 128 nepers, as the limiter's own level does; so does a point that two
-// infinities make a NaN. The output's own sample is the limiter's: a NaN or an infinity in, not
-// finite out (CDY-LIMITER-006).
+// for each halving; the required reduction adds 2 of Q7.24's last bit to x - T before the grid's
+// rounding up, which covers log2_q7_24's error of 1.01 either way, so it is never less than the
+// exact points' (measure 1k). A sample is widened before its magnitude is taken. A NaN is written
+// into the interpolator's history as 0, so it is dropped from its frame's level as the limiter
+// drops it and the points about it read the rest of the signal; an infinity is kept, and its frame
+// and the points that sum it take the largest reduction, 128 nepers, as the limiter's own level
+// does; so does a point that two infinities make a NaN. The output's own sample is the limiter's:
+// in float a NaN or an infinity in is not finite out; in double, where exp(-128) is not 0, an
+// infinity leaves as the ceiling (CDY-LIMITER-006, measure 1f). In the library the `Peak` tag
+// selects the whole state; this sketch is a class of its own.
 
 #ifndef BROADCAST_SKETCH_TP_LIMITER_H
 #define BROADCAST_SKETCH_TP_LIMITER_H
@@ -242,7 +247,8 @@ namespace sketch {
         static std::uint32_t required(level_type x, const typename design_type::numbers_type& n) noexcept {
             using catedyn::detail::k_limiter_grid;
             if constexpr (k_is_fixed) {
-                const std::int32_t r = catedyn::detail::larger(x - n.threshold, std::int32_t{0});
+                // 2 of the last bit over log2_q7_24's error, so never below the exact points' (measure 1k).
+                const std::int32_t r = catedyn::detail::larger(x - n.threshold + 2, std::int32_t{0});
                 return static_cast<std::uint32_t>(r + static_cast<std::int32_t>(k_limiter_grid) - 1) / k_limiter_grid;
             }
             else {

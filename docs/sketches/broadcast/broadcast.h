@@ -51,7 +51,8 @@ namespace sketch {
         static constexpr broadcast_spec ebu_r128(double rate) noexcept {
             return {rate, -23.0, -1.0, 20.0 / rate, broadcast_strength::moderate};
         }
-        /// ATSC A/85 (2013, revised 2026): -24 LKFS on the full mix, at most -2 dB TP.
+        /// ATSC A/85 (2013, revised 2026): a target of -24 LKFS, which this chain applies to the full
+        /// mix, and at most -2 dB TP.
         static constexpr broadcast_spec atsc_a85(double rate) noexcept {
             return {rate, -24.0, -2.0, 20.0 / rate, broadcast_strength::moderate};
         }
@@ -81,13 +82,19 @@ namespace sketch {
         catedyn::limiter_spec   limiter;
     };
 
-    /// The values a strength and the leveler take, the sketch's (B19): a measure may set others.
+    /// The values a strength and the leveler take (B27 to B31): the rows, the range and the gate the
+    /// maintainer chose, and the knee and times, which B31 makes his and the measures try others of.
+    /// Times are frames at 48 kHz, scaled to the spec's rate.
     struct broadcast_values {
         double above[4] = {0.0, 12.0, 10.0, 8.0}; ///< each strength's threshold above the target, dB
         double ratio[4] = {1.0, 1.5, 2.0, 3.0};   ///< each strength's ratio
-        double knee_db         = 6.0;
-        double gain_db         = 12.0;  ///< the leveler's gain within -gain_db and +gain_db
-        double gate_below_db   = 27.0;  ///< the leveler's gate below the target
+        double knee_db             = 6.0;
+        double attack_frames       = 480.0;    ///< the compressor's attack
+        double release_frames      = 9600.0;   ///< the compressor's release
+        double gain_db             = 12.0;     ///< the leveler's gain within -gain_db and +gain_db (B28)
+        double gate_below_db       = 20.0;     ///< the leveler's gate below the target (B29)
+        double leveler_attack      = 48000.0;  ///< the leveler's attack, `leveling.h`'s
+        double leveler_release     = 144000.0; ///< the leveler's release, `leveling.h`'s
     };
 
     inline broadcast_parts parts_of(const broadcast_spec& s, const broadcast_values& v = {}) noexcept {
@@ -107,14 +114,14 @@ namespace sketch {
                         .with_gate_db(s.target_lufs - v.gate_below_db)
                         .with_integration_frames(19200.0 * t)
                         .with_gate_frames(480.0 * t)
-                        .with_attack_frames(48000.0 * t)
-                        .with_release_frames(144000.0 * t);
+                        .with_attack_frames(v.leveler_attack * t)
+                        .with_release_frames(v.leveler_release * t);
         p.compressor = catedyn::compressor_spec{}
                            .with_threshold_db(s.target_lufs + v.above[k])
                            .with_ratio(v.ratio[k])
                            .with_knee_db(v.knee_db)
-                           .with_attack_frames(480.0 * t)
-                           .with_release_frames(9600.0 * t)
+                           .with_attack_frames(v.attack_frames * t)
+                           .with_release_frames(v.release_frames * t)
                            .with_makeup_db(0.0);
         p.limiter = catedyn::limiter_spec{}.with_threshold_db(s.ceiling_dbtp).with_release_frames(2400.0 * t);
         return p;

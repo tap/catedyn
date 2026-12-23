@@ -1,114 +1,118 @@
 == m4-softfp
-broadcast_f32: 1384612598 insns in 1 steps, worst step 1384612598, checksum 8bfcb1b8761d33d8
-broadcast_q15: 180271815 insns in 1 steps, worst step 180271815, checksum 0c7b61811c16044a
-broadcast_q31: 179700311 insns in 1 steps, worst step 179700311, checksum 648bc89681b1ef75
-limiter_f32: 210654346 insns in 1 steps, worst step 210654346, checksum f81b40616cf10654
-limiter_q31: 53602594 insns in 1 steps, worst step 53602594, checksum 5d1bb6a4e42a2dc6
-overhead_f32: 18443752 insns in 1 steps, worst step 18443752, checksum 36d6e9ad9d495533
-overhead_q15: 33740044 insns in 1 steps, worst step 33740044, checksum 0b62207ec22831e6
-overhead_q31: 33620700 insns in 1 steps, worst step 33620700, checksum dc0be52a0d0403ae
-tp0_limiter_f32: 822409422 insns in 1 steps, worst step 822409422, checksum dce46c8248910dfe
-tp0_limiter_q31: 85317891 insns in 1 steps, worst step 85317891, checksum 150641d79229bb26
-tp_limiter_f32: 822416177 insns in 1 steps, worst step 822416177, checksum 11d50c7dcd53d440
-tp_limiter_q31: 85347301 insns in 1 steps, worst step 85347301, checksum b7d1f98cd29292ac
-upto_agc_f32: 433434160 insns in 1 steps, worst step 433434160, checksum 2593a30e125ad11d
-upto_agc_q31: 113446121 insns in 1 steps, worst step 113446121, checksum e7757f5a5b760945
-upto_comp_f32: 629095331 insns in 1 steps, worst step 629095331, checksum d946d1777cc43817
-upto_comp_q31: 125909969 insns in 1 steps, worst step 125909969, checksum 9963f6aa0f249505
-upto_hp_f32: 71685452 insns in 1 steps, worst step 71685452, checksum 489833e3047a3430
-upto_hp_q31: 56422035 insns in 1 steps, worst step 56422035, checksum 95256692a6679485
+broadcast_f32: 1411832643 insns in 1 steps, worst step 1411832643, checksum d78c65de71ebe8eb
+broadcast_q15: 178645770 insns in 1 steps, worst step 178645770, checksum 92c66f892efcc79a
+broadcast_q31: 178513405 insns in 1 steps, worst step 178513405, checksum 2506d98a790be8e5
+limiter_f32: 207611008 insns in 1 steps, worst step 207611008, checksum 21e3717b386f3b56
+limiter_q31: 53532382 insns in 1 steps, worst step 53532382, checksum 9defcd93b1349b91
+overhead_f32: 18390571 insns in 1 steps, worst step 18390571, checksum 247415cc9af6ad54
+overhead_q15: 33608200 insns in 1 steps, worst step 33608200, checksum 58ce6ed25fff5fd8
+overhead_q31: 33611909 insns in 1 steps, worst step 33611909, checksum 08d03c437d96578b
+tp0_limiter_f32: 822358879 insns in 1 steps, worst step 822358879, checksum 5971b00fe5ed5991
+tp0_limiter_q31: 85209109 insns in 1 steps, worst step 85209109, checksum bfe2cfd00b2d342b
+tp_limiter_f32: 822249289 insns in 1 steps, worst step 822249289, checksum 0042f16c12f8a6eb
+tp_limiter_q31: 85209666 insns in 1 steps, worst step 85209666, checksum a89159001786cabc
+upto_agc_f32: 407470654 insns in 1 steps, worst step 407470654, checksum a9b9b583a1f30c33
+upto_agc_q31: 113541741 insns in 1 steps, worst step 113541741, checksum 8510934edfcd9795
+upto_comp_f32: 608107216 insns in 1 steps, worst step 608107216, checksum 11e20f1df3c052fa
+upto_comp_q31: 126193106 insns in 1 steps, worst step 126193106, checksum 2c779c156e04aee5
+upto_hp_f32: 71652738 insns in 1 steps, worst step 71652738, checksum 3616e7b799820d4f
+upto_hp_q31: 56646026 insns in 1 steps, worst step 56646026, checksum ac5b434f3a42ed5d
 == m4f
-broadcast_f32: 76328345 insns in 1 steps, worst step 76328345, checksum 1999689b6e11cd11
-broadcast_q15: 169157277 insns in 1 steps, worst step 169157277, checksum 0c7b61811c16044a
-broadcast_q31: 169008612 insns in 1 steps, worst step 169008612, checksum 648bc89681b1ef75
-limiter_f32: 21554672 insns in 1 steps, worst step 21554672, checksum f09e93e643011957
-limiter_q31: 43100037 insns in 1 steps, worst step 43100037, checksum 5d1bb6a4e42a2dc6
-overhead_f32: 3072624 insns in 1 steps, worst step 3072624, checksum 36d6e9ad9d495533
-overhead_q15: 23274380 insns in 1 steps, worst step 23274380, checksum 0b62207ec22831e6
-overhead_q31: 23155036 insns in 1 steps, worst step 23155036, checksum dc0be52a0d0403ae
-tp0_limiter_f32: 43228530 insns in 1 steps, worst step 43228530, checksum 4f921b4f26235437
-tp0_limiter_q31: 75180207 insns in 1 steps, worst step 75180207, checksum 150641d79229bb26
-tp_limiter_f32: 43322358 insns in 1 steps, worst step 43322358, checksum 4b25523bf4ed9fb0
-tp_limiter_q31: 75270917 insns in 1 steps, worst step 75270917, checksum b7d1f98cd29292ac
-upto_agc_f32: 23105603 insns in 1 steps, worst step 23105603, checksum 4658932de5a06e6f
-upto_agc_q31: 104507153 insns in 1 steps, worst step 104507153, checksum e7757f5a5b760945
-upto_comp_f32: 36724865 insns in 1 steps, worst step 36724865, checksum 3694ba0002ce854d
-upto_comp_q31: 116436272 insns in 1 steps, worst step 116436272, checksum 9963f6aa0f249505
-upto_hp_f32: 4295625 insns in 1 steps, worst step 4295625, checksum 720062ec80623490
-upto_hp_q31: 46432335 insns in 1 steps, worst step 46432335, checksum 95256692a6679485
+broadcast_f32: 75621370 insns in 1 steps, worst step 75621370, checksum 3043eba203c83662
+broadcast_q15: 168353191 insns in 1 steps, worst step 168353191, checksum 92c66f892efcc79a
+broadcast_q31: 168347170 insns in 1 steps, worst step 168347170, checksum 2506d98a790be8e5
+limiter_f32: 21458813 insns in 1 steps, worst step 21458813, checksum 7c421f9184f53cf9
+limiter_q31: 43293139 insns in 1 steps, worst step 43293139, checksum 9defcd93b1349b91
+overhead_f32: 3024993 insns in 1 steps, worst step 3024993, checksum 247415cc9af6ad54
+overhead_q15: 23241613 insns in 1 steps, worst step 23241613, checksum 58ce6ed25fff5fd8
+overhead_q31: 23371666 insns in 1 steps, worst step 23371666, checksum 08d03c437d96578b
+tp0_limiter_f32: 43390376 insns in 1 steps, worst step 43390376, checksum 6a5ffb56bc974391
+tp0_limiter_q31: 74713642 insns in 1 steps, worst step 74713642, checksum bfe2cfd00b2d342b
+tp_limiter_f32: 43455749 insns in 1 steps, worst step 43455749, checksum 787d239e381e663b
+tp_limiter_q31: 74778151 insns in 1 steps, worst step 74778151, checksum a89159001786cabc
+upto_agc_f32: 21026610 insns in 1 steps, worst step 21026610, checksum 9dafdcb71e511dac
+upto_agc_q31: 104462498 insns in 1 steps, worst step 104462498, checksum 8510934edfcd9795
+upto_comp_f32: 35127064 insns in 1 steps, worst step 35127064, checksum 1fec62fb1db8426e
+upto_comp_q31: 117106863 insns in 1 steps, worst step 117106863, checksum 2c779c156e04aee5
+upto_hp_f32: 4245992 insns in 1 steps, worst step 4245992, checksum 2ff5f3e92cf5a1b3
+upto_hp_q31: 46797783 insns in 1 steps, worst step 46797783, checksum ac5b434f3a42ed5d
 == m33
-broadcast_f32: 76922758 insns in 1 steps, worst step 76922758, checksum 1999689b6e11cd11
-broadcast_q15: 169072060 insns in 1 steps, worst step 169072060, checksum 0c7b61811c16044a
-broadcast_q31: 169966024 insns in 1 steps, worst step 169966024, checksum 648bc89681b1ef75
-limiter_f32: 21367985 insns in 1 steps, worst step 21367985, checksum f09e93e643011957
-limiter_q31: 43624272 insns in 1 steps, worst step 43624272, checksum 5d1bb6a4e42a2dc6
-overhead_f32: 3032841 insns in 1 steps, worst step 3032841, checksum 36d6e9ad9d495533
-overhead_q15: 23408792 insns in 1 steps, worst step 23408792, checksum 0b62207ec22831e6
-overhead_q31: 23279287 insns in 1 steps, worst step 23279287, checksum dc0be52a0d0403ae
-tp0_limiter_f32: 43940806 insns in 1 steps, worst step 43940806, checksum 4f921b4f26235437
-tp0_limiter_q31: 74650900 insns in 1 steps, worst step 74650900, checksum 150641d79229bb26
-tp_limiter_f32: 44034486 insns in 1 steps, worst step 44034486, checksum 4b25523bf4ed9fb0
-tp_limiter_q31: 74741460 insns in 1 steps, worst step 74741460, checksum b7d1f98cd29292ac
-upto_agc_f32: 23239818 insns in 1 steps, worst step 23239818, checksum 4658932de5a06e6f
-upto_agc_q31: 104570136 insns in 1 steps, worst step 104570136, checksum e7757f5a5b760945
-upto_comp_f32: 36915943 insns in 1 steps, worst step 36915943, checksum 3694ba0002ce854d
-upto_comp_q31: 117705683 insns in 1 steps, worst step 117705683, checksum 9963f6aa0f249505
-upto_hp_f32: 4368844 insns in 1 steps, worst step 4368844, checksum 720062ec80623490
-upto_hp_q31: 47019495 insns in 1 steps, worst step 47019495, checksum 95256692a6679485
+broadcast_f32: 76113102 insns in 1 steps, worst step 76113102, checksum 3043eba203c83662
+broadcast_q15: 172126892 insns in 1 steps, worst step 172126892, checksum 92c66f892efcc79a
+broadcast_q31: 172121035 insns in 1 steps, worst step 172121035, checksum 2506d98a790be8e5
+limiter_f32: 21202445 insns in 1 steps, worst step 21202445, checksum 7c421f9184f53cf9
+limiter_q31: 43677042 insns in 1 steps, worst step 43677042, checksum 9defcd93b1349b91
+overhead_f32: 2912899 insns in 1 steps, worst step 2912899, checksum 247415cc9af6ad54
+overhead_q15: 23249346 insns in 1 steps, worst step 23249346, checksum 58ce6ed25fff5fd8
+overhead_q31: 23387567 insns in 1 steps, worst step 23387567, checksum 08d03c437d96578b
+tp0_limiter_f32: 43628281 insns in 1 steps, worst step 43628281, checksum 6a5ffb56bc974391
+tp0_limiter_q31: 74906692 insns in 1 steps, worst step 74906692, checksum bfe2cfd00b2d342b
+tp_limiter_f32: 43693506 insns in 1 steps, worst step 43693506, checksum 787d239e381e663b
+tp_limiter_q31: 74971053 insns in 1 steps, worst step 74971053, checksum a89159001786cabc
+upto_agc_f32: 21088517 insns in 1 steps, worst step 21088517, checksum 9dafdcb71e511dac
+upto_agc_q31: 104007403 insns in 1 steps, worst step 104007403, checksum 8510934edfcd9795
+upto_comp_f32: 35252923 insns in 1 steps, worst step 35252923, checksum 1fec62fb1db8426e
+upto_comp_q31: 116655765 insns in 1 steps, worst step 116655765, checksum 2c779c156e04aee5
+upto_hp_f32: 4245900 insns in 1 steps, worst step 4245900, checksum 2ff5f3e92cf5a1b3
+upto_hp_q31: 47239699 insns in 1 steps, worst step 47239699, checksum ac5b434f3a42ed5d
 == m55
-broadcast_f32: 61707504 insns in 1 steps, worst step 61707504, checksum f4a8874a88c86b96
-broadcast_q15: 150614438 insns in 1 steps, worst step 150614438, checksum 0c7b61811c16044a
-broadcast_q31: 152119953 insns in 1 steps, worst step 152119953, checksum 648bc89681b1ef75
-limiter_f32: 16566965 insns in 1 steps, worst step 16566965, checksum 1883d061270a76ee
-limiter_q31: 25180533 insns in 1 steps, worst step 25180533, checksum 5d1bb6a4e42a2dc6
-overhead_f32: 2764700 insns in 1 steps, worst step 2764700, checksum 36d6e9ad9d495533
-overhead_q15: 3774557 insns in 1 steps, worst step 3774557, checksum 0b62207ec22831e6
-overhead_q31: 3663699 insns in 1 steps, worst step 3663699, checksum dc0be52a0d0403ae
-tp0_limiter_f32: 38629311 insns in 1 steps, worst step 38629311, checksum 69cb9545f29ef750
-tp0_limiter_q31: 56049845 insns in 1 steps, worst step 56049845, checksum 150641d79229bb26
-tp_limiter_f32: 38957937 insns in 1 steps, worst step 38957937, checksum d7d54eb05b38e2a5
-tp_limiter_q31: 56143100 insns in 1 steps, worst step 56143100, checksum b7d1f98cd29292ac
-upto_agc_f32: 16493705 insns in 1 steps, worst step 16493705, checksum ecbf1c793de6dc4c
-upto_agc_q31: 86526422 insns in 1 steps, worst step 86526422, checksum e7757f5a5b760945
-upto_comp_f32: 25681114 insns in 1 steps, worst step 25681114, checksum 53979f74a5f5a388
-upto_comp_q31: 99456993 insns in 1 steps, worst step 99456993, checksum 9963f6aa0f249505
-upto_hp_f32: 3974702 insns in 1 steps, worst step 3974702, checksum 720062ec80623490
-upto_hp_q31: 26348338 insns in 1 steps, worst step 26348338, checksum 95256692a6679485
+broadcast_f32: 61200368 insns in 1 steps, worst step 61200368, checksum f4978fc234ac45ca
+broadcast_q15: 154461379 insns in 1 steps, worst step 154461379, checksum 92c66f892efcc79a
+broadcast_q31: 154586402 insns in 1 steps, worst step 154586402, checksum 2506d98a790be8e5
+limiter_f32: 16376594 insns in 1 steps, worst step 16376594, checksum 16132f546fcd190b
+limiter_q31: 25310064 insns in 1 steps, worst step 25310064, checksum 9defcd93b1349b91
+overhead_f32: 2640900 insns in 1 steps, worst step 2640900, checksum 247415cc9af6ad54
+overhead_q15: 3665807 insns in 1 steps, worst step 3665807, checksum 58ce6ed25fff5fd8
+overhead_q31: 3806899 insns in 1 steps, worst step 3806899, checksum 08d03c437d96578b
+tp0_limiter_f32: 38268854 insns in 1 steps, worst step 38268854, checksum 5ac7a210310e59ea
+tp0_limiter_q31: 55675414 insns in 1 steps, worst step 55675414, checksum bfe2cfd00b2d342b
+tp_limiter_f32: 38589131 insns in 1 steps, worst step 38589131, checksum 126489f3303cea50
+tp_limiter_q31: 55739877 insns in 1 steps, worst step 55739877, checksum a89159001786cabc
+upto_agc_f32: 16050904 insns in 1 steps, worst step 16050904, checksum 942c62a13e146d20
+upto_agc_q31: 86301737 insns in 1 steps, worst step 86301737, checksum 8510934edfcd9795
+upto_comp_f32: 25216952 insns in 1 steps, worst step 25216952, checksum fa8b9ae5df70a462
+upto_comp_q31: 100681926 insns in 1 steps, worst step 100681926, checksum 2c779c156e04aee5
+upto_hp_f32: 3854902 insns in 1 steps, worst step 3854902, checksum 2ff5f3e92cf5a1b3
+upto_hp_q31: 26713018 insns in 1 steps, worst step 26713018, checksum ac5b434f3a42ed5d
 == hexagon
-broadcast_f32: 74482848 insns in 1 steps, worst step 74482848, checksum f4a8874a88c86b96
-broadcast_q15: 50619377 insns in 1 steps, worst step 50619377, checksum 0c7b61811c16044a
-broadcast_q31: 50950075 insns in 1 steps, worst step 50950075, checksum 648bc89681b1ef75
-limiter_f32: 25009472 insns in 1 steps, worst step 25009472, checksum 1883d061270a76ee
-limiter_q31: 9946161 insns in 1 steps, worst step 9946161, checksum 5d1bb6a4e42a2dc6
-overhead_f32: 822305 insns in 1 steps, worst step 822305, checksum 36d6e9ad9d495533
-overhead_q15: 2365708 insns in 1 steps, worst step 2365708, checksum 0b62207ec22831e6
-overhead_q31: 1906851 insns in 1 steps, worst step 1906851, checksum dc0be52a0d0403ae
-tp0_limiter_f32: 34218414 insns in 1 steps, worst step 34218414, checksum 69cb9545f29ef750
-tp0_limiter_q31: 23726936 insns in 1 steps, worst step 23726936, checksum 150641d79229bb26
-tp_limiter_f32: 34096671 insns in 1 steps, worst step 34096671, checksum d7d54eb05b38e2a5
-tp_limiter_q31: 23733228 insns in 1 steps, worst step 23733228, checksum b7d1f98cd29292ac
-upto_agc_f32: 22286450 insns in 1 steps, worst step 22286450, checksum ecbf1c793de6dc4c
-upto_agc_q31: 21132280 insns in 1 steps, worst step 21132280, checksum e7757f5a5b760945
-upto_comp_f32: 41370857 insns in 1 steps, worst step 41370857, checksum 53979f74a5f5a388
-upto_comp_q31: 28559075 insns in 1 steps, worst step 28559075, checksum 9963f6aa0f249505
-upto_hp_f32: 1367448 insns in 1 steps, worst step 1367448, checksum 720062ec80623490
-upto_hp_q31: 7071418 insns in 1 steps, worst step 7071418, checksum 95256692a6679485
+broadcast_f32: 74359800 insns in 1 steps, worst step 74359800, checksum f4978fc234ac45ca
+broadcast_q15: 50431142 insns in 1 steps, worst step 50431142, checksum 92c66f892efcc79a
+broadcast_q31: 50822412 insns in 1 steps, worst step 50822412, checksum 2506d98a790be8e5
+limiter_f32: 25001237 insns in 1 steps, worst step 25001237, checksum 16132f546fcd190b
+limiter_q31: 9857613 insns in 1 steps, worst step 9857613, checksum 9defcd93b1349b91
+overhead_f32: 838458 insns in 1 steps, worst step 838458, checksum 247415cc9af6ad54
+overhead_q15: 2214526 insns in 1 steps, worst step 2214526, checksum 58ce6ed25fff5fd8
+overhead_q31: 1813532 insns in 1 steps, worst step 1813532, checksum 08d03c437d96578b
+tp0_limiter_f32: 34060056 insns in 1 steps, worst step 34060056, checksum 5ac7a210310e59ea
+tp0_limiter_q31: 23615717 insns in 1 steps, worst step 23615717, checksum bfe2cfd00b2d342b
+tp_limiter_f32: 33996152 insns in 1 steps, worst step 33996152, checksum 126489f3303cea50
+tp_limiter_q31: 23616813 insns in 1 steps, worst step 23616813, checksum a89159001786cabc
+upto_agc_f32: 22302456 insns in 1 steps, worst step 22302456, checksum 942c62a13e146d20
+upto_agc_q31: 21158555 insns in 1 steps, worst step 21158555, checksum 8510934edfcd9795
+upto_comp_f32: 41364505 insns in 1 steps, worst step 41364505, checksum fa8b9ae5df70a462
+upto_comp_q31: 28430844 insns in 1 steps, worst step 28430844, checksum 2c779c156e04aee5
+upto_hp_f32: 1382456 insns in 1 steps, worst step 1382456, checksum 2ff5f3e92cf5a1b3
+upto_hp_q31: 7028796 insns in 1 steps, worst step 7028796, checksum ac5b434f3a42ed5d
 == host
-broadcast_f32: 72417701 insns in 1 steps, checksum f52cac47f96511e7
-broadcast_q15: 108598033 insns in 1 steps, checksum 0c7b61811c16044a
-broadcast_q31: 108578992 insns in 1 steps, checksum 648bc89681b1ef75
-limiter_f32: 17091112 insns in 1 steps, checksum b2368a6453e1ca95
-limiter_q31: 19344279 insns in 1 steps, checksum 5d1bb6a4e42a2dc6
-overhead_f32: 2781669 insns in 1 steps, checksum 36d6e9ad9d495533
-overhead_q15: 3511781 insns in 1 steps, checksum 0b62207ec22831e6
-overhead_q31: 3548816 insns in 1 steps, checksum dc0be52a0d0403ae
-tp0_limiter_f32: 44766048 insns in 1 steps, checksum aa5e462d2eb262cc
-tp0_limiter_q31: 46260184 insns in 1 steps, checksum 150641d79229bb26
-tp_limiter_f32: 45375255 insns in 1 steps, checksum 471cebc8f82e5799
-tp_limiter_q31: 46903669 insns in 1 steps, checksum b7d1f98cd29292ac
-upto_agc_f32: 19691593 insns in 1 steps, checksum d46c28e7c1fbf6cb
-upto_agc_q31: 53939780 insns in 1 steps, checksum e7757f5a5b760945
-upto_comp_f32: 29471599 insns in 1 steps, checksum 4580b127134e5fdd
-upto_comp_q31: 65861162 insns in 1 steps, checksum 9963f6aa0f249505
-upto_hp_f32: 4991736 insns in 1 steps, checksum 489833e3047a3430
-upto_hp_q31: 17130727 insns in 1 steps, checksum 95256692a6679485
+broadcast_f32: 71640040 insns in 1 steps, checksum c6945f97655bf1c6
+broadcast_q15: 108067020 insns in 1 steps, checksum 92c66f892efcc79a
+broadcast_q31: 108608954 insns in 1 steps, checksum 2506d98a790be8e5
+limiter_f32: 16751608 insns in 1 steps, checksum 1f1b19ba504429ae
+limiter_q31: 19348846 insns in 1 steps, checksum 9defcd93b1349b91
+overhead_f32: 2526980 insns in 1 steps, checksum 247415cc9af6ad54
+overhead_q15: 3147602 insns in 1 steps, checksum 58ce6ed25fff5fd8
+overhead_q31: 3306632 insns in 1 steps, checksum 08d03c437d96578b
+tp0_limiter_f32: 44009752 insns in 1 steps, checksum c77d40b858fcde01
+tp0_limiter_q31: 46091596 insns in 1 steps, checksum bfe2cfd00b2d342b
+tp_limiter_f32: 44587416 insns in 1 steps, checksum c06b51e477e510ec
+tp_limiter_q31: 46605634 insns in 1 steps, checksum a89159001786cabc
+upto_agc_f32: 19178035 insns in 1 steps, checksum e74214edbe7985b2
+upto_agc_q31: 53803393 insns in 1 steps, checksum 8510934edfcd9795
+upto_comp_f32: 28948114 insns in 1 steps, checksum cfb83490eecc9f79
+upto_comp_q31: 65335017 insns in 1 steps, checksum 2c779c156e04aee5
+upto_hp_f32: 4738047 insns in 1 steps, checksum 3616e7b799820d4f
+upto_hp_q31: 17137812 insns in 1 steps, checksum ac5b434f3a42ed5d
+== the counted signal, float
+float, the counted 1,000 calls: the leveler's gain +0.32 dB over the first run of 50 calls, +0.25 over the last, from +0.25 to +0.32 over the runs; the compressor takes at most 4.37 dB over a run; the limiter's input peaks at -0.63 dBFS, and over the bracket's 4 transients the limiter's gain is below 1 on 63766 of 63940 frames, 0.1 dB or more below on 36276, at most 6.42 dB; the output's sample peak -7.05 dBFS
+== the counted signal, q31
+q31, the counted 1,000 calls: the leveler's gain +0.02 dB over the first run of 50 calls, +0.25 over the last, from +0.02 to +0.30 over the runs; the compressor takes at most 4.37 dB over a run; the limiter's input peaks at -0.63 dBFS, and over the bracket's 4 transients the limiter's gain is below 1 on 63766 of 63940 frames, 0.1 dB or more below on 36245, at most 6.42 dB; the output's sample peak -7.05 dBFS

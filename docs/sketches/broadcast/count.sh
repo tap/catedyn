@@ -3,7 +3,7 @@
 #
 # Throwaway: counts the sketch's eighteen workloads on catenae's six keys with catenae's
 # scripts/icount.py, each inside its one bracket. Its output is counts.txt, which table.py
-# tabulates.
+# tabulates, and it ends with what the counted signal does to the chain, from the host's build.
 #
 #   CATENAE=DIR PLUGIN=libinsncount.so HEXAGON_TOOLCHAIN_ROOT=DIR QEMU_HEXAGON=DIR \
 #     docs/sketches/broadcast/count.sh BUILD_ROOT > docs/sketches/broadcast/counts.txt
@@ -39,3 +39,11 @@ for key in ${KEYS:-m4-softfp m4f m33 m55 hexagon host}; do
     PATH="${QEMU_HEXAGON:-}:$PATH" python3 "$CATENAE/scripts/icount.py" --key "$key" --build-dir "$build" \
         --prefix sketch_icount_ "${plugin[@]}" --report-only 2>&1 | grep -E "insns|checksum|^[a-z_0-9]+:" || true
 done
+# What the counted signal does to the chain, from the host's build: the report the README describes.
+if [ -d "$root/host" ]; then
+    cmake --build "$root/host" -j 8 --target count_report_f32 count_report_q31 > "$root/host.report.log" 2>&1
+    echo "== the counted signal, float"
+    "$root/host/count_report_f32"
+    echo "== the counted signal, q31"
+    "$root/host/count_report_q31"
+fi
