@@ -28,3 +28,11 @@ if(NOT CMAKE_CROSSCOMPILING)
     target_include_directories(measure PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
     target_link_libraries(measure PRIVATE catedyn catenae::trap_handler catenae::contraction)
 endif()
+
+# The lead's checks of the design's audit (docs/audits/2026-12-22-broadcast-design.md).
+if(NOT CMAKE_CROSSCOMPILING)
+    find_package(Threads REQUIRED)
+    add_executable(lead audit/lead.cpp)
+    target_include_directories(lead PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
+    target_link_libraries(lead PRIVATE catedyn catenae::trap_handler catenae::contraction Threads::Threads)
+endif()

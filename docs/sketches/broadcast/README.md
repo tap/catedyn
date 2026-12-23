@@ -37,3 +37,12 @@ python3 docs/sketches/broadcast/table.py docs/sketches/broadcast/counts.txt
 `.github/workflows/bench.yml` makes each; the Cortex-M keys need `gcc-arm-none-eabi`,
 `libnewlib-arm-none-eabi`, `libstdc++-arm-none-eabi-newlib` and `qemu-system-arm`, the host
 `valgrind`.
+
+`audit/lead.cpp` is the lead's checks of the design's audit (`docs/audits/2026-12-23-broadcast-design.md`),
+the target `lead` of the same build, over the sketch as it was audited at `bb52cce`; `audit/lead.txt`
+is `lead all`'s output:
+
+```sh
+cmake --build build-broadcast --target lead
+build-broadcast/lead all > docs/sketches/broadcast/audit/lead.txt
+```
