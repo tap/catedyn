@@ -465,7 +465,12 @@ namespace {
 
     /// The index of a look-ahead among 12, 24, 48, 96 and 192.
     std::size_t column(std::size_t lookahead) {
-        return lookahead == 12 ? 0 : lookahead == 24 ? 1 : lookahead == 48 ? 2 : lookahead == 96 ? 3 : 4;
+        constexpr std::size_t lookaheads[] = {12, 24, 48, 96};
+        std::size_t           i = 0;
+        while (i < 4 && lookaheads[i] != lookahead) {
+            ++i;
+        }
+        return i;
     }
 
     // On the clicks and the seeded search the Q4.27 form stands over the ceiling by no more than double's
