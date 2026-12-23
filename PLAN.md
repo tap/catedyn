@@ -13,7 +13,7 @@ Each is the maintainer's, and settled. The E numbers are the breakout plan's.
 
 | | Decision |
 |---|---|
-| Y1 | **The line** (amends E2, 2026-12-21). A stage belongs in catedyn when its primary purpose is to control the level, dynamic range, peak amplitude or crest factor of an audio signal through processing derived from measurements of that signal or of a key. The processing may act on amplitude, phase, or both. General-purpose filters, delays, transforms and signal-analysis primitives belong to their respective libraries. A dynamics processor that employs them to achieve a dynamics objective belongs in catedyn. |
+| Y1 | **The line** (extends the E22 test, 2026-12-21). A stage belongs in catedyn when its primary purpose is to control the level, dynamic range, peak amplitude or crest factor of an audio signal through processing derived from measurements of that signal or of a key. The processing may act on amplitude, phase, or both. General-purpose filters, delays, transforms and signal-analysis primitives belong to their respective libraries. A dynamics processor that employs them to achieve a dynamics objective belongs in catedyn. |
 | Y2 | **Namespace `catedyn::`**, opened by `CATEDYN_BEGIN_NAMESPACE` and closed by `CATEDYN_END_NAMESPACE` (`include/catedyn/namespace.h`), an inline namespace inside it spelled by catenae's `CATENAE_CHECKS_NAMESPACE`, so a compiled function's name carries the check level and an object built at one level does not link into an image built at the other (E9). A trait of catenae's is specialised in `namespace catenae`. |
 | Y3 | **catenae is a checkout at a pin** (E26). No submodule and no `FetchContent`. The pin is `catenae.pin`; the checkout is `../catenae`, or where `CATEDYN_CATENAE_ROOT` names it; an including project's own `catenae::catenae` wins; configure stops when the checkout is not at the pin, unless `-DCATEDYN_CHECK_PIN=OFF` (`cmake/catedyn_catenae.cmake`). `scripts/fetch_catenae.sh` fetches it. |
 | Y4 | **The carried files were a script's output** (E20). Until the stages left catenae, catenae's copy was the source: the library, its batteries, its compile-fail cases, the examples' table headers and the requirement documents were `scripts/carry.py`'s output from catenae at the pin, made again when the pin moved, never edited by hand, and CI ran `scripts/carry.py --check`. Once catenae's pull request 151 removed them (its `294a956`) the script was retired, the pin moved past the removal, and the files became catedyn's own (section 5). |
@@ -29,6 +29,19 @@ Each is the maintainer's, and settled. The E numbers are the breakout plan's.
 | Y14 | **What the gate found in the carried code is catedyn's to mend, after the removal** (E37). Section 7.1 lists it and says how each was mended, once the carried files became catedyn's own. |
 | Y15 | **A spec's defaults** (catenae's CAT-STAGE-027; the maintainer's choices of 2026-12-18). `Spec{}` is made by its designer in every format the stage has and is what its name says, a time among its values a conventional one at 48 kHz, a member whose zero means none still zero: `compressor_spec{}` is 4:1 above -18 dB with a hard knee and no make-up, attack 480 frames and release 4,800; `limiter_spec{}` a ceiling of -1 dB, release 2,400; `expander_spec{}` 2:1 below -50 dB, at most 40 dB, no hold, attack 48 and release 4,800; and `agc_spec{}` a microphone's leveler, the maintainer's choice in place of the stage that does nothing (CDY-DYNAMICS-DESIGN-005, CDY-AGC-DESIGN-009). A spec written by position still names every member. They were written in catenae before the stages left it, on the branch of its pull request 150, and carried from `fce9586`, the last commit of catenae's that holds the dynamics with them; that pull request merged after the removal as `8362954`, where the pin stands since the carry was retired (Y4). A new spec gets defaults by the same rule. `gate_spec{}` is the gate the design measured: it opens at -50 dB and closes 6 dB below it, cuts 40 dB, attack 48 frames, hold 480 and release 4,800, the default expander's threshold, range and times with the two things a gate adds, neither zero, since at no hold a hysteresis changes nothing (CDY-GATE-026), the maintainer's choice of 2026-12-19. |
 | Y16 | **A Getting started of catedyn's own** (the maintainer's choice of 2026-12-19). The chapter that shows catenae used with a library that extends it is written here and not in catenae's Getting started, catedyn its example; such a library is called *a library built on catenae*. Not begun. |
+
+### Receive speech study
+
+The maintainer's decisions of 2026-12-22 govern one research round under Y1.
+The [audit response](docs/audits/2026-12-22-peak-reducer-design-response.md)
+records the choices. They leave Y11 and the Catenae pin in place.
+
+| # | Decision |
+|---|---|
+| RX1 | Minimize sample peak initially and investigate crest factor. Judge the chain and speaker separately at fixed volume and maximum usable volume. |
+| RX2 | Broaden the objective to useful speech output from constrained speakers. Run one bounded comparison under the [provisional stopping rules](docs/design/speech_experiments.md). Production adaptive processing and target optimization are on hold. A negative result is publishable. |
+| RX3 | Compare zero, 2.5, 5, 10 and 20 ms of added buffering plus an offline reference. Prefer at most 5 ms. Allow up to 10 ms only for demonstrated benefit with system approval. Investigate reuse of host buffers. |
+| RX4 | Complete the Python SyncAPF reference and an exhaustive finite grid. Keep sparse correlation experimental. A C++ fitted sketch depends on demonstrated opportunity beyond simpler alternatives. Defer a public fitted stage. |
 
 ## 2. What is here
 
@@ -162,9 +175,9 @@ shown.
 
 ## 8. The roadmap
 
-[Peak reduction for a loudspeaker](docs/design/peak_reducer.md) is a feasibility study under
-the revised Y1. Its place in the chain and any change to Y11 remain open.
-
+[Peak reduction for a loudspeaker](docs/design/peak_reducer.md) is one candidate in
+the [receive experiment](docs/design/speech_experiments.md). RX1–RX4 authorize
+a study. Adding a production stage would require a separate decision.
 
 In the maintainer's order (Y11). Each gets a design and a decision of its own here; the first, the
 gate, is designed (section 7's row). The breakout plan's section 8 says what each would show of the architecture and what it may

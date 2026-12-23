@@ -1,9 +1,11 @@
 # Peak reduction before the loudspeaker
 
-**Design and feasibility, 2026-12-21.** [Y1](../../PLAN.md) admits a measurement-driven
-phase processor. This study asks whether it earns its delay and CPU on 16 kHz mono
-receive speech. The choice of processor, its public interface and any change to Y11
-are open. Nothing here changes the Catenae pin, installs a stage or promises an output ceiling.
+**Research direction accepted 2026-12-22.** [RX1–RX4](../../PLAN.md) authorize
+one bounded comparison of useful speech output at 16 kHz mono. Production
+adaptive processing remains on hold. See the [audit response](../audits/2026-12-22-peak-reducer-design-response.md)
+and [experimental roadmap](speech_experiments.md). The existing six paths
+and assumed speaker loads below are the reproducible baseline. The expanded
+trials remain future work.
 
 ## 1. A decision the experiments can support
 
@@ -12,12 +14,18 @@ limiter and amplifier. Feed the echo canceller a time-aligned reference after
 the digital processing. Keep the limiter even when phase processing helps.
 A filter can raise the next peak. The transmit path and codec round trip are separate questions.
 
-Start the target trial with four and eight continuously running sections, dry and
-one fixed section as controls. Keep the fitted method as a quality comparator.
-The larger bank merits a trial because some clips lose headroom with the smaller
-one even when their group median improves. Look at the worst clip in each panel
-before trading memory for median gain. A favorable electrical result alone
-cannot justify a claim about audible loudness or intelligibility.
+Use absolute sample peak as the first real-time score. Compare crest factor
+as a scale-independent alternative with a silence rule and explicit scoring
+window. Track the energy lost to fades and the cost of switching. Then
+measure limiter activity, reconstructed peaks, output level and latency.
+Final acceptance depends on the mounted speaker, intelligibility and listener
+experience under realistic electrical and mechanical constraints.
+
+The [audit controls](../audits/2026-12-22-peak-reducer-design.md) reverse
+the median electrical ranking of the two banks when whole-clip RMS matching
+is removed. Even that comparison uses peak-normalized speech. Neither bank
+has demonstrated a product win. Keep both as research comparators alongside
+simpler solutions. Evaluate four sections first if a bank trial proceeds.
 
 Run the [reproduction commands](../sketches/peak_reducer/README.md) through
 `python execute.py` for every table and plot. The experiment records each
@@ -124,18 +132,24 @@ intelligibility cannot be inferred. Replace the proxy with mounted response
 and impedance measurements. In particular, characterize piezo mounting
 and current under high-frequency speech before choosing the driver.
 
-## 4. Proposed stage contract
+## 4. Conditional streaming contract
 
-- Explore `peak_reducer<S, Ch, Window, Hop, MaxDelay>` with an immutable
-  validated design and caller-owned state. The first trial is mono. For
+The following is a feasibility target if the [opportunity test](speech_experiments.md)
+supports a real-time prototype. No public template spelling is accepted.
+
+- Use an immutable validated design and caller-owned state. Keep History,
+  Lookahead, Hop and Transition independent of caller block size. The first trial is mono. For
   multiple channels share decisions and fade times, retain separate delay
   histories, sum per-channel correlations and score the worst channel.
   Test opposing polarities. Never use a mono sum as the sole detector.
 - Consume and return one interleaved frame at a time, in place if requested.
   Advance an internal clock independent of run partitioning. Emit zeros at
   startup for the fixed buffering delay and keep bypass aligned. Distinguish
-  this delay from frequency-dependent group delay. Pin the exact latency
-  only after scheduling has been demonstrated.
+  this delay from frequency-dependent group delay. Prove the release schedule,
+  including computation, before reporting buffering delay. Keep automatic
+  phase alignment unavailable unless the type actually meets the upstream
+  exact-latency contract. Preserve partial hops across calls. For offline
+  inputs reject incomplete frames or pad and crop before comparison.
 - Persistent state holds ring buffers, the active branch, transition, clocks
   and unfinished search. Workspace can be discarded between calls. No heap,
   waits, exceptions or unbounded iterations. Partition work per input frame.
@@ -153,54 +167,53 @@ and current under high-frequency speech before choosing the driver.
   requirements, compile-fail and link cases, C ABI examples and benchmarks.
   Keep the C++ stage and the reference model independently testable.
 
-## 5. Work in Catenae, in dependency order
+### Selection and continuity
 
-1. **Audit the pin and align scope.** At [8362954](https://github.com/tap/catenae/tree/83629541479c6ac66d7583ffe32ed31d0bfbd570)
-   record the E2 clarification in the breakout history. Reuse public delay
-   storage, peak_meter and true_peak_meter where their contracts match.
-   Check parallel composition for separate outputs before adding any API.
-2. **Add the general Schroeder section upstream.** First exercise fixed
-   positive delay with bounded feedback, reset, in-place processing, tail,
-   chunk invariance and float/double impulse, energy and frequency tests.
-   Evaluate Q15 with guard bits and saturation counters. A Q15 difference
-   needs 17 signed bits. A unit-magnitude frequency response does not
-   bound peak amplitude. Measure internal range before sharing storage.
-   Fixed banks can proceed after this step. Separately evaluate Werner's
-   normalized scattering realization [2] for modulation at fixed delay.
-   Its energy identity does not justify moving a delay tap.
-3. **Check correlation semantics upstream.** Existing
-   [autocorrelation](https://github.com/tap/catenae/blob/83629541479c6ac66d7583ffe32ed31d0bfbd570/include/catenae/autocorrelation.h)
-   includes past samples preceding the window. Compare lag rankings with
-   the finite-window reference on silence, onsets, falling levels and hop
-   boundaries. Reuse raw sums where appropriate. If needed, propose a
-   public finite-window or selected-lags analyzer, with 64-bit Q15 sums,
-   reference comparisons, overflow bounds and cost rows. No FFT dependency
-   is assumed. The bank requires neither analyzer extension.
-4. **Integrate only public releases.** In a separate catedyn PR advance
-   catenae.pin to a reviewed commit after upstream CI. Rerun both check
-   levels and the benchmark ratchet. Keep candidate ranking, gradient
-   search, activation, transition policy and limiter comparison in catedyn.
-   Extract a general fade only if a second use and contract justify it.
+Retain the active section's complete state. Warming a challenger requires a
+bound for omitted history at the actual gain, delay, arithmetic and maximum
+input. Include that bound in its acceptance margin. Preserve the incumbent
+on equality. For exact ties among improvements, test a documented ordering
+by delay then sign and reverse that order as a sensitivity trial. Pin the
+gain quantization, correlation ordering and threshold equality rules.
 
-## 6. Evidence before implementation
+Test the impulse pair at H−32 and H from the audit across offsets and
+polarities. A fade with initial weight zero cannot fix a peak already due.
+Compare a guard based on residual state with one additional validation hop,
+charging all future samples to latency. Retain the limiter even when the
+guard passes. Freeze a failed or late decision at the incumbent and carry
+its correct state forward. Verify the first output deadline at wrap, in
+place and with every-hop changes.
 
-1. Reproduce the Python baseline, then compare reference and C++ partitions
-   including empty calls and single frames. Test impulses crossing hops,
-   impulse pairs, tonal and clipped audio, silence, abrupt speech onset,
-   interpolation overshoot, reset and complete flush.
-2. Run real decoded calls at fixed calibrated volume with the product EQ
-   and limiter. Include different voices, codecs, noisy speech, competing
-   sound and high-frequency fricatives. Compare waveform, matched listening,
-   gain reduction, electrical margins and the worst regression per clip.
-3. Identify MCU, clock, MULS variant [3], available cycles and RAM. Measure
-   on board with production compiler, flash wait states and interrupt load.
-   Record worst callback including every-hop switches, stack watermark and
-   persistent bytes. Compare a GPIO timing trace with a dry harness.
-   QEMU and the multiply estimates cannot settle the deadline.
-4. Bench the mounted speakers at matched settings. Measure acoustic level,
-   intelligibility, amplifier clipping, excursion, distortion and protection.
-   Agree on limits before selection. If a fixed section or dry path is as
-   useful within measurement uncertainty, avoid the adaptive cost.
+## 5. Work in Catenae
+
+[Catenae PR 155](https://github.com/tap/catenae/pull/155) records SA1–SA4.
+The historical gain test is E22. E2 names the namespace.
+
+1. At [the current pin](https://github.com/tap/catenae/tree/83629541479c6ac66d7583ffe32ed31d0bfbd570),
+   use public meters where appropriate. Keep scoring and peak policy here.
+   The fixed-M section comes first upstream. Independent state per branch
+   is the storage baseline. Sharing input histories needs its own evidence.
+   Channel-group parallel composition does not fan out one input.
+2. Study fixed formats upstream concurrently with float and double. Require
+   guard and saturation analysis, exact decay to silence and actual storage
+   measurements. A future normalized modulated section for diffusion and
+   reverberation does not permit a live delay change.
+3. Keep running autocorrelation unchanged. Replay from rest is the finite
+   oracle. Distinguish lag 112, its neighbor and a full fallback search.
+   Prototype dense and sparse operations over a supplied window upstream.
+   Compare a shared lag vocabulary and an explicit buffered contract. Fixed
+   banks need neither an analyzer change nor a new abstraction.
+4. A fitted search chooses m at runtime. Require independent justification
+   for caller backing or compare bounded dispatch. Only advance catenae.pin
+   in a separate reviewed change after upstream CI. Rerun both check levels
+   and cost comparisons against the public API.
+
+## 6. Continuation decision
+
+Follow the [trial order and stopping rules](speech_experiments.md). Publish
+the reference, assumptions, failure cases and recommendation even if no
+adaptive processor ships. Do not infer a result for music or offline mastering
+from a receive speech decision.
 
 ## References
 

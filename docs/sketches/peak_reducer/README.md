@@ -5,6 +5,11 @@ Read the [design](../../design/peak_reducer.md) first. GitHub displays the execu
 notebooks. The MyST project uses the same three notebooks. These exploratory Python
 models live outside the notebooks that exercise catedyn's C ABI.
 
+These are the original offline controls. The [audit](../../audits/2026-12-22-peak-reducer-design.md)
+separates normalization and trim effects. The [next study](../../design/speech_experiments.md)
+defines calibrated comparisons and the stop decision. Keep new outputs separate
+so the controls remain reproducible.
+
 ## Reproduce the figures
 
 Run from this directory on Linux with CPython 3.11 or 3.12 and the Flite 2.2 runtime
@@ -23,9 +28,10 @@ python run.py
 python loads.py
 python checks.py
 python execute.py
+python audit/lead.py
 ```
 
-The last command executes each Python cell and refreshes the checked-in outputs
+The execute.py command executes each Python cell and refreshes the checked-in outputs
 with Matplotlib's Agg renderer. It runs code from these three notebooks and
 expects ordinary Python cells. JupyterLab can also run them after the first
 four scripts. To preview the book with the [MyST CLI](https://mystmd.org/guide),
