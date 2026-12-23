@@ -78,8 +78,9 @@ catedyn_add_icount(callmax_design_q31_gate icount/gate_design_main.cpp DEFINITIO
 catedyn_add_icount(broadcast_f32 icount/broadcast_main.cpp DEFINITIONS CATEDYN_BROADCAST_KIND=0)
 catedyn_add_icount(limiter_tp_f32 icount/broadcast_main.cpp DEFINITIONS CATEDYN_BROADCAST_KIND=1)
 catedyn_add_icount(callmax_design_broadcast icount/broadcast_design_main.cpp)
-# The rows unwrap a design made at run time, which links the check's handler, as catenae's svf rows do.
-foreach(_row IN ITEMS broadcast_f32 limiter_tp_f32)
+# The rows unwrap a design made at run time, which links the check's handler, as catenae's svf rows do;
+# the designer's row too, where Hexagon's clang keeps the chain's check out of line.
+foreach(_row IN ITEMS broadcast_f32 limiter_tp_f32 callmax_design_broadcast)
     target_link_libraries(catedyn_icount_${_row} PRIVATE catenae::trap_handler)
 endforeach()
 
