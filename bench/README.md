@@ -95,10 +95,11 @@ one-sided against its ceiling, the figure as recorded plus 3 %. The sets and the
 | `agc` | the microphone's and the programme's strips of `examples/leveling.h` in float |
 | `agc_fixed` | the microphone's strip in q31 |
 | `gate` | a stereo gate of `examples/gate_tables.h`, in float and in q31 |
+| `broadcast` | the programme of `examples/broadcast.h` in float and in q31, and its true-peak limiter alone, from the tables of `examples/broadcast_tables.h` |
 | `designers` | one `from_spec()` each of the compressor, the limiter, the expander, the stereo leveler and the gate, in float |
 | `designers_fixed` | the same five in q31 |
 
-On the four Arm keys catenae's `scripts/link_gate.py` reads them too (CTest, `-L link_gate`): the five
+On the four Arm keys catenae's `scripts/link_gate.py` reads them too (CTest, `-L link_gate`): the six
 probes of a stage whose designs are tables link no software-double or double-libm routine; where
 double is software (the M4, the M4F, the M33) the `designers` probe is refused, the gate's proof on
 this tree's images; and neither library nor any probe's object references an allocator. A ceiling is

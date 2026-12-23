@@ -68,12 +68,32 @@
     R(programme_meters, loudness, float, 3) \
     R(programme_meters, true_peak, float, 1)
 
+/* notebooks/broadcast.ipynb: the broadcast chain of examples/broadcast.h in float, in double from the designer and in
+   q31, each made from a rate, a target, a ceiling and a strength (0 none to 3 firm) too, with the gain its leveler
+   applies, read as an amplitude; and the true-peak limiter alone, made from a ceiling and a release. */
+#define CATEDYN_C_BROADCAST(X, J, M, D, P, R, K, Y, B, BK, Q, E) \
+    X(broadcast, float, 2, float, 2, 256, 16, 1536, 16, 1088, 16, broadcast) \
+    X(broadcast_f64, double, 2, double, 2, 384, 16, 2304, 16, 2112, 16, broadcast_f64) \
+    X(broadcast_q31, int32_t, 2, int32_t, 2, 256, 16, 1664, 16, 1600, 16, broadcast_q31) \
+    X(true_peak_ceiling, float, 2, float, 2, 64, 16, 1408, 16, 576, 16, true_peak_ceiling) \
+    M(broadcast, make, (double rate, double target_lufs, double ceiling_dbtp, int strength), \
+      (rate, target_lufs, ceiling_dbtp, strength)) \
+    M(broadcast_f64, make, (double rate, double target_lufs, double ceiling_dbtp, int strength), \
+      (rate, target_lufs, ceiling_dbtp, strength)) \
+    M(broadcast_q31, make, (double rate, double target_lufs, double ceiling_dbtp, int strength), \
+      (rate, target_lufs, ceiling_dbtp, strength)) \
+    M(true_peak_ceiling, make, (double ceiling_dbtp, double release_frames), (ceiling_dbtp, release_frames)) \
+    R(broadcast, gain, float, 1) \
+    R(broadcast_f64, gain, float, 1) \
+    R(broadcast_q31, gain, float, 1)
+
 /* Every section. */
 #define CATEDYN_C_MANIFEST(X, J, M, D, P, R, K, Y, B, BK, Q, E) \
     CATEDYN_C_DYNAMICS(X, J, M, D, P, R, K, Y, B, BK, Q, E) \
     CATEDYN_C_LEVELING(X, J, M, D, P, R, K, Y, B, BK, Q, E) \
     CATEDYN_C_DUCKING(X, J, M, D, P, R, K, Y, B, BK, Q, E) \
-    CATEDYN_C_LOUDNESS(X, J, M, D, P, R, K, Y, B, BK, Q, E)
+    CATEDYN_C_LOUDNESS(X, J, M, D, P, R, K, Y, B, BK, Q, E) \
+    CATEDYN_C_BROADCAST(X, J, M, D, P, R, K, Y, B, BK, Q, E)
 
 /* clang-format on */
 

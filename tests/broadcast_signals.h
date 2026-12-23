@@ -1,8 +1,8 @@
 // Copyright 2026 Timothy Place
 //
 // The signals the broadcast chain's battery reads the true-peak form's ceiling and a finer meter on,
-// written once from docs/sketches/broadcast's constructions.txt and search_signals.txt by the change
-// that added the battery, and data of record since: the clicks construct.py chose by a linear
+// written once from docs/sketches/broadcast's constructions.txt and search_signals.txt (at 75c8517) by
+// the change that added the battery, and data of record since: the clicks construct.py chose by a linear
 // programme, a victim under the ceiling and one click, stereo at +12 dBFS and at the chain's reach of
 // +19.72 dBFS and mono at the reach, at spread 6; the seeded search's signals, mono, its inputs bounded
 // at the reach, and at 0 dBFS at 48 frames; and the steady constructions, a period of 48 frames whose
