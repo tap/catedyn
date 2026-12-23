@@ -45,15 +45,24 @@ catenae_add_test_image(catedyn_tests_gate
 target_link_libraries(catedyn_tests_gate PRIVATE catedyn)
 target_include_directories(catedyn_tests_gate PRIVATE ../examples ../bench/icount)
 
+# The broadcast chain: its designer, the limiter's true-peak form against its model, and the limits
+# the design measured, on the signals tests/broadcast_signals.h holds and those its support makes.
+catenae_add_test_image(catedyn_tests_broadcast
+    SOURCES
+        test_broadcast.cpp
+        test_broadcast_limits.cpp)
+target_link_libraries(catedyn_tests_broadcast PRIVATE catedyn)
+
 # What must not compile: the carried cases, over catedyn's own fixtures where a case takes a stage
 # with a control, a key or a backing.
 catenae_add_compile_fail_cases(catedyn DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/compile_fail"
     INCLUDE_DIRECTORIES "${CMAKE_CURRENT_SOURCE_DIR}/fixtures" LINK_LIBRARIES catedyn)
 
 # What must and must not link: the designers' object at each level, into a probe of the dynamics'
-# designer and one of the gate's at each level.
+# designer, one of the gate's and one of the broadcast chain's at each level.
 foreach(_level IN ITEMS boundary audit)
-    add_library(catedyn_at_${_level} OBJECT EXCLUDE_FROM_ALL ../src/dynamics_design.cpp ../src/gate_design.cpp)
+    add_library(catedyn_at_${_level} OBJECT EXCLUDE_FROM_ALL ../src/broadcast_design.cpp ../src/dynamics_design.cpp
+                                                            ../src/gate_design.cpp)
     target_link_libraries(catedyn_at_${_level} PRIVATE catenae_link_headers_${_level} catedyn_headers
                                                        catenae::library_warnings catenae::no_exceptions
                                                        catenae::contraction)
@@ -77,5 +86,13 @@ foreach(_object IN ITEMS boundary audit)
                               SOURCES "${CMAKE_CURRENT_SOURCE_DIR}/link/calls_gate_designer.cpp" LEVEL ${_image}
                               LINK_LIBRARIES catedyn_headers catedyn_at_${_object} ${_expect}
                               NAME link.catedyn.gate_${_object}_into_${_image})
+        set(_expect)
+        if(NOT _object STREQUAL _image)
+            set(_expect EXPECT "catedyn::${_image}::detail::broadcast_refused|broadcast_refused@detail@${_image}@catedyn")
+        endif()
+        catenae_add_link_case(catedyn_link_broadcast_${_object}_into_${_image}
+                              SOURCES "${CMAKE_CURRENT_SOURCE_DIR}/link/calls_broadcast_designer.cpp" LEVEL ${_image}
+                              LINK_LIBRARIES catedyn_headers catedyn_at_${_object} ${_expect}
+                              NAME link.catedyn.broadcast_${_object}_into_${_image})
     endforeach()
 endforeach()

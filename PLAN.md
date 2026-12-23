@@ -54,10 +54,11 @@ uses of phase control open.
 `include/catedyn/` and `src/` are the library: `compressor`, `limiter`, `expander` and their
 designs (`dynamics_design.h`, the designer `src/dynamics_design.cpp`), their kernel
 (`detail/dynamics_kernel.h`), the leveler `agc` and its design, `detect`, what a stage takes
-its level of, and catedyn's own `gate` and its design (`gate.h`, `gate_design.h`, the designer
-`src/gate_design.cpp`). `catedyn/catedyn.h` includes every public header. `tests/` is the battery in
-four images (`catedyn_tests_dynamics`, `catedyn_tests_agc`, `catedyn_tests_detect`,
-`catedyn_tests_gate`), with the compile-fail cases (`tests/compile_fail/`), the link cases
+its level of, catedyn's own `gate` and its design (`gate.h`, `gate_design.h`, the designer
+`src/gate_design.cpp`), and the broadcast chain (`broadcast.h`, `broadcast_design.h`, the designer of
+its parts `src/broadcast_design.cpp`) with the limiter's true-peak form. `catedyn/catedyn.h` includes
+every public header. `tests/` is the battery in five images (`catedyn_tests_dynamics`,
+`catedyn_tests_agc`, `catedyn_tests_detect`, `catedyn_tests_gate`, `catedyn_tests_broadcast`), with the compile-fail cases (`tests/compile_fail/`), the link cases
 (`tests/link/`) and catedyn's own fixtures (`tests/fixtures/catedyn_fixtures/`). `examples/` holds
 the table headers the battery and the rows include, and the examples' programs (`dynamics.cpp`,
 `leveling.cpp`, `ducking.cpp`), which CTest runs. `capi/` is the C ABI under the prefix
@@ -65,7 +66,7 @@ the table headers the battery and the rows include, and the examples' programs (
 the shared target `catedyn_c`, whose battery and C11 consumer are `tests/capi/`. `notebooks/` holds
 the executed notebooks over it, through the bridge `notebooks/catedyn_py.py`, and their figures are
 `guide/src/figures/<notebook>/`. `bench/` holds the ratchet's three workloads of
-the dynamics and the gate's two, each row gated against `bench/baselines.json` (section 6,
+the dynamics, the gate's two and the broadcast chain's two, each row gated against `bench/baselines.json` (section 6,
 `bench/README.md`). `requirements/` holds the StrictDoc documents. `docs/design/` holds a stage's design while it is
 decided and built, over a throwaway sketch in `docs/sketches/` that goes with its last pull request. `NOTICE.md` lists what was carried and
 what is written here from catenae's.
@@ -74,8 +75,9 @@ Written here, never carried: the build (`CMakeLists.txt`, `cmake/`, `tests/CMake
 namespace's macros and the umbrella, the fixtures, the C ABI's header (`capi/catedyn_c.h`), its
 battery and the notebooks' bridge, the composition of two bands (`tests/test_multiband.cpp`), the tables' test
 (`tests/test_tables.cpp`), the link probes, the bench's build (`bench/CMakeLists.txt`), `scripts/fetch_catenae.sh`,
-`workshop.toml` and the workflows; and the gate, all of it: its headers, designer, battery,
-requirements, compile-fail and link cases, tables and rows.
+`workshop.toml` and the workflows; and the gate and the broadcast chain, all of each: its headers,
+designer, battery, requirements, compile-fail and link cases, tables and rows, and the limiter's
+true-peak form.
 
 ## 3. The rules adopted from catenae
 
@@ -165,6 +167,7 @@ The breakout plan's rows that are catedyn's:
 | CB8 | **The pages and the probes**: the examples' programs, the C ABI's sections, the notebooks, catedyn's guide (Dynamics, Leveling, keyed dynamics), and the probe sets with their ceilings and link gates. | Its first pull request is written: the programs `dynamics`, `leveling` and `ducking`, carried with `examples/flush_to_zero.h` and the whole of `examples/loudness.h` (the leveling program measures with its `programme_meters`, so the K-weighting table written here for CB5 gave way to catenae's header, carried); the C ABI, its four sections (`dynamics`, `leveling`, `ducking` and `loudness`, the leveling notebook's instrument) and its manifest and export list carried, its header, build, battery and consumer written here, catenae's `capi/catenae_c.cpp` compiled for this manifest; and the three notebooks, taken once and executed against `catedyn_c` in the environment catenae's `notebooks/requirements.txt` pins, their figures the same bytes as catenae's, checked again by CI's notebooks job. The second is written too: the probe sets `dynamics`, `dynamics_fixed`, `agc`, `agc_fixed`, `gate`, `designers` and `designers_fixed` (`bench/probe/`, named in `workshop.toml`'s `[ceilings]`), measured by catenae's `scripts/ceilings.py --root .` on the five cross keys against `bench/ceilings.json`, their ceilings Bench run 50317648561's, and the link-stage gate's tests on the Cortex-M keys (no software double in a chain's image, a designer made at run time linking it where double is software, no allocator in the libraries or the probes); and the site, catenae's `scripts/build_site.sh .` over this tree: the guide (About, Dynamics, Leveling, Ducking and de-essing, Fixed point, Glossary, `guide/`), the reference (`docs/Doxyfile`) and the requirements with catenae's beside them, built by `.github/workflows/docs.yml` and kept as an artifact. |
 | The defaults | **The four specs' defaults** (Y15): the pin moved to catenae's `fce9586` and the carry was run again, its last run, which changes the two design headers, their two requirement documents and five batteries. | Written. Nothing of catedyn's own leaned on a default's zero: its tests, probes and link case name each member they read. |
 | The gate's defaults | **`gate_spec{}`** (Y15): the default expander's threshold, range and times, with 6 dB of hysteresis and a hold of 480 frames, made in every format (CDY-GATE-026). | Written. |
+| The broadcast chain | The roadmap's second (Y17), in four pull requests (the design's section 13): catenae's interpolator, then the chain in float and double, fixed point, and the pages. | catenae's part is its pull request 167 (`catenae/true_peak_interpolator.h`), the pin at its head. The second is written: the limiter's `Peak` tag and true-peak form in float and double, `broadcast_spec`, `broadcast_strength`, `broadcast_preset`, `broadcast_parts_for` and `broadcast_designer`, the battery in an image of its own, `catedyn_tests_broadcast` (`tests/test_broadcast.cpp`, `test_broadcast_limits.cpp`, over `tests/broadcast_support.h` and the generated signals `tests/broadcast_signals.h`), its requirements `requirements/broadcast.sdoc` (CDY-BROADCAST-001 to 018, its limits 011 to 018) and CDY-LIMITER-009 to 016, three compile-fail cases, a link case at each level, and the rows `broadcast_f32`, `limiter_tp_f32` and `callmax_design_broadcast`. |
 | The retirement | **The carried files become catedyn's own**, after catenae's removal (its CB9, pull request 151, `294a956`): the pin moved past it, to `8362954`, where catenae's pull request 150, whose branch holds `fce9586`, merged after the removal; the script and its check retired, every row of the ratchet against `bench/baselines.json`, the requirements' numbers closed up (Y5), and section 7.1's three findings mended. | Written. |
 
 ### 7.1 Mended once the carried files were catedyn's
@@ -186,7 +189,7 @@ be resolved in the chain's first pull request.
 
 | | What | State |
 |---|---|---|
-| CDY-LIMITER-006 | **In double an infinity leaves the limiter as the ceiling.** The requirement says a sample not finite in leaves not finite out. In float the largest reduction, 128 nepers, underflows the gain and an infinity's own output is not finite; in double exp(-128) is 2.6e-56, so the infinity times its gain stays infinite and the last hold returns the ceiling, and no output sample is not finite. The requirement's test runs float alone (`tests/test_dynamics.cpp`). | Decided (Y17, 2026-12-23): the requirement is amended to say each format's rule, the stage unchanged, in the chain's first pull request. |
+| CDY-LIMITER-006 | **In double an infinity leaves the limiter as the ceiling.** The requirement says a sample not finite in leaves not finite out. In float the largest reduction, 128 nepers, underflows the gain and an infinity's own output is not finite; in double exp(-128) is 2.6e-56, so the infinity times its gain stays infinite and the last hold returns the ceiling, and no output sample is not finite. The requirement's test runs float alone (`tests/test_dynamics.cpp`). | Decided (Y17, 2026-12-23) and resolved in the chain's first pull request: CDY-LIMITER-006 says each format's rule, in float an output not finite and in double a not-a-number not a number and an infinity the ceiling with its sign, both tested; the stage unchanged, no bit moved. |
 
 ## 8. The roadmap
 

@@ -80,7 +80,19 @@ revised by each (the two `-response.md` files beside them). The sketch as each a
 in `as_audited/` and `as_audited2/`, and the sketch goes with the chain's last pull request. For
 `PLAN.md` 7.2 the maintainer chose that CDY-LIMITER-006 is amended to state each format's rule. Its
 four pull requests are the design's section 13: catenae's interpolator first, then the chain in
-float and double, fixed point, and the pages.
+float and double, fixed point, and the pages. The second is written, over catenae's pull request 167 at the pin:
+the limiter's `Peak` tag (`peak::sample`, the default, bit for bit what it was, and
+`peak::true_peak`), `broadcast_design.h` (`broadcast_spec`, `broadcast_strength`, `broadcast_preset`,
+`broadcast_parts` and `broadcast_parts_for`, the designer of the parts `src/broadcast_design.cpp`) and
+`broadcast.h` (`broadcast_types`, `broadcast_chain` and `broadcast_designer`), in float and double; the
+battery in an image of its own, `catedyn_tests_broadcast` (`tests/test_broadcast.cpp`,
+`test_broadcast_limits.cpp`, over `tests/broadcast_support.h` and the generated signals
+`tests/broadcast_signals.h`), its requirements `requirements/broadcast.sdoc` (CDY-BROADCAST-001 to
+018, its limits 011 to 018) and CDY-LIMITER-009 to 016 with 006 amended, three compile-fail cases
+(`limiter_true_peak_lookahead`, `limiter_peak_not_a_tag`, `broadcast_no_channel`), a link case at each
+level, and the rows `broadcast_f32`, `limiter_tp_f32` and `callmax_design_broadcast`
+(`bench/icount/broadcast_main.cpp`, `broadcast_design_main.cpp`), their baselines from the first Bench
+run that measures them.
 
 **The four specs have defaults** (Y15, catenae's rule CAT-STAGE-027 and the maintainer's choices of
 2026-12-18): `compressor_spec{}`, `limiter_spec{}` and `expander_spec{}` are made by their designers

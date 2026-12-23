@@ -73,6 +73,16 @@ endforeach()
 catedyn_add_icount(callmax_design_gate icount/gate_design_main.cpp)
 catedyn_add_icount(callmax_design_q31_gate icount/gate_design_main.cpp DEFINITIONS CATEDYN_GATE_Q31=1)
 
+# The broadcast chain at EBU R 128 and the limiter's true-peak form alone, in float, on the design's
+# counted signal; and what one broadcast_designer<float, 2>::from_spec() costs (QEMU keys only).
+catedyn_add_icount(broadcast_f32 icount/broadcast_main.cpp DEFINITIONS CATEDYN_BROADCAST_KIND=0)
+catedyn_add_icount(limiter_tp_f32 icount/broadcast_main.cpp DEFINITIONS CATEDYN_BROADCAST_KIND=1)
+catedyn_add_icount(callmax_design_broadcast icount/broadcast_design_main.cpp)
+# The rows unwrap a design made at run time, which links the check's handler, as catenae's svf rows do.
+foreach(_row IN ITEMS broadcast_f32 limiter_tp_f32)
+    target_link_libraries(catedyn_icount_${_row} PRIVATE catenae::trap_handler)
+endforeach()
+
 # --- The size and stack probes -----------------------------------------------------------
 # catedyn_probe_<set> (sizes, from its map) and catedyn_stack_<set> (the stack painted and bounded),
 # built as catenae's are and measured by catenae's scripts/ceilings.py --root over this tree's

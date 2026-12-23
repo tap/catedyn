@@ -35,7 +35,7 @@ include(cmake/catedyn_catenae.cmake)
 add_library(catedyn_headers INTERFACE)
 target_include_directories(catedyn_headers INTERFACE "$<BUILD_INTERFACE:${PROJECT_SOURCE_DIR}/include>")
 
-add_library(catedyn STATIC src/dynamics_design.cpp src/gate_design.cpp)
+add_library(catedyn STATIC src/broadcast_design.cpp src/dynamics_design.cpp src/gate_design.cpp)
 add_library(catedyn::catedyn ALIAS catedyn)
 target_link_libraries(catedyn PUBLIC catenae::catenae catedyn_headers
                               PRIVATE catenae::library_warnings catenae::no_exceptions catenae::contraction)
