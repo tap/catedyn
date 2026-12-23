@@ -113,6 +113,7 @@ namespace {
                     double(lat.deviation), chain.tail_frames(), chain.practical_tail_frames());
         EXPECT_GE(lat.nominal, 60.0f);
         EXPECT_LT(lat.nominal, 60.01f);
+        EXPECT_NEAR(double(lat.deviation), 444.2, 0.05);
         const bool is_float = std::is_same<format, float>::value;
         EXPECT_EQ(chain.practical_tail_frames(), is_float ? 10159u : 10176u);
         EXPECT_EQ(chain.tail_frames(), is_float ? 98169u : 769881u);
@@ -269,6 +270,14 @@ namespace {
                                                              .with_q(0.70710678118654752440))
                 .error();
         EXPECT_EQ(why(s.with_corner(0.6)), corner);
+        // The parts in the chain's order: a corner not a number is the high-pass's invalid_argument,
+        // ahead of the K-weighting's out_of_range at 3 kHz and of the leveler's and the compressor's
+        // at a target of -400 LUFS. Past the high-pass each part refuses with out_of_range alone.
+        ASSERT_EQ(why(s.with_sample_rate_hz(3000.0)), status::out_of_range) << "the K-weighting's";
+        ASSERT_EQ(why(s.with_target_lufs(-400.0)), status::out_of_range) << "the leveler's";
+        EXPECT_EQ(why(s.with_corner(nan)), status::invalid_argument);
+        EXPECT_EQ(why(s.with_corner(nan).with_sample_rate_hz(3000.0)), status::invalid_argument);
+        EXPECT_EQ(why(s.with_corner(nan).with_target_lufs(-400.0)), status::invalid_argument);
     }
 
     // The designs it makes are each part's designer's of the design's table.
@@ -526,28 +535,30 @@ namespace {
         EXPECT_FALSE(std::isfinite(with_nan[1060])) << "its own output";
         const auto  with_inf = around<format>(std::numeric_limits<format>::infinity());
         std::size_t zeros    = 0;
-        std::size_t down     = 0;
+        std::size_t up       = with_inf.size();              // the first frame past it not more than 1 dB below
         for (std::size_t i = 60; i < with_inf.size(); ++i) { // past the line's 60 frames
             zeros += is_zero(with_inf[i]) ? 1U : 0U;
-            if (i != 1060 && !is_zero(clean[i]) && std::fabs(with_inf[i]) < format(0.89125) * std::fabs(clean[i])) {
-                down = i;
+            const bool below = std::fabs(with_inf[i]) < format(0.89125) * std::fabs(clean[i]);
+            if (i > 1060 && up == with_inf.size() && !is_zero(clean[i]) && !below) {
+                up = i;
             }
         }
         std::printf(
-            "[ broadcast ] an infinity: %zu samples exactly 0, more than 1 dB below the clean run until frame %zu\n",
-            zeros, down);
+            "[ broadcast ] an infinity: %zu frames exactly 0, more than 1 dB below the clean run to frame %zu\n", zeros,
+            up);
         if (std::is_same<format, float>::value) {
 #if !defined(__hexagon__)
             EXPECT_FALSE(std::isfinite(with_inf[1060])) << "in float the gain underflows";
 #endif
-            EXPECT_GT(zeros, 600u);
+            EXPECT_GT(zeros, 1000u);
+            EXPECT_LT(zeros, 1150u);
         }
         else {
             const auto d = *catedyn::limiter_design<format>::from_spec(catedyn::limiter_spec{});
             EXPECT_EQ(with_inf[1060], d.numbers().ceiling) << "in double the last hold";
             EXPECT_EQ(zeros, 0u);
         }
-        EXPECT_GT(down, 1060u + 12000u) << "128 nepers release";
+        EXPECT_GT(up, 1060u + 12000u) << "128 nepers release, every frame between more than 1 dB below";
     }
 
     // In the sample form a double infinity leaves as the ceiling, with its sign, and a NaN as a NaN.

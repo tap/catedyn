@@ -115,6 +115,11 @@ It returns ``invalid_argument`` for a rate not finite or not positive, then for 
 then for a target above the ceiling; then each part's designer's status, in the chain's order: the
 high-pass, the K-weighting, the leveler, the compressor, the limiter. Otherwise the chain.
 <<<
+RATIONALE: >>>
+A caller reads the first thing wrong. Of the parts' designers only the high-pass's refuses a spec the
+designer passes with ``invalid_argument``, a corner not a number; past it each part refuses with
+``out_of_range`` alone, so the order is seen in the status between the high-pass and the rest.
+<<<
 
 [REQUIREMENT]
 UID: CDY-BROADCAST-008

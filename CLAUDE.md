@@ -88,8 +88,9 @@ the limiter's `Peak` tag (`peak::sample`, the default, bit for bit what it was, 
 battery in an image of its own, `catedyn_tests_broadcast` (`tests/test_broadcast.cpp`,
 `test_broadcast_limits.cpp`, over `tests/broadcast_support.h` and the generated signals
 `tests/broadcast_signals.h`), its requirements `requirements/broadcast.sdoc` (CDY-BROADCAST-001 to
-018, its limits 011 to 018) and CDY-LIMITER-009 to 016 with 006 amended, three compile-fail cases
-(`limiter_true_peak_lookahead`, `limiter_peak_not_a_tag`, `broadcast_no_channel`), a link case at each
+018, its limits 011 to 018) and CDY-LIMITER-009 to 016 with 006 amended, five compile-fail cases
+(`limiter_true_peak_lookahead`, `limiter_peak_not_a_tag`, `limiter_true_peak_fixed_point`,
+`broadcast_no_channel`, `broadcast_fixed_point`), a link case at each
 level, and the rows `broadcast_f32`, `limiter_tp_f32` and `callmax_design_broadcast`
 (`bench/icount/broadcast_main.cpp`, `broadcast_design_main.cpp`), their baselines from the first Bench
 run that measures them.
