@@ -62,7 +62,7 @@ namespace {
 
     /// The index of a look-ahead among 12, 24, 48, 96 and 192.
     std::size_t column(std::size_t lookahead) {
-        return lookahead == 12 ? 0 : lookahead == 24 ? 1 : lookahead == 48 ? 2 : lookahead == 96 ? 3 : 4;
+        return lookahead == 12 ? 0U : lookahead == 24 ? 1U : lookahead == 48 ? 2U : lookahead == 96 ? 3U : 4U;
     }
 
     /// The larger of the click's and the search's figures at each look-ahead in double, dB, rounded up
@@ -78,8 +78,8 @@ namespace {
             const signal x(c.x, c.x + c.channels * c.frames);
             const double d = over_any<double>(c.channels, c.lookahead, x);
             const double f = over_any<float>(c.channels, c.lookahead, x);
-            std::printf("[ broadcast ] click L %3zu %s at %+6.2f dBFS: over by %+.4f dB in double, %+.4f in float\n",
-                        c.lookahead, c.channels == 1 ? "mono  " : "stereo", c.click_dbfs, d, f);
+            std::printf("[ broadcast ] click L %3u %s at %+6.2f dBFS: over by %+.4f dB in double, %+.4f in float\n",
+                        static_cast<unsigned>(c.lookahead), c.channels == 1 ? "mono  " : "stereo", c.click_dbfs, d, f);
             worst[0][column(c.lookahead)] = std::max(worst[0][column(c.lookahead)], d);
             worst[1][column(c.lookahead)] = std::max(worst[1][column(c.lookahead)], f);
         }
@@ -88,8 +88,8 @@ namespace {
             const double d = over_any<double>(1, s.lookahead, x);
             const double f = over_any<float>(1, s.lookahead, x);
             std::printf(
-                "[ broadcast ] search L %3zu bounded at %+6.2f dBFS: over by %+.4f dB in double, %+.4f in float\n",
-                s.lookahead, s.bound_dbfs, d, f);
+                "[ broadcast ] search L %3u bounded at %+6.2f dBFS: over by %+.4f dB in double, %+.4f in float\n",
+                static_cast<unsigned>(s.lookahead), s.bound_dbfs, d, f);
             worst[0][column(s.lookahead)] = std::max(worst[0][column(s.lookahead)], d);
             worst[1][column(s.lookahead)] = std::max(worst[1][column(s.lookahead)], f);
         }
@@ -141,7 +141,7 @@ namespace {
         for (const signal& x : the_family()) {
             worst = std::max(worst, over<S, 2, L>(x));
         }
-        std::printf("[ broadcast ] the family at L %3zu in %s: over by at most %+.5f dB\n", L,
+        std::printf("[ broadcast ] the family at L %3u in %s: over by at most %+.5f dB\n", static_cast<unsigned>(L),
                     sizeof(S) == 4 ? "float " : "double", worst);
         return worst;
     }
@@ -203,23 +203,21 @@ namespace {
     // @relation(CDY-LIMITER-015, scope=function)
     TEST(broadcast_limits, PhaseZeroReadsASteadyLevelHigh) {
         const std::size_t frames = 2 * broadcast_test::k_rate;
-        signal            dc(2 * frames, 2.0);
-        signal            tone(2 * frames);
-        for (std::size_t f = 0; f < frames; ++f) {
-            const double v  = 2.0 * std::sin(2.0 * broadcast_test::k_pi * 100.0 * static_cast<double>(f) / 48000.0);
-            tone[2 * f]     = v;
-            tone[2 * f + 1] = v;
-        }
-        const std::size_t from = 90000;
+        const std::size_t from   = 90000;
         for (const bool is_dc : {true, false}) {
-            const signal y    = through_form<float, 2, 48>(is_dc ? dc : tone);
-            double       peak = 0.0;
-            for (std::size_t i = 2 * from; i < y.size(); ++i) {
+            signal x(frames, 2.0); // mono, one signal at a time, for the boards' memory
+            for (std::size_t f = 0; !is_dc && f < frames; ++f) {
+                x[f] = 2.0 * std::sin(2.0 * broadcast_test::k_pi * 100.0 * static_cast<double>(f) / 48000.0);
+            }
+            const signal y = through_form<float, 1, 48>(x);
+            signal().swap(x);
+            double peak = 0.0;
+            for (std::size_t i = from; i < y.size(); ++i) {
                 peak = std::max(peak, std::fabs(y[i]));
             }
-            const signal tail(y.begin() + static_cast<std::ptrdiff_t>(2 * from), y.end());
-            const double sample = broadcast_test::db(is_dc ? std::fabs(y[2 * 95000]) : peak);
-            const double annex  = broadcast_test::annex2_db<2>(tail);
+            const signal tail(y.begin() + static_cast<std::ptrdiff_t>(from), y.end());
+            const double sample = broadcast_test::db(is_dc ? std::fabs(y[95000]) : peak);
+            const double annex  = broadcast_test::annex2_db<1>(tail);
             std::printf("[ broadcast ] %s at +6 dBFS settles at %+.4f dBFS, Annex 2 %+.4f dB TP\n",
                         is_dc ? "DC         " : "100 Hz tone", sample, annex);
             EXPECT_NEAR(sample, is_dc ? -1.0167 : -1.0155, 0.0005);
@@ -332,9 +330,9 @@ namespace {
     TEST(broadcast_limits, EbusSignals) {
         using broadcast_test::sine_segments;
         const signal cases[4] = {
-            sine_segments({{-23.0, 960000}}), sine_segments({{-36.0, 480000}, {-23.0, 2880000}, {-36.0, 480000}}),
-            sine_segments({{-72.0, 480000}, {-36.0, 480000}, {-23.0, 2880000}, {-36.0, 480000}, {-72.0, 480000}}),
-            sine_segments({{-26.0, 960000}, {-20.0, 964800}, {-26.0, 960000}})};
+            sine_segments({{-23.0, 960000U}}), sine_segments({{-36.0, 480000U}, {-23.0, 2880000U}, {-36.0, 480000U}}),
+            sine_segments({{-72.0, 480000U}, {-36.0, 480000U}, {-23.0, 2880000U}, {-36.0, 480000U}, {-72.0, 480000U}}),
+            sine_segments({{-26.0, 960000U}, {-20.0, 964800U}, {-26.0, 960000U}})};
         const int names[4] = {1, 3, 4, 5};
         for (std::size_t i = 0; i < 4; ++i) {
             for (const broadcast_strength s : {broadcast_strength::none, broadcast_strength::firm}) {
@@ -353,7 +351,7 @@ namespace {
             }
         }
         const signal x =
-            sine_segments({{-50.0, 960000}, {-35.0, 960000}, {-20.0, 960000}, {-35.0, 960000}, {-50.0, 960000}});
+            sine_segments({{-50.0, 960000U}, {-35.0, 960000U}, {-20.0, 960000U}, {-35.0, 960000U}, {-50.0, 960000U}});
         const signal y = through_chain<double>(broadcast_spec{}.with_strength(broadcast_strength::none), x);
         std::printf("[ broadcast ] Tech 3342 case 4, none: each segment's end raised by");
         double last = 0.0;

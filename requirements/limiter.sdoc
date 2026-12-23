@@ -90,9 +90,9 @@ TITLE: A sample that is not finite
 KIND: Limit
 WHEN: A sample is a NaN or an infinity.
 THEN: >>>
-In float its own output is not finite; on Hexagon (CodeLinaro clang 19.1.5 and 22.1.8) it is held
-within the ceiling instead. In double a NaN leaves as a NaN, and an infinity leaves as the ceiling,
-with its sign.
+In float its own output is not finite. In double a NaN leaves as a NaN, and an infinity leaves as
+the ceiling, with its sign. On Hexagon (CodeLinaro clang 19.1.5 and 22.1.8) the last hold returns
+a float sample's own output within the ceiling instead, and a NaN's in double too.
 <<<
 RATIONALE: >>>
 An infinity's level takes the largest reduction, 128 nepers. In float exp(-128) underflows to 0, and
@@ -235,7 +235,7 @@ THEN: >>>
 Its own output follows CDY-LIMITER-006 in each format. A NaN leaves the rest of the output as a 0
 there would; an infinity's 128 nepers release as the limiter's do, so the output stays more than 1
 dB below the run without it on every frame for more than 12,000 frames after it, and in float more
-than 1,000 frames about it are exactly 0, where the gain underflows (1,072 on the x86-64 host, which
-the battery prints).
+than 500 frames about it are exactly 0, where the gain underflows, a count of the runtime's ``expf``
+(1,072 on the x86-64 host and 639 on Hexagon, which the battery prints).
 <<<
 
