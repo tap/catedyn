@@ -2,7 +2,7 @@
 
 Read the [design](../../design/peak_reducer.md) first. GitHub displays the executed
 [receive](receive.ipynb), [speaker](speakers.ipynb) and [Cortex-M0](cortex-m0.ipynb)
-notebooks. The MyST project uses the same three notebooks. These exploratory Python
+notebooks. The MyST project also includes the [decision notebook](decision.ipynb) and its [study report](RESULTS.md). These exploratory Python
 models live outside the notebooks that exercise catedyn's C ABI.
 
 These are the original offline controls. The [audit](../../audits/2026-12-22-peak-reducer-design.md)
@@ -32,9 +32,9 @@ python audit/lead.py
 ```
 
 The execute.py command executes each Python cell and refreshes the checked-in outputs
-with Matplotlib's Agg renderer. It runs code from these three notebooks and
+with Matplotlib's Agg renderer. It runs code from these four notebooks and
 expects ordinary Python cells. JupyterLab can also run them after the first
-four scripts. To preview the book with the [MyST CLI](https://mystmd.org/guide),
+four baseline scripts. The decision notebook uses the checked-in summaries. To preview the book with the [MyST CLI](https://mystmd.org/guide),
 run `myst start` here. The CLI is optional. Rendering can vary with fonts and
 Flite versions. Run the sweep in a clean directory without extra speech files.
 
@@ -58,3 +58,23 @@ Flite versions. Run the sweep in a clean directory without extra speech files.
 
 Remove speech/, outputs/ and generated CSVs when done. Keep the code, inputs and
 execution command with any results used to select a production algorithm.
+
+## Reproduce the bounded receive study
+
+From the same environment and clean speech directory, after generate.py,
+use a C++17 compiler and the pinned Python packages. The offline grid
+library only scores complete clips. No C ABI or downstream pin changes.
+
+```sh
+export OPENBLAS_NUM_THREADS=1
+g++ -std=c++17 -O3 -fPIC -shared -ffp-contract=off -Wall -Wextra -Werror grid.cpp -o grid.so
+python opportunity.py
+python trial.py
+python report.py
+python validate.py
+python collision.py
+python -c 'from pathlib import Path; from execute import refresh; refresh(Path("decision.ipynb"))'
+```
+
+The sweep regenerates trial.csv locally. Preserve the [summary](summary.csv),
+[constraints](constraints.csv) and [finite search](opportunity.csv) for review.

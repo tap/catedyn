@@ -5,3 +5,6 @@
 /_build/
 __pycache__/
 .ipynb_checkpoints/
+
+/trial.csv
+/grid.so

@@ -1,6 +1,8 @@
 <!-- Copyright 2026 Timothy Place -->
 
 # Useful speech output from constrained loudspeakers
+**Feature branch result.** Read the [synthetic study and decision](../sketches/peak_reducer/RESULTS.md). The calibrated hardware and listening portion remains open.
+
 
 **One bounded research round, 2026-12-22.** Decisions [RX1–RX4](../../PLAN.md)
 govern the [peak reducer design](peak_reducer.md). This is a protocol for

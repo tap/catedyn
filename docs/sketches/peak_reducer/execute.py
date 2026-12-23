@@ -1,5 +1,5 @@
 # Copyright 2026 Timothy Place
-"""Refresh this sketch's three Python-only notebooks without a Jupyter server."""
+"""Refresh this sketch's Python notebooks without a Jupyter server."""
 import base64
 import contextlib
 import io
@@ -38,3 +38,4 @@ def refresh(path):
 if __name__ == '__main__':
     for name in ('receive','speakers','cortex-m0'):
         refresh(Path(name+'.ipynb'))
+    refresh(Path('decision.ipynb'))
