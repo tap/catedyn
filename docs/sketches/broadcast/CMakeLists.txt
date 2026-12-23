@@ -37,3 +37,10 @@ if(NOT CMAKE_CROSSCOMPILING)
     target_include_directories(lead PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
     target_link_libraries(lead PRIVATE catedyn catenae::trap_handler catenae::contraction Threads::Threads)
 endif()
+
+# The lead's checks of the second audit (docs/audits/2026-12-23-broadcast-design-second.md), over the sketch as revised.
+if(NOT CMAKE_CROSSCOMPILING)
+    add_executable(lead2 audit2/lead.cpp)
+    target_include_directories(lead2 PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
+    target_link_libraries(lead2 PRIVATE catedyn catenae::trap_handler catenae::contraction Threads::Threads)
+endif()

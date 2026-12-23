@@ -7,7 +7,9 @@
 and audited on 2026-12-23 (`docs/audits/2026-12-23-broadcast-design.md`), he answered the audit's
 fourteen questions the same day, each as recommended (B13 to B26), and the design and its sketch
 are revised by them and by every finding (`docs/audits/2026-12-23-broadcast-design-response.md`).
-Section 11 holds the values B19 and B22 leave to him.**
+Section 11 holds the values B19 and B22 leave to him. The revision was audited again the same day
+(`docs/audits/2026-12-23-broadcast-design-second.md`, 7 major findings among 50), whose questions
+Q5 to Q10, and Q1 to Q4 put again, are his before this document is revised a second time.**
 
 This is the roadmap's second item (`PLAN.md` section 8, Y11), the broadcast chain of catenae's
 breakout plan (`docs/design/breakout.md` in catenae, section 8): a high-pass, the leveler, a

@@ -57,3 +57,14 @@ the target `lead` of the same build, over `as_audited/`, so it prints what the r
 cmake --build build-broadcast --target lead
 build-broadcast/lead all > docs/sketches/broadcast/audit/lead.txt
 ```
+
+`audit2/lead.cpp` and `audit2/lead2.py` are the lead's checks of the second audit
+(`docs/audits/2026-12-23-broadcast-design-second.md`), over the revised sketch: `lead.cpp` is the
+target `lead2` of the same build, and `lead2.py` runs it, in the notebooks' pinned environment, to
+build and check the constructions of findings 1 and 3. `audit2/lead.txt` is both programs' output:
+
+```sh
+cmake --build build-broadcast --target lead2
+(build-broadcast/lead2 all; python3 docs/sketches/broadcast/audit2/lead2.py build-broadcast/lead2 all) \
+    > docs/sketches/broadcast/audit2/lead.txt
+```
