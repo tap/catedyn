@@ -466,7 +466,7 @@ namespace {
     /// The index of a look-ahead among 12, 24, 48, 96 and 192.
     std::size_t column(std::size_t lookahead) {
         constexpr std::size_t lookaheads[] = {12, 24, 48, 96};
-        std::size_t           i = 0;
+        std::size_t           i            = 0;
         while (i < 4 && lookaheads[i] != lookahead) {
             ++i;
         }
