@@ -58,7 +58,10 @@ and every other row the same instructions and checksum. `callmax_design_agc` and
 merge of `main` brought the specs' defaults and the pin moved to catenae's `8362954`: the same
 checksums, and 525 to 551 instructions more on each Arm key (the counted region builds the spec,
 `agc_spec{}` and nine `with_` copies), none on Hexagon; every other row as in Bench run
-50455055477. To count them on the host
+50455055477. They are Bench run [51420927606](https://github.com/tap/catedyn/actions/runs/51420927606)'s
+now, on `0e37878`, where the pin moved to catenae's `44caed9`, whose `with()` takes its spec by
+reference and copies it once: the same checksums, 240 to 248 instructions fewer on each Arm key and one
+more on Hexagon; every other row as before. To count them on the host
 (valgrind on `PATH`):
 
 ```sh
