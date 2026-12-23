@@ -67,6 +67,34 @@ close or compression settling one step short is a Limit of the expander's and th
 (CDY-EXPANDER-017, CDY-COMPRESSOR-017), over `tests/test_dynamics_floors.cpp`; and the ratchet's
 comment says the expander's rows never release (F15).
 
+**The broadcast chain**, the roadmap's second, is decided (Y17, 2026-12-23, by the gate's
+method): `docs/design/broadcast.md`, a high-pass at 20 Hz, the leveler hearing the K-weighting, a
+compressor whose threshold follows the target, and a true-peak form of the limiter
+(`limiter<S, Ch, Lookahead, peak::true_peak>`, reading Annex 2's points, which catenae is to publish
+as `catenae/true_peak_interpolator.h`), over the maintainer's B1 to B36 and a throwaway sketch
+(`docs/sketches/broadcast/`, measured on the host and counted on catenae's six keys). It was audited
+twice on 2026-12-23 (`docs/audits/2026-12-23-broadcast-design.md`, 49 findings, 8 major;
+`docs/audits/2026-12-23-broadcast-design-second.md`, 50 findings, 7 major), the maintainer answered
+each audit's questions as recommended (B13 to B26, B27 to B36), and the design and its sketch are
+revised by each (the two `-response.md` files beside them). The sketch as each audit read it is kept
+in `as_audited/` and `as_audited2/`, and the sketch goes with the chain's last pull request. For
+`PLAN.md` 7.2 the maintainer chose that CDY-LIMITER-006 is amended to state each format's rule. Its
+four pull requests are the design's section 13: catenae's interpolator first, then the chain in
+float and double, fixed point, and the pages. The second is written, over catenae's pull request 167 at the pin:
+the limiter's `Peak` tag (`peak::sample`, the default, bit for bit what it was, and
+`peak::true_peak`), `broadcast_design.h` (`broadcast_spec`, `broadcast_strength`, `broadcast_preset`,
+`broadcast_parts` and `broadcast_parts_for`, the designer of the parts `src/broadcast_design.cpp`) and
+`broadcast.h` (`broadcast_types`, `broadcast_chain` and `broadcast_designer`), in float and double; the
+battery in an image of its own, `catedyn_tests_broadcast` (`tests/test_broadcast.cpp`,
+`test_broadcast_limits.cpp`, over `tests/broadcast_support.h` and the generated signals
+`tests/broadcast_signals.h`), its requirements `requirements/broadcast.sdoc` (CDY-BROADCAST-001 to
+018, its limits 011 to 018) and CDY-LIMITER-009 to 016 with 006 amended, five compile-fail cases
+(`limiter_true_peak_lookahead`, `limiter_peak_not_a_tag`, `limiter_true_peak_fixed_point`,
+`broadcast_no_channel`, `broadcast_fixed_point`), a link case at each
+level, and the rows `broadcast_f32`, `limiter_tp_f32` and `callmax_design_broadcast`
+(`bench/icount/broadcast_main.cpp`, `broadcast_design_main.cpp`), their baselines from the first Bench
+run that measures them.
+
 **The four specs have defaults** (Y15, catenae's rule CAT-STAGE-027 and the maintainer's choices of
 2026-12-18): `compressor_spec{}`, `limiter_spec{}` and `expander_spec{}` are made by their designers
 and are what their names say at 48 kHz, and `agc_spec{}` is a microphone's leveler where it was the

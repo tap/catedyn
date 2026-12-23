@@ -8,6 +8,8 @@
 
 #include "catedyn/agc.h"
 #include "catedyn/agc_design.h"
+#include "catedyn/broadcast.h"
+#include "catedyn/broadcast_design.h"
 #include "catedyn/compressor.h"
 #include "catedyn/detect.h"
 #include "catedyn/dynamics_design.h"

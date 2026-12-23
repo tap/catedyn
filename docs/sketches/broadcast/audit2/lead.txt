@@ -1,0 +1,38 @@
+
+== reach. What a full-scale word can feed the limiter in the chain (NUM-1, BEH-6, EV-5)
+the high-pass at 0.000416667 cycles a frame: L1 norm 2.4308 (+7.72 dB); times +12 dB: 9.677 FS (+19.72 dBFS)
+none     a 30 Hz square                             the limiter's input peaks at 7.763 FS (+17.80 dBFS); the chain's output -1.0000 dB TP
+none     a drift to -1 in 2 s, then an edge to +1   the limiter's input peaks at 6.926 FS (+16.81 dBFS); the chain's output -1.0013 dB TP
+moderate a 30 Hz square                             the limiter's input peaks at 3.453 FS (+10.76 dBFS); the chain's output -1.0000 dB TP
+moderate a drift to -1 in 2 s, then an edge to +1   the limiter's input peaks at 6.902 FS (+16.78 dBFS); the chain's output -1.0009 dB TP
+
+== range. The miss after 20 s against the leveler's range, double, strength none, gate at the target less 27 dB (BEH-3)
+music         in -23.0 LUFS:  range 12 dB +0.83 LU  range 18 dB +0.94 LU  range 24 dB +0.94 LU  range 40 dB +0.94 LU
+music         in -30.0 LUFS:  range 12 dB -0.56 LU  range 18 dB +0.51 LU  range 24 dB +0.68 LU  range 40 dB +0.68 LU
+music         in -35.0 LUFS:  range 12 dB -2.21 LU  range 18 dB -0.41 LU  range 24 dB +0.50 LU  range 40 dB +0.57 LU
+punchy music  in -23.0 LUFS:  range 12 dB +0.52 LU  range 18 dB +0.55 LU  range 24 dB +0.55 LU  range 40 dB +0.55 LU
+punchy music  in -30.0 LUFS:  range 12 dB -0.50 LU  range 18 dB +0.40 LU  range 24 dB +0.49 LU  range 40 dB +0.49 LU
+punchy music  in -35.0 LUFS:  range 12 dB -2.20 LU  range 18 dB -0.52 LU  range 24 dB -0.19 LU  range 40 dB -0.18 LU
+speech        in -23.0 LUFS:  range 12 dB -0.42 LU  range 18 dB -0.40 LU  range 24 dB -0.40 LU  range 40 dB -0.40 LU
+speech        in -30.0 LUFS:  range 12 dB -0.94 LU  range 18 dB -0.49 LU  range 24 dB -0.47 LU  range 40 dB -0.47 LU
+speech        in -35.0 LUFS:  range 12 dB -2.52 LU  range 18 dB -0.86 LU  range 24 dB -0.57 LU  range 40 dB -0.56 LU
+
+== click. A victim under the ceiling, then a click (BEH-1)
+L   12 spread 6 click +12.0 dBFS: the programme's point +0.6136 dB over; run through the form: double +0.6136, float +0.6115, q4.27 +0.6135 dB over; the victim's own Annex 2 reading -1.000 dB TP
+L   24 spread 6 click +12.0 dBFS: the programme's point +0.3642 dB over; run through the form: double +0.3642, float +0.3620, q4.27 +0.3644 dB over; the victim's own Annex 2 reading -1.000 dB TP
+L   48 spread 6 click +12.0 dBFS: the programme's point +0.2001 dB over; run through the form: double +0.2001, float +0.1980, q4.27 +0.2003 dB over; the victim's own Annex 2 reading -1.000 dB TP
+L   96 spread 6 click +12.0 dBFS: the programme's point +0.1051 dB over; run through the form: double +0.1051, float +0.1029, q4.27 +0.1051 dB over; the victim's own Annex 2 reading -1.000 dB TP
+L  192 spread 6 click +12.0 dBFS: the programme's point +0.0542 dB over; run through the form: double +0.0542, float +0.0521, q4.27 +0.0541 dB over; the victim's own Annex 2 reading -1.000 dB TP
+L   48 spread 0 click +12.0 dBFS: the programme's point +0.2001 dB over; run through the form: double +0.2001, float +0.1980, q4.27 +0.2003 dB over; the victim's own Annex 2 reading -1.000 dB TP
+L   48 spread 5 click +12.0 dBFS: the programme's point +0.2001 dB over; run through the form: double +0.2001, float +0.1980, q4.27 +0.2003 dB over; the victim's own Annex 2 reading -1.000 dB TP
+L   48 spread 6 click +18.0 dBFS: the programme's point +0.2693 dB over; run through the form: double +0.2693, float +0.2670, q4.27 +0.2693 dB over; the victim's own Annex 2 reading -1.000 dB TP
+L   48 spread 6 click +19.7 dBFS: the programme's point +0.2806 dB over; run through the form: double +0.2806, float +0.2783, q4.27 +0.2818 dB over; the victim's own Annex 2 reading -1.000 dB TP
+L   96 spread 6 click +19.7 dBFS: the programme's point +0.1483 dB over; run through the form: double +0.1483, float +0.1467, q4.27 +0.1497 dB over; the victim's own Annex 2 reading -1.000 dB TP
+
+== fine. A steady signal within F Hz, read at 64x (BEH-2)
+period 48 frames, harmonics to 20000 Hz (20): the programme's peak +0.893 dB over Annex 2's reading; through the form at 48 frames in float: Annex 2 -0.0013 dB, read at 64x +0.8920 dB over the ceiling
+period 48 frames, harmonics to 19000 Hz (19): the programme's peak +0.585 dB over Annex 2's reading; through the form at 48 frames in float: Annex 2 -0.0013 dB, read at 64x +0.5839 dB over the ceiling
+period 48 frames, harmonics to 18000 Hz (18): the programme's peak +0.506 dB over Annex 2's reading; through the form at 48 frames in float: Annex 2 -0.0017 dB, read at 64x +0.5038 dB over the ceiling
+period 48 frames, harmonics to 16000 Hz (16): the programme's peak +0.500 dB over Annex 2's reading; through the form at 48 frames in float: Annex 2 -0.0017 dB, read at 64x +0.4985 dB over the ceiling
+period 48 frames, harmonics to 12000 Hz (12): the programme's peak +0.349 dB over Annex 2's reading; through the form at 48 frames in float: Annex 2 -0.0013 dB, read at 64x +0.3482 dB over the ceiling
+period 48 frames, harmonics to 10000 Hz (10): the programme's peak +0.310 dB over Annex 2's reading; through the form at 48 frames in float: Annex 2 -0.0016 dB, read at 64x +0.3082 dB over the ceiling

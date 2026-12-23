@@ -29,6 +29,7 @@ Each is the maintainer's, and settled. The E numbers are the breakout plan's.
 | Y14 | **What the gate found in the carried code is catedyn's to mend, after the removal** (E37). Section 7.1 lists it and says how each was mended, once the carried files became catedyn's own. |
 | Y15 | **A spec's defaults** (catenae's CAT-STAGE-027; the maintainer's choices of 2026-12-18). `Spec{}` is made by its designer in every format the stage has and is what its name says, a time among its values a conventional one at 48 kHz, a member whose zero means none still zero: `compressor_spec{}` is 4:1 above -18 dB with a hard knee and no make-up, attack 480 frames and release 4,800; `limiter_spec{}` a ceiling of -1 dB, release 2,400; `expander_spec{}` 2:1 below -50 dB, at most 40 dB, no hold, attack 48 and release 4,800; and `agc_spec{}` a microphone's leveler, the maintainer's choice in place of the stage that does nothing (CDY-DYNAMICS-DESIGN-005, CDY-AGC-DESIGN-009). A spec written by position still names every member. They were written in catenae before the stages left it, on the branch of its pull request 150, and carried from `fce9586`, the last commit of catenae's that holds the dynamics with them; that pull request merged after the removal as `8362954`, where the pin stands since the carry was retired (Y4). A new spec gets defaults by the same rule. `gate_spec{}` is the gate the design measured: it opens at -50 dB and closes 6 dB below it, cuts 40 dB, attack 48 frames, hold 480 and release 4,800, the default expander's threshold, range and times with the two things a gate adds, neither zero, since at no hold a hysteresis changes nothing (CDY-GATE-026), the maintainer's choice of 2026-12-19. |
 | Y16 | **A Getting started of catedyn's own** (the maintainer's choice of 2026-12-19). The chapter that shows catenae used with a library that extends it is written here and not in catenae's Getting started, catedyn its example; such a library is called *a library built on catenae*. Not begun. |
+| Y17 | **The broadcast chain** (`docs/design/broadcast.md`, its B1 to B36, decided 2026-12-23): `broadcast_chain<S, Ch, Lookahead>`, an alias over the chain of the cookbook's high-pass at 20 Hz (`biquad<S, Ch, 1>`), the leveler hearing the K-weighting, a compressor whose threshold follows the target, and the limiter's true-peak form `limiter<S, Ch, Lookahead, peak::true_peak>`, reading BS.1770 Annex 2's points through the interpolator catenae publishes (`catenae/true_peak_interpolator.h`); `broadcast_spec`, `broadcast_strength`, `broadcast_preset` and one designer, `broadcast_designer<S, Ch, Lookahead>::from_spec()`; every format, the fixed-point chains in Q4.27 between converts; in four pull requests, catenae's first, then float and double, fixed point, and the pages. CDY-LIMITER-006 is amended to state each format's rule for an infinity, the limiter's output unchanged (section 7.2, the maintainer's choice of 2026-12-23). |
 
 ### Receive speech study, 2026-12-23
 
@@ -53,10 +54,11 @@ uses of phase control open.
 `include/catedyn/` and `src/` are the library: `compressor`, `limiter`, `expander` and their
 designs (`dynamics_design.h`, the designer `src/dynamics_design.cpp`), their kernel
 (`detail/dynamics_kernel.h`), the leveler `agc` and its design, `detect`, what a stage takes
-its level of, and catedyn's own `gate` and its design (`gate.h`, `gate_design.h`, the designer
-`src/gate_design.cpp`). `catedyn/catedyn.h` includes every public header. `tests/` is the battery in
-four images (`catedyn_tests_dynamics`, `catedyn_tests_agc`, `catedyn_tests_detect`,
-`catedyn_tests_gate`), with the compile-fail cases (`tests/compile_fail/`), the link cases
+its level of, catedyn's own `gate` and its design (`gate.h`, `gate_design.h`, the designer
+`src/gate_design.cpp`), and the broadcast chain (`broadcast.h`, `broadcast_design.h`, the designer of
+its parts `src/broadcast_design.cpp`) with the limiter's true-peak form. `catedyn/catedyn.h` includes
+every public header. `tests/` is the battery in five images (`catedyn_tests_dynamics`,
+`catedyn_tests_agc`, `catedyn_tests_detect`, `catedyn_tests_gate`, `catedyn_tests_broadcast`), with the compile-fail cases (`tests/compile_fail/`), the link cases
 (`tests/link/`) and catedyn's own fixtures (`tests/fixtures/catedyn_fixtures/`). `examples/` holds
 the table headers the battery and the rows include, and the examples' programs (`dynamics.cpp`,
 `leveling.cpp`, `ducking.cpp`), which CTest runs. `capi/` is the C ABI under the prefix
@@ -64,7 +66,7 @@ the table headers the battery and the rows include, and the examples' programs (
 the shared target `catedyn_c`, whose battery and C11 consumer are `tests/capi/`. `notebooks/` holds
 the executed notebooks over it, through the bridge `notebooks/catedyn_py.py`, and their figures are
 `guide/src/figures/<notebook>/`. `bench/` holds the ratchet's three workloads of
-the dynamics and the gate's two, each row gated against `bench/baselines.json` (section 6,
+the dynamics, the gate's two and the broadcast chain's two, each row gated against `bench/baselines.json` (section 6,
 `bench/README.md`). `requirements/` holds the StrictDoc documents. `docs/design/` holds a stage's design while it is
 decided and built, over a throwaway sketch in `docs/sketches/` that goes with its last pull request. `NOTICE.md` lists what was carried and
 what is written here from catenae's.
@@ -73,8 +75,9 @@ Written here, never carried: the build (`CMakeLists.txt`, `cmake/`, `tests/CMake
 namespace's macros and the umbrella, the fixtures, the C ABI's header (`capi/catedyn_c.h`), its
 battery and the notebooks' bridge, the composition of two bands (`tests/test_multiband.cpp`), the tables' test
 (`tests/test_tables.cpp`), the link probes, the bench's build (`bench/CMakeLists.txt`), `scripts/fetch_catenae.sh`,
-`workshop.toml` and the workflows; and the gate, all of it: its headers, designer, battery,
-requirements, compile-fail and link cases, tables and rows.
+`workshop.toml` and the workflows; and the gate and the broadcast chain, all of each: its headers,
+designer, battery, requirements, compile-fail and link cases, tables and rows, and the limiter's
+true-peak form.
 
 ## 3. The rules adopted from catenae
 
@@ -164,6 +167,7 @@ The breakout plan's rows that are catedyn's:
 | CB8 | **The pages and the probes**: the examples' programs, the C ABI's sections, the notebooks, catedyn's guide (Dynamics, Leveling, keyed dynamics), and the probe sets with their ceilings and link gates. | Its first pull request is written: the programs `dynamics`, `leveling` and `ducking`, carried with `examples/flush_to_zero.h` and the whole of `examples/loudness.h` (the leveling program measures with its `programme_meters`, so the K-weighting table written here for CB5 gave way to catenae's header, carried); the C ABI, its four sections (`dynamics`, `leveling`, `ducking` and `loudness`, the leveling notebook's instrument) and its manifest and export list carried, its header, build, battery and consumer written here, catenae's `capi/catenae_c.cpp` compiled for this manifest; and the three notebooks, taken once and executed against `catedyn_c` in the environment catenae's `notebooks/requirements.txt` pins, their figures the same bytes as catenae's, checked again by CI's notebooks job. The second is written too: the probe sets `dynamics`, `dynamics_fixed`, `agc`, `agc_fixed`, `gate`, `designers` and `designers_fixed` (`bench/probe/`, named in `workshop.toml`'s `[ceilings]`), measured by catenae's `scripts/ceilings.py --root .` on the five cross keys against `bench/ceilings.json`, their ceilings Bench run 50317648561's, and the link-stage gate's tests on the Cortex-M keys (no software double in a chain's image, a designer made at run time linking it where double is software, no allocator in the libraries or the probes); and the site, catenae's `scripts/build_site.sh .` over this tree: the guide (About, Dynamics, Leveling, Ducking and de-essing, Fixed point, Glossary, `guide/`), the reference (`docs/Doxyfile`) and the requirements with catenae's beside them, built by `.github/workflows/docs.yml` and kept as an artifact. |
 | The defaults | **The four specs' defaults** (Y15): the pin moved to catenae's `fce9586` and the carry was run again, its last run, which changes the two design headers, their two requirement documents and five batteries. | Written. Nothing of catedyn's own leaned on a default's zero: its tests, probes and link case name each member they read. |
 | The gate's defaults | **`gate_spec{}`** (Y15): the default expander's threshold, range and times, with 6 dB of hysteresis and a hold of 480 frames, made in every format (CDY-GATE-026). | Written. |
+| The broadcast chain | The roadmap's second (Y17), in four pull requests (the design's section 13): catenae's interpolator, then the chain in float and double, fixed point, and the pages. | catenae's part is its pull request 167 (`catenae/true_peak_interpolator.h`), the pin at its head. The second is written: the limiter's `Peak` tag and true-peak form in float and double, `broadcast_spec`, `broadcast_strength`, `broadcast_preset`, `broadcast_parts_for` and `broadcast_designer`, the battery in an image of its own, `catedyn_tests_broadcast` (`tests/test_broadcast.cpp`, `test_broadcast_limits.cpp`, over `tests/broadcast_support.h` and the generated signals `tests/broadcast_signals.h`), its requirements `requirements/broadcast.sdoc` (CDY-BROADCAST-001 to 018, its limits 011 to 018) and CDY-LIMITER-009 to 016, five compile-fail cases, a link case at each level, and the rows `broadcast_f32`, `limiter_tp_f32` and `callmax_design_broadcast`. |
 | The retirement | **The carried files become catedyn's own**, after catenae's removal (its CB9, pull request 151, `294a956`): the pin moved past it, to `8362954`, where catenae's pull request 150, whose branch holds `fce9586`, merged after the removal; the script and its check retired, every row of the ratchet against `bench/baselines.json`, the requirements' numbers closed up (Y5), and section 7.1's three findings mended. | Written. |
 
 ### 7.1 Mended once the carried files were catedyn's
@@ -178,10 +182,25 @@ shown.
 | F15 | **The ratchet's comment on the dynamics' workload was false.** `dynamics_main.cpp` said its signal steps "so every detector attacks, holds and releases"; at the expander's hold of 2400 frames over steps of 512 the expander's rows never release. | The comment says so; no row moved. |
 | The attack | **Measured.** In fixed point the attack is a floored one-pole too. A close from open is the release taking the detector's first pole toward the range and the attack taking the second after it, so an attack whose first step floors to 0 there never closes the expander at all, whatever its release; and an attack that moves still stops one step short, a compressor's reduction too. | The expander's designer refuses the attack that never moves, as the release (CDY-DYNAMICS-DESIGN-006, whose longest attack CDY-DYNAMICS-DESIGN-007 states), and the gate with it; the settling short is a Limit of the expander's and the compressor's, 0.0017 dB at 4800 frames and 0.0172 dB at 48000 (CDY-EXPANDER-017, CDY-COMPRESSOR-017). The limiter is not affected. |
 
+### 7.2 Raised by the broadcast chain's design
+
+What the broadcast chain's second audit found in catedyn's own code (its finding 9), raised here to
+be resolved in the chain's first pull request.
+
+| | What | State |
+|---|---|---|
+| CDY-LIMITER-006 | **In double an infinity leaves the limiter as the ceiling.** The requirement says a sample not finite in leaves not finite out. In float the largest reduction, 128 nepers, underflows the gain and an infinity's own output is not finite; in double exp(-128) is 2.6e-56, so the infinity times its gain stays infinite and the last hold returns the ceiling, and no output sample is not finite. The requirement's test runs float alone (`tests/test_dynamics.cpp`). | Decided (Y17, 2026-12-23) and resolved in the chain's first pull request: CDY-LIMITER-006 says each format's rule, in float an output not finite and in double a not-a-number not a number and an infinity the ceiling with its sign, both tested; the stage unchanged, no bit moved. |
+
 ## 8. The roadmap
 
 In the maintainer's order (Y11). Each gets a design and a decision of its own here; the first, the
-gate, is designed (section 7's row). The breakout plan's section 8 says what each would show of the architecture and what it may
+gate, is designed (section 7's row). The second, the broadcast chain, is designed over a sketch
+(`docs/design/broadcast.md`, his B1 to B12), audited (`docs/audits/2026-12-23-broadcast-design.md`),
+his answers to the audit recorded (B13 to B26) and the design revised by them
+(`docs/audits/2026-12-23-broadcast-design-response.md`), and the revision audited again
+(`docs/audits/2026-12-23-broadcast-design-second.md`), his answers to it recorded (B27 to B36)
+and the design revised by them and by every finding
+(`docs/audits/2026-12-23-broadcast-design-second-response.md`); he decided it on 2026-12-23 (Y17). The breakout plan's section 8 says what each would show of the architecture and what it may
 ask of catenae.
 
 1. **A noise gate**: `expander`'s sibling with hysteresis, two thresholds.

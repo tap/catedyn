@@ -1,0 +1,256 @@
+[DOCUMENT]
+TITLE: broadcast
+METADATA:
+  COPYRIGHT: Copyright 2026 Timothy Place
+
+[GRAMMAR]
+IMPORT_FROM_FILE: catenae.sgra
+
+[TEXT]
+STATEMENT: >>>
+What the broadcast chain (``include/catedyn/broadcast.h``) and its design
+(``include/catedyn/broadcast_design.h``) promise: a high-pass, a leveler hearing the K-weighting, a
+compressor whose threshold follows the target and a true-peak limiter, one chain made from a
+``broadcast_spec`` by ``broadcast_designer<S, Ch, Lookahead>::from_spec()``. Its design is
+``docs/design/broadcast.md``. T is the spec's target in LUFS, C its ceiling in dB TP and R its
+rate in Hz; the times scale by R / 48,000.
+<<<
+
+[REQUIREMENT]
+UID: CDY-BROADCAST-001
+TITLE: The chain's type
+KIND: Promise
+WHEN: ``broadcast_chain<S, Ch, Lookahead>`` in float or double, Ch at least 1, ``Lookahead`` 48 by default.
+THEN: >>>
+It is the type of ``biquad<S, Ch, 1> | agc<S, Ch, detect::input<biquad<S, Ch, 2>>> |
+compressor<S, Ch> | limiter<S, Ch, Lookahead, peak::true_peak>``, in that order, and
+``broadcast_designer<S, Ch, Lookahead>::chain_type`` is the same type. Another format does not
+compile.
+<<<
+RATIONALE: >>>
+An alias over a catenae chain carries every contract of the chain, and each stage is reached by
+its type. The high-pass comes first so the leveler and the meter hear no rumble; the limiter comes
+last so nothing after it raises a peak.
+<<<
+
+[REQUIREMENT]
+UID: CDY-BROADCAST-002
+TITLE: Its latency and its tails
+KIND: Promise
+WHEN: The chain made from ``broadcast_spec{}`` at the default look-ahead.
+THEN: >>>
+Its latency is 60.001 frames nominal, the limiter's ``Lookahead + 12`` and the high-pass's delay at
+DC, with a deviation of 444.2 frames, and it has no exact latency. Its practical tail, which its
+flush writes, is 10,159 frames in float and 10,176 in double; its exact tail, the high-pass's at 20
+Hz, is 98,169 frames in float and 769,881 in double. On a thread that flushes subnormals to zero,
+silence past the exact tail leaves as 0.
+<<<
+RATIONALE: >>>
+The high-pass's delay at DC is no whole frame, so the chain states a nominal latency and no exact
+one. The leveler and the compressor carry no residue past their tails.
+<<<
+
+[REQUIREMENT]
+UID: CDY-BROADCAST-003
+TITLE: The spec and its defaults
+KIND: Promise
+WHEN: A ``broadcast_spec``.
+THEN: >>>
+It holds the rate R, the target T, the ceiling C, the high-pass's corner in cycles per sample and
+the strength, each with a ``with_`` setter. ``broadcast_spec{}`` is EBU R 128's at 48 kHz: R 48,000,
+T -23, C -1, a corner of 20 / 48,000 and ``broadcast_strength::moderate``. The corner does not
+follow the rate: a spec at another rate keeps the corner it holds.
+<<<
+RATIONALE: >>>
+A corner in cycles per sample is what the high-pass's designer takes, and a spec that changed it
+with the rate would hide a choice; the presets give 20 Hz at their rate.
+<<<
+
+[REQUIREMENT]
+UID: CDY-BROADCAST-004
+TITLE: The strengths
+KIND: Promise
+WHEN: A spec's ``strength``.
+THEN: >>>
+The compressor's threshold and ratio are T + 12 dB and 1.5 at ``gentle``, T + 10 dB and 2 at
+``moderate`` and T + 8 dB and 3 at ``firm``; at ``none`` the ratio is 1. Each has a knee of 6 dB, an
+attack of 480 frames, a release of 9,600 frames and no makeup.
+<<<
+RATIONALE: >>>
+The leveler brings the programme to the target; the compressor works only on what stands well
+above it, so a threshold that follows the target keeps its work the same at any target.
+<<<
+
+[REQUIREMENT]
+UID: CDY-BROADCAST-005
+TITLE: The presets
+KIND: Promise
+WHEN: ``broadcast_preset::ebu_r128(R)`` or ``broadcast_preset::atsc_a85(R)``.
+THEN: >>>
+EBU R 128 is T -23 and C -1; ATSC A/85 is T -24 and C -2. Each is at the rate given, with a corner
+of 20 / R and the strength ``moderate``, and each is a constant expression.
+<<<
+
+[REQUIREMENT]
+UID: CDY-BROADCAST-006
+TITLE: The rates the presets are made at
+KIND: Promise
+WHEN: The designer is given a preset at a rate R.
+THEN: >>>
+Both presets are made from 3,364.63 Hz to 200,000 Hz in float and from 3,364.02 Hz to 2,000,000 Hz
+in double. Below, the K-weighting's designer refuses the rate; above, a part's designer refuses it.
+<<<
+RATIONALE: >>>
+The edges are where the parts' own designers stop, found by bisection and checked at either side.
+<<<
+
+[REQUIREMENT]
+UID: CDY-BROADCAST-007
+TITLE: The designer's refusals
+KIND: Promise
+WHEN: A spec given to ``from_spec()``.
+THEN: >>>
+It returns ``invalid_argument`` for a rate not finite or not positive, then for a strength past
+``firm``, then for a target or a ceiling not finite; ``out_of_range`` for a ceiling above 0 dB TP,
+then for a target above the ceiling; then each part's designer's status, in the chain's order: the
+high-pass, the K-weighting, the leveler, the compressor, the limiter. Otherwise the chain.
+<<<
+RATIONALE: >>>
+A caller reads the first thing wrong. Of the parts' designers only the high-pass's refuses a spec the
+designer passes with ``invalid_argument``, a corner not a number; past it each part refuses with
+``out_of_range`` alone, so the order is seen in the status between the high-pass and the rest.
+<<<
+
+[REQUIREMENT]
+UID: CDY-BROADCAST-008
+TITLE: The designs
+KIND: Promise
+WHEN: A spec the designer makes.
+THEN: >>>
+Each part's design is its own designer's, from the spec ``broadcast_parts_for()`` returns: the
+cookbook's high-pass at the corner, Q 1/sqrt(2); BS.1770-4's K-weighting at R; the leveler at T,
+its reference -0.691 LUFS, its gain within 12 dB either way, its gate at T - 20 dB, its integration
+19,200 frames, its gate's envelope 480, its attack 48,000 and its release 144,000; the strength's
+compressor; and the limiter at the threshold C and a release of 2,400 frames. Times scale by R /
+48,000.
+<<<
+
+[REQUIREMENT]
+UID: CDY-BROADCAST-009
+TITLE: The lowest target
+KIND: Promise
+WHEN: A spec whose target is low.
+THEN: >>>
+A target of -170.69 LUFS is made in float and double; at -170.70 the leveler's gate, at T - 20 dB,
+leaves its designer's range and ``out_of_range`` is returned.
+<<<
+
+[REQUIREMENT]
+UID: CDY-BROADCAST-010
+TITLE: At no strength
+KIND: Promise
+WHEN: A spec at ``broadcast_strength::none``.
+THEN: >>>
+The chain's output is the output of the same chain without its compressor, bit for bit.
+<<<
+RATIONALE: >>>
+The compressor at a ratio of 1 requires no reduction, and its gain of 1 copies each frame.
+<<<
+
+[REQUIREMENT]
+UID: CDY-BROADCAST-011
+TITLE: The ceiling, by Annex 2
+KIND: Limit
+WHEN: Programme through the chain or its limiter alone, read by BS.1770-4 Annex 2's meter.
+THEN: >>>
+The output stands at most the limiter's stated amount over C (CDY-LIMITER-014): on the battery's
+three materials at every strength and level, within 0.0021 dB, a step of the limiter's grid; on
+the family at 48 frames, 0.0005 dB.
+<<<
+
+[REQUIREMENT]
+UID: CDY-BROADCAST-012
+TITLE: What a finer meter reads
+KIND: Limit
+WHEN: A steady signal held at the ceiling by Annex 2, read at 64 times the rate.
+THEN: >>>
+It stands up to 0.893 dB over C for content within 20 kHz, 0.585 within 19 kHz, 0.505 within 18
+kHz, 0.500 within 16 kHz, 0.349 within 12 kHz and 0.309 within 10 kHz, each on its construction in
+float at 48 frames; more with content above 20 kHz. EBU R 128 allows a true-peak meter ±0.3 dB, and
+Tech 3341 +0.2 / -0.4 dB.
+<<<
+RATIONALE: >>>
+Annex 2 reads four points between samples; a waveform's peak between them is not read. The
+constructions place each peak where the Annex reads lowest.
+<<<
+
+[REQUIREMENT]
+UID: CDY-BROADCAST-013
+TITLE: The loudness it lands on
+KIND: Limit
+WHEN: >>>
+Music, punchy music or speech set to -16, -23, -30 or -35 LUFS, through the chain in double at
+EBU R 128 at each strength, its output measured after the first 20 s.
+<<<
+THEN: >>>
+It lands within 0.05 LU of the figure the battery pins for each case: from +0.94 LU, music loud
+and no compression, to -3.60 LU, punchy music quiet and firm.
+<<<
+RATIONALE: >>>
+Four causes miss the target: the compressor lowers what stands above its threshold; the limiter
+lowers peaks; the leveler's gate holds its gain through quiet passages; and its range of 12 dB is
+too little for a quiet programme.
+<<<
+
+[REQUIREMENT]
+UID: CDY-BROADCAST-014
+TITLE: The leveler's range
+KIND: Limit
+WHEN: A programme more than 7 dB below the target.
+THEN: >>>
+It misses by its quiet scenes, which the leveler's range of ±12 dB cannot raise: at -30 and -35
+LUFS the misses the battery pins.
+<<<
+
+[REQUIREMENT]
+UID: CDY-BROADCAST-015
+TITLE: The leveler's gate
+KIND: Limit
+WHEN: A pause, or EBU's test signals, through the chain.
+THEN: >>>
+Room tone above T - 20 dB between passages of speech at the target is raised the full 12 dB, and
+the return lands more than 3 LU over; below it the gain is held, within 0.2 dB. Tech 3341's cases 1,
+3, 4 and 5 leave between -23.25 and -22.9 LUFS; case 3's return reaches a momentary loudness above
+-13 LUFS at no strength. Tech 3342's case 4 leaves its quiet tail raised by more than 11.9 dB.
+<<<
+
+[REQUIREMENT]
+UID: CDY-BROADCAST-016
+TITLE: A surround
+KIND: Limit
+WHEN: A chain of more than two channels.
+THEN: >>>
+Every channel is weighted 1: a signal in one channel leaves as the same signal in another, an LFE
+included. A surround is not weighted as BS.1770-4 weights its directions.
+<<<
+
+[REQUIREMENT]
+UID: CDY-BROADCAST-017
+TITLE: The rate
+KIND: Limit
+WHEN: A chain made at a rate above 48 kHz.
+THEN: >>>
+The corner stays what the spec holds, in cycles per sample at R. Float's high-pass at a low corner
+and a high rate stands further from double's: the float chain from the double one within -66 dBFS at
+96 kHz and -48 dBFS at 192 kHz on music at -23 LUFS.
+<<<
+
+[REQUIREMENT]
+UID: CDY-BROADCAST-018
+TITLE: Float against double
+KIND: Limit
+WHEN: The float chain and the double chain at 48 kHz on one input, after the first 20 s.
+THEN: >>>
+They differ by at most -81 dBFS on speech at -23 LUFS, -74 dBFS on music at -23 LUFS and -65 dBFS on
+music at -8 LUFS held to full scale at a target of -14, their loudness within 0.001 LU.
+<<<

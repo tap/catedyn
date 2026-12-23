@@ -9,8 +9,9 @@ IMPORT_FROM_FILE: catenae.sgra
 [TEXT]
 STATEMENT: >>>
 What ``limiter`` (``include/catedyn/limiter.h``) promises: a look-ahead peak limiter whose output
-never exceeds its ceiling, its look-ahead of ``Lookahead`` frames, L, a count in its type and its
-exact latency. A frame's level x is the log of the largest magnitude of its channels, at least
+never exceeds its ceiling, its look-ahead of ``Lookahead`` frames, L, a count in its type, reading
+each frame's sample peak or, in its true-peak form, BS.1770-4 Annex 2's points about it. The form's
+design is ``docs/design/broadcast.md``. A frame's level x is the log of the largest magnitude of its channels, at least
 2^-32; T is the threshold, the ceiling exp(T), and aR the release's coefficient.
 <<<
 
@@ -88,7 +89,16 @@ UID: CDY-LIMITER-006
 TITLE: A sample that is not finite
 KIND: Limit
 WHEN: A sample is a NaN or an infinity.
-THEN: Its own output is not finite; on Hexagon (CodeLinaro clang 19.1.5 and 22.1.8) it is held within the ceiling instead.
+THEN: >>>
+In float its own output is not finite. In double a NaN leaves as a NaN, and an infinity leaves as
+the ceiling, with its sign. On Hexagon (CodeLinaro clang 19.1.5 and 22.1.8) the last hold returns
+a float sample's own output within the ceiling instead, and a NaN's in double too.
+<<<
+RATIONALE: >>>
+An infinity's level takes the largest reduction, 128 nepers. In float exp(-128) underflows to 0, and
+the infinity times 0 is a NaN; in double it is 2.6e-56, the infinity times it stays infinite, and
+the last hold returns the ceiling.
+<<<
 
 [REQUIREMENT]
 UID: CDY-LIMITER-007
@@ -117,3 +127,115 @@ new threshold applies to each frame as it arrives. A lower one is met only as th
 with its reductions; until then the gain falls short, and the last step clips the output at the
 new ceiling.
 <<<
+
+[REQUIREMENT]
+UID: CDY-LIMITER-009
+TITLE: The peak a frame reads
+KIND: Promise
+WHEN: ``limiter<S, Ch, Lookahead, Peak>``, ``Peak`` omitted or ``peak::sample``.
+THEN: >>>
+It is the limiter of the requirements above, the same type as ``limiter<S, Ch, Lookahead>``, its
+outputs and its state unchanged. ``peak::true_peak`` is its true-peak form, in float and double. A ``Peak`` that is neither does not
+compile.
+<<<
+
+[REQUIREMENT]
+UID: CDY-LIMITER-010
+TITLE: What the true-peak form reads
+KIND: Promise
+WHEN: The form, from reset, the input cut into calls of any sizes.
+THEN: >>>
+At frame m it computes q, the largest of the magnitudes of Annex 2's four points over each
+channel's last 12 frames (``catenae::true_peak_interpolator``, frames m - 11 to m) and of their
+samples at frames m - 6 and m - 5, and pushes v = max(q, the q before it) as frame m - 6's level
+into the limiter's window. The maximum spans L + 13 pushes, the mean L + 1 maxima, and the line L +
+12 frames: the reduction pushed for a frame stands flat six frames either side of it, which covers
+every point that sums it. The output is the same bits for any split into calls.
+<<<
+RATIONALE: >>>
+A point between frames m - 6 and m - 5 sums frames m - 11 to m; pushing the larger of two
+neighbouring frames' q and widening the window by 12 frames holds a frame's reduction over every
+frame whose taps reach it.
+<<<
+
+[REQUIREMENT]
+UID: CDY-LIMITER-011
+TITLE: Its latency and its look-ahead
+KIND: Promise
+WHEN: The form at look-ahead L.
+THEN: >>>
+Its exact latency, its tail and its practical tail are L + 12 frames, its residue 0; L is 12 to
+4,096, and fewer than 12 does not compile.
+<<<
+RATIONALE: >>>
+At fewer than 12 frames ahead the gain could not meet a point before the frames it sums arrive.
+<<<
+
+[REQUIREMENT]
+UID: CDY-LIMITER-012
+TITLE: Its state
+KIND: Promise
+WHEN: The form's type.
+THEN: >>>
+The tag chooses the whole state, standard-layout: the line of L + 12 frames, each channel's history
+of 24 samples, the maxima, the wedge of L + 13 and the last q beside the limiter's own words; it
+rests at zero. The stage holds its design alone and derives from ``catenae::one_to_one`` alone.
+<<<
+RATIONALE: >>>
+A state with members in a base and members of its own is not standard-layout, and a second empty
+base changes the stage's size on MSVC, so the default's state and size stay as they were.
+<<<
+
+[REQUIREMENT]
+UID: CDY-LIMITER-013
+TITLE: A sample not finite, in its reading
+KIND: Promise
+WHEN: A sample the form reads is a NaN or an infinity.
+THEN: >>>
+A NaN is written into the history as 0, so the points about it read the rest of the signal; an
+infinity, or a point that is not finite, gives its frame the largest reduction, 128 nepers.
+<<<
+
+[REQUIREMENT]
+UID: CDY-LIMITER-014
+TITLE: The ceiling on its points
+KIND: Limit
+WHEN: The form's output read by Annex 2's meter.
+THEN: >>>
+A point can stand over the ceiling where the gain moves within its 12 frames. On the battery's
+clicks and its seeded search, bounded at +19.72 dBFS, the largest in double is 0.8199 dB at 12
+frames ahead, 0.5789 at 24, 0.3583 at 48, 0.1943 at 96 and 0.1012 at 192, and float's no more; on the
+family, programme without a click, float's is 0.047 dB at 12, 0.0029 at 24, 0.0005 at 48 and 0.0001
+at 96 and 192, and double's 0.0005 at 48. None is a bound.
+<<<
+RATIONALE: >>>
+The form holds the samples within the ceiling and the reduction flat about each point's support;
+a point still sums frames whose gains differ while the gain moves, by an amount that falls as the
+look-ahead lengthens the ramp.
+<<<
+
+[REQUIREMENT]
+UID: CDY-LIMITER-015
+TITLE: Annex 2's filter
+KIND: Limit
+WHEN: A steady level at the ceiling.
+THEN: >>>
+The form reads the Annex's filter as published: its points are an eighth of a frame off the
+samples, and phase 0's taps sum to 8205/8192, 0.0138 dB above 1, so a steady level is read that much
+high and lowered by it and by up to a step of the grid. In float, 48 frames ahead, DC at +6 dBFS
+settles at -1.0167 dBFS, -1.0029 dB TP, and a 100 Hz tone at -1.0155 dBFS sample peak, -1.0018 dB TP.
+<<<
+
+[REQUIREMENT]
+UID: CDY-LIMITER-016
+TITLE: Its output for a sample not finite
+KIND: Limit
+WHEN: A sample is a NaN or an infinity, through the form.
+THEN: >>>
+Its own output follows CDY-LIMITER-006 in each format. A NaN leaves the rest of the output as a 0
+there would; an infinity's 128 nepers release as the limiter's do, so the output stays more than 1
+dB below the run without it on every frame for more than 12,000 frames after it, and in float more
+than 500 frames about it are exactly 0, where the gain underflows, a count of the runtime's ``expf``
+(1,072 on the x86-64 host and 639 on Hexagon, which the battery prints).
+<<<
+

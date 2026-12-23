@@ -29,6 +29,21 @@ same checksum, and none differed; their baselines are catedyn's own since.
 | `gate_q31`, `gate_key1_q31`, `closed_gate_q31`, `hard_expander_q31`, `hard_expander_key1_q31`, `closed_hard_expander_q31` | the six above in q31, `gate_q31`'s design |
 | `callmax_design_q31_gate` | the worst single `gate_design<catenae::q31>::from_spec()` of the same four (QEMU keys only) |
 
+**The broadcast chain** (`broadcast_main.cpp`, `broadcast_design_main.cpp`), catedyn's own, on the
+design's counted signal (`docs/design/broadcast.md`, section 9) and 1000 calls of 64 stereo frames from
+the reset:
+
+| Row | What it runs (`icount/`) |
+|---|---|
+| `broadcast_f32` | `broadcast_chain<float, 2>` at EBU R 128, 48 kHz, made by `broadcast_designer<float, 2>::from_spec(broadcast_spec{})` (`broadcast_main.cpp`) |
+| `limiter_tp_f32` | `limiter<float, 2, 48, peak::true_peak>` at -1 dB, alone |
+| `callmax_design_broadcast` | the worst single `broadcast_designer<float, 2>::from_spec()` of six: EBU R 128 at 44.1, 48, 96 and 192 kHz, ATSC A/85 at 48 kHz, and `broadcast_spec{}` firm (`broadcast_design_main.cpp`; QEMU keys only) |
+
+The design counted 1000 calls inside a bracket after 6,000 more; these rows are counted whole, as the
+ratchet counts, so under QEMU each holds start-up and the one `from_spec()` its `main()` makes. Their
+baselines are Bench run [51418230842](https://github.com/tap/catedyn/actions/runs/51418230842)'s, on
+`2eaf268`, at the pin on catenae's pull request 167 (`44caed9`).
+
 A baseline is never typed in: it is copied from the `measured-<key>.json` artifacts of the Bench run
 that measured it (`own-<key>.json` before the carry's retirement), and the run is named here. The
 gate's float rows are Bench run 50109638975's, on all six keys, and its q31 rows Bench run
@@ -43,7 +58,10 @@ and every other row the same instructions and checksum. `callmax_design_agc` and
 merge of `main` brought the specs' defaults and the pin moved to catenae's `8362954`: the same
 checksums, and 525 to 551 instructions more on each Arm key (the counted region builds the spec,
 `agc_spec{}` and nine `with_` copies), none on Hexagon; every other row as in Bench run
-50455055477. To count them on the host
+50455055477. They are Bench run [51420927606](https://github.com/tap/catedyn/actions/runs/51420927606)'s
+now, on `0e37878`, where the pin moved to catenae's `44caed9`, whose `with()` takes its spec by
+reference and copies it once: the same checksums, 240 to 248 instructions fewer on each Arm key and one
+more on Hexagon; every other row as before. To count them on the host
 (valgrind on `PATH`):
 
 ```sh

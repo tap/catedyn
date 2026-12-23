@@ -1,48 +1,55 @@
 /// @file limiter.h
-/// @brief `limiter`: a look-ahead peak limiter whose output never exceeds its ceiling.
+/// @brief `limiter`: a look-ahead peak limiter whose output never exceeds its ceiling, reading each
+/// frame's sample peak or its true peak.
 ///
 /// A `limiter_design<S>` holds a threshold T, its ceiling exp(T) and a release. The signal is
-/// delayed by `Lookahead` frames, L, a count in the stage's type and its exact latency, so that the
-/// gain meets a peak before the peak arrives. Each frame's level x is the log of the largest
-/// magnitude of its channels, at least 2^-32, so every channel takes the same gain. The reduction
-/// it requires, r = max(0, x - T), at most 128 nepers (1,112 dB), is rounded up to a multiple of
-/// 2^-12 neper (0.0021 dB), so the window's arithmetic is exact in integers. The gain takes the
-/// maximum of r over the last L + 1 frames (Lemire, "Streaming maximum-minimum filter using no more
-/// than three comparisons per element", Nordic J. Computing 13(4), 2006), then the mean of the last
-/// L + 1 maxima, rounded up, then the release y = max(a, aR y + (1 - aR) a), below 2^-64 nepers 0;
-/// the frame L frames back is multiplied by exp(-y) and held within the ceiling. Each of the L + 1
-/// maxima the mean takes covers the frame it is applied to, so the mean is at least that frame's r;
-/// the last hold is for the rounding of `log` and `exp`, which the grid's rounding up already
-/// covers. Floating, it works in S with the runtime's `log` and `exp` for S, the window in 32-bit
-/// integers: the stage's own float sums stay in float, and so do newlib's `logf` and `expf` where
-/// the FPU has single precision only (the M4F, the M33); where it has double (the M55) they take
-/// the double path in hardware, and no image links a software double.
+/// delayed by a whole number of frames, its exact latency, so that the gain meets a peak before the
+/// peak arrives. Each frame's level x is the log of its largest magnitude over every channel, at
+/// least 2^-32, so every channel takes the same gain. The reduction it requires, r = max(0, x - T),
+/// at most 128 nepers (1,112 dB), is rounded up to a multiple of 2^-12 neper (0.0021 dB), so the
+/// window's arithmetic is exact in integers. The gain takes the maximum of r over a window (Lemire,
+/// "Streaming maximum-minimum filter using no more than three comparisons per element", Nordic J.
+/// Computing 13(4), 2006), then the mean of the last L + 1 maxima, L = `Lookahead`, rounded up, then
+/// the release y = max(a, aR y + (1 - aR) a), below 2^-64 nepers 0; the delayed frame is multiplied
+/// by exp(-y) and held within the ceiling, which the grid's rounding up already covers but for the
+/// rounding of `log` and `exp`. Floating, it works in S with the runtime's `log` and `exp` for S, the
+/// window in 32-bit integers; newlib's `logf` and `expf` stay in float where the FPU has single
+/// precision only.
 ///
-/// In q15, q31 and Q4.27 the window runs in integers: r in bits as Q7.24 on a grid of 2^-12 bit,
-/// the release floored, the gain 2^-y the integer log domain's Q4.27, as in `compressor`, and the
-/// ceiling 2^T in the sample's units, rounded down; below the threshold the output is the line, bit
-/// for bit. It assumes a finite input: a caller who cannot vouch for its input puts `sanitize`
-/// before it.
+/// `Peak` says what a frame's level reads. `peak::sample`, the default, reads its samples: the
+/// window is L + 1 frames and the line L. `peak::true_peak` reads, for frame m - 6, its sample, its
+/// neighbours' and the eight points of ITU-R BS.1770-4 Annex 2's interpolator either side of it
+/// (`catenae::true_peak_interpolator`, over the stage's copy of its input); its maximum spans
+/// L + 13 frames and its line L + 12, so a reduction pushed for a frame stands flat six frames
+/// either side of what it was pushed for. Its points are Annex 2's reading, not a bound of the
+/// waveform's: a point can stand over the ceiling where the gain moves within its 12 frames, by a
+/// stated amount. A NaN is read as 0 and an infinity takes 128 nepers. The tag chooses the whole
+/// state. In q15, q31 and Q4.27 the window runs in integers: r in bits as Q7.24 on a grid of 2^-12
+/// bit, the release floored, the gain 2^-y as Q4.27, and the ceiling 2^T in the sample's units,
+/// rounded down; below the threshold the output is the line, bit for bit.
 ///
 /// | Contract    |                                                                                               |
 /// |-------------|-----------------------------------------------------------------------------------------------|
 /// | Ports       | `port<S, Ch>` in and out                                                                      |
 /// | Ratio       | 1:1, in place, input group 1 (frame-synchronous)                                              |
-/// | Look-ahead  | `Lookahead` frames, 1 to 4,096: the signal is delayed by it                                   |
+/// | Look-ahead  | `Lookahead` frames, 1 to 4,096; 12 to 4,096 reading a true peak                               |
+/// | Peak        | `peak::sample`, its samples; `peak::true_peak`, Annex 2's points about frame m - 6 too        |
 /// | Configured  | a `limiter_design<S>` by value (16 bytes in float); `set_design()` between calls              |
-/// | Level       | the log of a frame's largest magnitude, at least 2^-32: one gain for every channel            |
-/// | State       | the line, the window's maxima and sum, Lemire's wedge, the release, counters; rests at zero   |
+/// | Level       | the log of a frame's largest magnitude, or point, at least 2^-32: one gain for all channels   |
+/// | State       | the line, the maxima, Lemire's wedge, the release; a true peak's history too; rests at zero  |
 /// | Workspace   | none                                                                                          |
 /// | Ceiling     | no sample above it in magnitude; under one design the last hold moves none by over 4 ULP      |
-/// | Latency     | exactly `Lookahead` frames                                                                    |
-/// | Tail        | `Lookahead` frames: the line empties; residue 0                                               |
-/// | Formats     | float, double, q15, q31 and Q4.27                                                             |
-/// | Contraction | pinned with it off; under a caller's flags a fused multiply-add moves the release's last bits |
-/// | Limits      | a sample that is not finite, a double beyond 128 nepers, the frames after a new design        |
+/// | Latency     | exactly `Lookahead` frames, `Lookahead + 12` reading a true peak                              |
+/// | Tail        | the latency: the line empties; residue 0                                                      |
+/// | Formats     | float, double, q15, q31 and Q4.27; a true peak in float and double                            |
+/// | Contraction | pinned with it off; under a caller's flags a fused multiply-add moves the release's and a     |
+/// |             | point's last bits                                                                             |
+/// | Limits      | a sample not finite, in each format; a double beyond 128 nepers; after a new design; a true   |
+/// |             | peak's ceiling on its points, Annex 2's filter                                                |
 ///
-/// Its requirements, @reqref{CDY-LIMITER-001} to @reqref{CDY-LIMITER-008}, are in
-/// `requirements/limiter.sdoc`, its three limits @reqref{CDY-LIMITER-006} to
-/// @reqref{CDY-LIMITER-008}.
+/// Its requirements, @reqref{CDY-LIMITER-001} to @reqref{CDY-LIMITER-016}, are in
+/// `requirements/limiter.sdoc`, its limits @reqref{CDY-LIMITER-006} to @reqref{CDY-LIMITER-008}
+/// and @reqref{CDY-LIMITER-014} to @reqref{CDY-LIMITER-016}.
 //
 // Copyright 2026 Timothy Place
 
@@ -50,11 +57,13 @@
 #define CATEDYN_LIMITER_H
 
 #include <cmath>
+#include <limits>
 
 #include "catedyn/detail/dynamics_kernel.h"
 #include "catedyn/dynamics_design.h"
 #include "catedyn/namespace.h"
 #include "catenae/stage.h"
+#include "catenae/true_peak_interpolator.h"
 
 CATEDYN_BEGIN_NAMESPACE
 
@@ -73,14 +82,95 @@ namespace detail {
         std::uint32_t value; ///< the required reduction, in grid steps
     };
 
+    /// A required reduction in grid steps, told apart from a level.
+    struct limiter_steps {
+        std::uint32_t value; ///< grid steps
+    };
+
+    /// The frames a true peak's reduction stands flat either side of what it was pushed for.
+    inline constexpr std::size_t k_true_peak_spread = 6;
+
+    /// The frames Annex 2's points lag the newest: frame m's are between m - 6 and m - 5.
+    inline constexpr std::size_t k_true_peak_delay = 6;
+
+    /// A limiter's state, chosen whole by what it reads.
+    template <typename V, typename L, std::size_t Ch, std::size_t Lookahead, typename Peak>
+    struct limiter_state;
+
 } // namespace detail
 
 
-/// A look-ahead peak limiter over a `port<S, Ch>`, `Lookahead` frames ahead.
-template <typename S, std::size_t Ch, std::size_t Lookahead>
+/// What a limiter reads as a frame's level.
+namespace peak {
+
+    /// Its samples' largest magnitude.
+    struct sample {};
+
+    /// Its true peak: its sample, its neighbours' and Annex 2's points between them.
+    struct true_peak {};
+
+} // namespace peak
+
+
+namespace detail {
+
+    template <typename Peak>
+    struct is_peak : std::false_type {};
+
+    template <>
+    struct is_peak<peak::sample> : std::true_type {};
+
+    template <>
+    struct is_peak<peak::true_peak> : std::true_type {};
+
+    /// The line, the window and the release of a limiter reading its samples.
+    template <typename V, typename L, std::size_t Ch, std::size_t Lookahead>
+    struct limiter_state<V, L, Ch, Lookahead, peak::sample> {
+        std::array<V, Lookahead * Ch>                line;     ///< the delayed frames
+        std::array<std::uint32_t, Lookahead + 1>     maxima;   ///< the last L + 1 maxima
+        std::array<limiter_candidate, Lookahead + 1> wedge;    ///< Lemire's candidates
+        std::uint32_t                                sum;      ///< of the maxima, grid steps
+        L                                            released; ///< y, nepers
+        std::uint32_t                                frame;    ///< frames since reset
+        std::uint32_t                                at;       ///< the line's oldest frame
+        std::uint32_t                                slot;     ///< the maxima's next slot
+        std::uint32_t                                head;     ///< the wedge's oldest
+        std::uint32_t                                count;    ///< candidates in the wedge
+    };
+
+    /// The line, the window, the release and the interpolator's history of a limiter reading a
+    /// true peak.
+    template <typename V, typename L, std::size_t Ch, std::size_t Lookahead>
+    struct limiter_state<V, L, Ch, Lookahead, peak::true_peak> {
+        std::array<V, (Lookahead + k_true_peak_spread + k_true_peak_delay) * Ch> line;     ///< the delayed frames
+        std::array<std::array<V, 24>, Ch>                                        history;  ///< 12 frames, twice
+        std::array<std::uint32_t, Lookahead + 1>                                 maxima;   ///< the last L + 1
+        std::array<limiter_candidate, Lookahead + 1 + 2 * k_true_peak_spread>    wedge;    ///< Lemire's candidates
+        std::uint32_t                                                            previous; ///< the last frame's points
+        std::uint32_t                                                            sum;      ///< of the maxima
+        L                                                                        released; ///< y, nepers
+        std::uint32_t                                                            frame;    ///< frames since reset
+        std::uint32_t                                                            at;       ///< the line's oldest frame
+        std::uint32_t                                                            slot;     ///< the maxima's next slot
+        std::uint32_t                                                            head;     ///< the wedge's oldest
+        std::uint32_t                                                            count;    ///< candidates in the wedge
+        std::uint32_t                                                            h;        ///< the history's next slot
+    };
+
+} // namespace detail
+
+
+/// A look-ahead peak limiter over a `port<S, Ch>`, `Lookahead` frames ahead, reading each frame's
+/// level as `Peak` says.
+template <typename S, std::size_t Ch, std::size_t Lookahead, typename Peak = peak::sample>
 class limiter : public catenae::one_to_one {
     static_assert(Ch >= 1, "catedyn: a limiter has at least one channel");
+    static_assert(detail::is_peak<Peak>::value, "catedyn: a limiter's Peak is peak::sample or peak::true_peak");
     static_assert(Lookahead >= 1 && Lookahead <= 4096, "catedyn: a limiter looks 1 to 4,096 frames ahead");
+    static constexpr bool k_true_peak = std::is_same<Peak, peak::true_peak>::value;
+    static_assert(!k_true_peak || Lookahead >= 12, "catedyn: a true-peak limiter looks 12 to 4,096 frames ahead");
+    static_assert(!k_true_peak || !catenae::format_traits<S>::is_fixed_point,
+                  "catedyn: a true-peak limiter runs in float or double");
 
   public:
     using input_port  = catenae::port<S, Ch>; ///< what it reads
@@ -91,8 +181,14 @@ class limiter : public catenae::one_to_one {
     using value_type                        = catenae::storage_t<S>;
     using level_type                        = typename design_type::value_type;
     static constexpr bool        k_is_fixed = catenae::format_traits<S>::is_fixed_point;
-    static constexpr std::size_t k_window   = Lookahead + 1; ///< frames a maximum is taken over
+    static constexpr std::size_t k_spread   = k_true_peak ? detail::k_true_peak_spread : 0;
+    static constexpr std::size_t k_window   = Lookahead + 1;           ///< frames a mean is taken over
+    static constexpr std::size_t k_span     = k_window + 2 * k_spread; ///< frames a maximum is taken over
+    static constexpr std::size_t k_line     = Lookahead + (k_true_peak ? k_spread + detail::k_true_peak_delay : 0);
     static constexpr auto        k_ahead_32 = static_cast<std::uint32_t>(Lookahead);
+    static constexpr auto        k_reach_32 = static_cast<std::uint32_t>(Lookahead + 2 * k_spread);
+    static constexpr auto        k_span_32  = static_cast<std::uint32_t>(k_span);
+    static constexpr auto        k_line_32  = static_cast<std::uint32_t>(k_line);
 
     /// A grid step, nepers (2^-12) in a floating format; unused in fixed point, whose grid is
     /// 2^12 of Q7.24's steps.
@@ -103,22 +199,11 @@ class limiter : public catenae::one_to_one {
     static constexpr std::size_t    lookahead         = Lookahead; ///< frames
     static constexpr bool           is_in_place       = true;
     static constexpr bool           has_exact_latency = true;
-    static constexpr catenae::ratio exact_latency{k_ahead_32, 1};
+    static constexpr catenae::ratio exact_latency{k_line_32, 1};
     static constexpr bool           rests_at_zero = true; ///< an empty line, no reduction
 
-    /// The line, the window and the release.
-    struct state {
-        std::array<value_type, Lookahead * Ch>          line;     ///< the delayed frames
-        std::array<std::uint32_t, k_window>             maxima;   ///< the last L + 1 maxima
-        std::array<detail::limiter_candidate, k_window> wedge;    ///< Lemire's candidates
-        std::uint32_t                                   sum;      ///< of the maxima, grid steps
-        level_type                                      released; ///< y, nepers
-        std::uint32_t                                   frame;    ///< frames since reset
-        std::uint32_t                                   at;       ///< the line's oldest frame
-        std::uint32_t                                   slot;     ///< the maxima's next slot
-        std::uint32_t                                   head;     ///< the wedge's oldest
-        std::uint32_t                                   count;    ///< candidates in the wedge
-    };
+    /// The line, the window and the release, and reading a true peak the interpolator's history.
+    using state = detail::limiter_state<value_type, level_type, Ch, Lookahead, Peak>;
 
     using workspace = catenae::no_workspace; ///< nothing
 
@@ -143,7 +228,7 @@ class limiter : public catenae::one_to_one {
         m_design = design;
     }
 
-    /// Every frame, `Lookahead` frames late, times its gain.
+    /// Every frame, its latency late, times its gain.
     std::size_t run(state& st, workspace&, catenae::span<const value_type> in,
                     catenae::span<value_type> out) const noexcept {
         catenae::check_audit(out.size() >= in.size(), catenae::check::index_out_of_range);
@@ -154,25 +239,25 @@ class limiter : public catenae::one_to_one {
         value_type* const                         to      = out.data();
         for (std::size_t f = 0; f < frames; ++f) {
             one_frame(st, from + f * Ch, to + f * Ch, n, ceiling);
-            st.at = st.at + 1 == k_ahead_32 ? 0 : st.at + 1;
+            st.at = st.at + 1 == k_line_32 ? 0 : st.at + 1;
             ++st.frame;
         }
         return frames;
     }
 
-    /// The look-ahead, exactly.
+    /// The line's length, exactly.
     catenae::stage_latency latency() const noexcept {
-        return {static_cast<float>(Lookahead), 0.0f};
+        return {static_cast<float>(k_line), 0.0f};
     }
 
     /// The line empties.
     std::size_t tail_frames() const noexcept {
-        return Lookahead;
+        return k_line;
     }
 
     /// The same.
     std::size_t practical_tail_frames() const noexcept {
-        return Lookahead;
+        return k_line;
     }
 
     /// None.
@@ -181,13 +266,18 @@ class limiter : public catenae::one_to_one {
     }
 
   private:
-    /// The next slot of a ring of the window's length.
+    /// The next slot of a ring of the mean's length.
     static constexpr std::uint32_t next(std::uint32_t i) noexcept {
         return i + 1 == static_cast<std::uint32_t>(k_window) ? 0 : i + 1;
     }
 
-    /// One frame: its level through the window, and the frame `Lookahead` back out of the line
-    /// times the gain, held within the ceiling; `from` is read before `to` is written. The
+    /// The next slot of a ring of the maximum's length.
+    static constexpr std::uint32_t next_in_span(std::uint32_t i) noexcept {
+        return i + 1 == k_span_32 ? 0 : i + 1;
+    }
+
+    /// One frame: its required reduction through the window, and the frame the line delays out of
+    /// it times the gain, held within the ceiling; `from` is read before `to` is written. The
     /// ceiling is the caller's local: a store to `to` may alias the design's numbers.
     static void one_frame(state& st, const value_type* from, value_type* to,
                           const typename design_type::numbers_type& n, level_type ceiling) noexcept {
@@ -203,7 +293,13 @@ class limiter : public catenae::one_to_one {
             }
         }
         else {
-            const level_type y = step(st, detail::frame_level<value_type, Ch>(from), n);
+            level_type y{};
+            if constexpr (k_true_peak) {
+                y = step(st, true_peak_required(st, from, n), n);
+            }
+            else {
+                y = step(st, detail::frame_level<value_type, Ch>(from), n);
+            }
             const level_type g = std::exp(-y);
             value_type*      d = st.line.data() + st.at * Ch;
             for (std::size_t c = 0; c < Ch; ++c) {
@@ -214,20 +310,56 @@ class limiter : public catenae::one_to_one {
         }
     }
 
-    /// One frame of level x through the window and the release: the reduction to apply to
-    /// the frame `Lookahead` back.
-    static level_type step(state& st, level_type x, const typename design_type::numbers_type& n) noexcept {
+    /// The required reduction of frame m - 6, m the newest, in grid steps: the largest of its
+    /// sample, its neighbours' and the points between them, the points before it the last frame's.
+    /// A NaN goes into the history as 0; an infinity, or a point not finite, reads as 128 nepers.
+    static detail::limiter_steps true_peak_required(state& st, const value_type* from,
+                                                    const typename design_type::numbers_type& n) noexcept {
+        using interpolator     = catenae::true_peak_interpolator<S>;
+        const std::uint32_t at = st.h;
+        value_type          largest{};
+        bool                not_finite = false;
+        for (std::size_t c = 0; c < Ch; ++c) {
+            value_type* const w = st.history[c].data();
+            const value_type  s = std::isnan(from[c]) ? value_type{0} : from[c];
+            w[at]               = s;
+            w[at + 12]          = s;
+            const value_type* o = w + at + 1; // the last 12 frames, oldest first
+            for (const value_type p : interpolator::points(catenae::span<const value_type, 12>(o, 12))) {
+                const value_type a = std::fabs(p);
+                not_finite         = not_finite || !(a <= std::numeric_limits<value_type>::max());
+                largest            = a > largest ? a : largest;
+            }
+            for (std::size_t j = 5; j <= 6; ++j) { // frames m - 6 and m - 5
+                const value_type a = std::fabs(o[j]);
+                not_finite         = not_finite || !(a <= std::numeric_limits<value_type>::max());
+                largest            = a > largest ? a : largest;
+            }
+        }
+        st.h                  = at + 1 == 12 ? 0 : at + 1;
+        const level_type    x = not_finite ? std::numeric_limits<level_type>::infinity()
+                                           : std::log(detail::larger(largest, detail::k_dynamics_floor<value_type>));
+        const std::uint32_t q = required(x, n);
+        const std::uint32_t v = q > st.previous ? q : st.previous;
+        st.previous           = q;
+        return {v};
+    }
+
+    /// One frame's level x, or its required reduction in grid steps, through the window and the
+    /// release: the reduction to apply to the frame the line delays.
+    template <typename X>
+    static level_type step(state& st, X x, const typename design_type::numbers_type& n) noexcept {
         using detail::k_limiter_grid;
         const std::uint32_t q = required(x, n);
         // Lemire's wedge: drop what has left the window, then what the new value outranks.
-        while (st.count > 0 && st.frame - st.wedge[st.head].frame > k_ahead_32) {
-            st.head = next(st.head);
+        while (st.count > 0 && st.frame - st.wedge[st.head].frame > k_reach_32) {
+            st.head = next_in_span(st.head);
             --st.count;
         }
-        while (st.count > 0 && st.wedge[(st.head + st.count - 1) % k_window].value <= q) {
+        while (st.count > 0 && st.wedge[(st.head + st.count - 1) % k_span].value <= q) {
             --st.count;
         }
-        st.wedge[(st.head + st.count) % k_window] = {st.frame, q};
+        st.wedge[(st.head + st.count) % k_span] = {st.frame, q};
         ++st.count;
         const std::uint32_t m = st.wedge[st.head].value;
         // The mean of the last L + 1 maxima, rounded up: exact, the sum below 2^32.
@@ -245,6 +377,12 @@ class limiter : public catenae::one_to_one {
             st.released = detail::to_rest(detail::larger(mean, n.release * st.released + n.release_complement * mean));
         }
         return st.released;
+    }
+
+    /// A required reduction already in grid steps.
+    static constexpr std::uint32_t required(detail::limiter_steps q,
+                                            const typename design_type::numbers_type&) noexcept {
+        return q.value;
     }
 
     /// The required reduction at level x, in grid steps, rounded up: floating, nepers at
@@ -273,8 +411,8 @@ CATEDYN_END_NAMESPACE
 
 namespace catenae {
 
-    template <typename S, std::size_t Ch, std::size_t Lookahead>
-    struct is_stage<catedyn::limiter<S, Ch, Lookahead>> : std::true_type {};
+    template <typename S, std::size_t Ch, std::size_t Lookahead, typename Peak>
+    struct is_stage<catedyn::limiter<S, Ch, Lookahead, Peak>> : std::true_type {};
 
 } // namespace catenae
 
