@@ -72,15 +72,17 @@ namespace {
         return a.size() == b.size() && std::memcmp(a.data(), b.data(), a.size() * sizeof(T)) == 0;
     }
 
-    /// Noise whose level wanders 30 dB, stereo, louder than full scale at times.
+    /// Noise whose peak wanders 32 dB, from -30 to +2 dBFS and back every 6,000 frames, stereo, past full
+    /// scale near the top; the seed sets the noise and the cycle's phase.
     std::vector<double> wandering(std::size_t frames, std::uint64_t seed) {
         broadcast_test::noise_source n{seed};
         std::vector<double>          x(2 * frames);
-        double                       env = 0.0;
+        const double                 phase = static_cast<double>(seed % 7U) / 7.0;
         for (std::size_t f = 0; f < frames; ++f) {
-            env = 0.9995 * env + 0.0005 * n.next();
+            const double turn  = 2.0 * broadcast_test::k_pi * (static_cast<double>(f) / 6000.0 + phase);
+            const double level = 0.1 * std::pow(10.0, (-10.0 + 16.0 * (1.0 - std::cos(turn))) / 20.0);
             for (std::size_t c = 0; c < 2; ++c) {
-                x[2 * f + c] = 0.1 * n.next() * (1.0 + 400.0 * env * env);
+                x[2 * f + c] = level * n.next();
             }
         }
         return x;
