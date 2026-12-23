@@ -50,6 +50,7 @@ target_include_directories(catedyn_tests_gate PRIVATE ../examples ../bench/icoun
 catenae_add_test_image(catedyn_tests_broadcast
     SOURCES
         test_broadcast.cpp
+        test_broadcast_fixed.cpp
         test_broadcast_limits.cpp)
 target_link_libraries(catedyn_tests_broadcast PRIVATE catedyn)
 

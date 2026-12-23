@@ -35,6 +35,14 @@ namespace broadcast_test {
     inline constexpr double      k_pi   = 3.14159265358979323846;
     inline constexpr std::size_t k_rate = 48000;
 
+#ifdef CATENAE_TEST_EMULATED // the boards' 4 MB (the M55's 2): the bit-for-bit tests run shorter signals there
+    inline constexpr std::size_t k_long_frames = 12000;
+    inline constexpr std::size_t k_mid_frames  = 12000;
+#else
+    inline constexpr std::size_t k_long_frames = 96000;
+    inline constexpr std::size_t k_mid_frames  = 48000;
+#endif
+
     inline double db(double a) {
         return 20.0 * std::log10(a);
     }
@@ -54,6 +62,22 @@ namespace broadcast_test {
             return static_cast<double>(s >> 11) * 0x1p-52 - 1.0;
         }
     };
+
+    /// Noise whose peak wanders 32 dB, from -30 to +2 dBFS and back every 6,000 frames, stereo, past full
+    /// scale near the top; the seed sets the noise and the cycle's phase.
+    inline signal wandering(std::size_t frames, std::uint64_t seed) {
+        noise_source n{seed};
+        signal       x(2 * frames);
+        const double phase = static_cast<double>(seed % 7U) / 7.0;
+        for (std::size_t f = 0; f < frames; ++f) {
+            const double turn  = 2.0 * k_pi * (static_cast<double>(f) / 6000.0 + phase);
+            const double level = 0.1 * std::pow(10.0, (-10.0 + 16.0 * (1.0 - std::cos(turn))) / 20.0);
+            for (std::size_t c = 0; c < 2; ++c) {
+                x[2 * f + c] = level * n.next();
+            }
+        }
+        return x;
+    }
 
     /// Pink-ish noise by Kellet's economy filter, two independent channels.
     inline signal pink(std::size_t frames, std::uint64_t seed) {
@@ -254,23 +278,50 @@ namespace broadcast_test {
         return x;
     }
 
-    /// A stage or chain over a signal of Ch channels, in calls of 256 frames, from reset.
+    /// v, full scale 1, as a word of S: floating, the value; fixed, rounded half up and saturated.
+    template <typename S>
+    catenae::storage_t<S> to_word(double v) {
+        using word = catenae::storage_t<S>;
+        if constexpr (catenae::format_traits<S>::is_fixed_point) {
+            const double r  = std::floor(std::ldexp(v, catenae::format_traits<S>::fraction_bits) + 0.5);
+            const double hi = static_cast<double>(std::numeric_limits<word>::max());
+            return static_cast<word>(std::max(-hi - 1.0, std::min(hi, r)));
+        }
+        else {
+            return static_cast<word>(v);
+        }
+    }
+
+    /// A word of S in full scales.
+    template <typename S>
+    double from_word(catenae::storage_t<S> v) {
+        if constexpr (catenae::format_traits<S>::is_fixed_point) {
+            return std::ldexp(static_cast<double>(v), -catenae::format_traits<S>::fraction_bits);
+        }
+        else {
+            return static_cast<double>(v);
+        }
+    }
+
+    /// A stage or chain over a signal of Ch channels in S, in calls of 256 frames, from reset.
     template <typename S, std::size_t Ch, typename Runner>
     signal run(const Runner& runner, const signal& x) {
-        auto m = std::make_unique<catenae::memory_of<Runner>>();
+        using word = catenae::storage_t<S>;
+        auto m     = std::make_unique<catenae::memory_of<Runner>>();
         runner.reset(m->state);
         signal            out(x.size());
-        std::vector<S>    in(256 * Ch);
-        std::vector<S>    o(256 * Ch);
+        std::vector<word> in(256 * Ch);
+        std::vector<word> o(256 * Ch);
         const std::size_t frames = x.size() / Ch;
         for (std::size_t f = 0; f < frames; f += 256) {
             const std::size_t n = std::min<std::size_t>(256, frames - f);
             for (std::size_t i = 0; i < Ch * n; ++i) {
-                in[i] = static_cast<S>(x[Ch * f + i]);
+                in[i] = to_word<S>(x[Ch * f + i]);
             }
-            (void)runner.process(*m, catenae::span<const S>(in.data(), Ch * n), catenae::span<S>(o.data(), Ch * n));
+            (void)runner.process(*m, catenae::span<const word>(in.data(), Ch * n),
+                                 catenae::span<word>(o.data(), Ch * n));
             for (std::size_t i = 0; i < Ch * n; ++i) {
-                out[Ch * f + i] = static_cast<double>(o[i]);
+                out[Ch * f + i] = from_word<S>(o[i]);
             }
         }
         return out;
@@ -479,6 +530,98 @@ namespace broadcast_test {
                 const S    v       = (f < 0 ? S{0} : x[Ch * static_cast<std::size_t>(f) + c]) * g;
                 const S    ceiling = n.ceiling;
                 out[Ch * m + c]    = v > ceiling ? ceiling : (v < -ceiling ? -ceiling : v);
+            }
+        }
+        return out;
+    }
+
+    /// floor(a / d) for a signed a and a positive d.
+    inline std::int64_t floor_div(std::int64_t a, std::int64_t d) {
+        const std::int64_t q = a / d;
+        return (a % d != 0 && a < 0) ? q - 1 : q;
+    }
+
+    /// The largest magnitude of channel c's four points and two samples about frame m - 6, each summed
+    /// exactly in units of 2^-13 of the word, a sample widened before its magnitude is taken.
+    template <typename S, std::size_t Ch>
+    std::int64_t largest_point_fixed(const std::vector<catenae::storage_t<S>>& x, std::size_t m, std::size_t c) {
+        using interpolator = catenae::true_peak_interpolator<S>;
+        std::int64_t w[12] = {};
+        for (std::size_t k = m < 11 ? 11 - m : 0; k < 12; ++k) { // frames before 0 are 0
+            w[k] = static_cast<std::int64_t>(x[Ch * (m + k - 11) + c]);
+        }
+        std::int64_t largest = 0;
+        for (std::size_t p = 0; p < 4; ++p) {
+            std::int64_t point = 0;
+            for (std::size_t k = 0; k < 12; ++k) {
+                point += static_cast<std::int64_t>(interpolator::taps[p][k]) * w[k];
+            }
+            largest = std::max(largest, point < 0 ? -point : point);
+        }
+        return std::max({largest, 8192 * (w[5] < 0 ? -w[5] : w[5]), 8192 * (w[6] < 0 ? -w[6] : w[6])});
+    }
+
+    /// The fixed-point form's requirement at each frame m, by its requirements: the points between
+    /// frames m - 6 and m - 5 and the samples m - 6 and m - 5, each summed exactly as an integer in
+    /// units of 2^-13 of the word, a sample widened before its magnitude is taken; the largest taken back
+    /// to the word rounded up and halved, rounding up, while it passes 32 bits, a bit of level for each;
+    /// x its log2 in Q7.24, below 2^-32 of full scale taken as 2^-32; and the reduction x - T + 2 on the
+    /// grid of 4096 of Q7.24's steps, rounded up.
+    template <typename S, std::size_t Ch>
+    std::vector<std::uint32_t> true_peak_requirements_fixed(const catedyn::limiter_design<S>&         design,
+                                                            const std::vector<catenae::storage_t<S>>& x) {
+        const std::int32_t         t      = design.numbers().threshold;
+        const int                  bits   = catenae::format_traits<S>::fraction_bits;
+        const std::size_t          frames = x.size() / Ch;
+        std::vector<std::uint32_t> at(frames, 0);
+        for (std::size_t m = 0; m < frames; ++m) {
+            std::int64_t largest = 0;
+            for (std::size_t c = 0; c < Ch; ++c) {
+                largest = std::max(largest, largest_point_fixed<S, Ch>(x, m, c));
+            }
+            std::int64_t peak   = (largest + 8191) / 8192;
+            int          halved = 0;
+            for (; peak > 0xFFFFFFFFLL; ++halved) {
+                peak = (peak + 1) / 2;
+            }
+            const std::int32_t level = peak == 0 ? -32 * catenae::one_q7_24
+                                                 : catenae::log2_q7_24(static_cast<std::uint32_t>(peak))
+                                                       + (halved - bits) * catenae::one_q7_24;
+            const std::int64_t r     = std::max<std::int64_t>(std::int64_t{level} - t + 2, 0);
+            at[m]                    = static_cast<std::uint32_t>((r + 4095) / 4096);
+        }
+        return at;
+    }
+
+    /// The fixed-point form's output by its requirements, over the whole signal: the maxima of
+    /// true_peak_maxima(), the mean of the last L + 1 in Q7.24, the release y = max(a, y + floor((1 -
+    /// a_R)(a - y))), the gain 2^-y in Q4.27 applied to the frame the line of L + 12 delays, and the
+    /// ceiling's hold.
+    template <typename S, std::size_t Ch, std::size_t L>
+    std::vector<catenae::storage_t<S>> true_peak_model_fixed(const catedyn::limiter_design<S>&         design,
+                                                             const std::vector<catenae::storage_t<S>>& x) {
+        using word                              = catenae::storage_t<S>;
+        const auto&                      n      = design.numbers();
+        const std::size_t                frames = x.size() / Ch;
+        const std::vector<std::uint32_t> maxima = true_peak_maxima<L>(true_peak_requirements_fixed<S, Ch>(design, x));
+        std::vector<word>                out(x.size());
+        std::int64_t                     released = 0;
+        for (std::size_t m = 0; m < frames; ++m) {
+            std::uint64_t sum = 0;
+            for (std::size_t k = 0; k <= L && k <= m; ++k) {
+                sum += maxima[m - k];
+            }
+            const std::int64_t mean = static_cast<std::int64_t>((sum + L) / (L + 1)) * 4096;
+            const std::int64_t step =
+                released + floor_div((std::int64_t{2147483648} - n.release) * (mean - released), 2147483648);
+            released             = std::max(mean, step);
+            const std::int32_t g = catenae::exp2_q4_27(static_cast<std::int32_t>(-released));
+            for (std::size_t c = 0; c < Ch; ++c) {
+                const long         f = static_cast<long>(m) - static_cast<long>(L + 12);
+                const word         d = f < 0 ? word{0} : x[Ch * static_cast<std::size_t>(f) + c];
+                const std::int64_t v = floor_div(std::int64_t{d} * g + 67108864, 134217728);
+                const std::int64_t h = std::max<std::int64_t>(-n.ceiling, std::min<std::int64_t>(n.ceiling, v));
+                out[Ch * m + c]      = static_cast<word>(h);
             }
         }
         return out;

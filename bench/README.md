@@ -38,11 +38,18 @@ the reset:
 | `broadcast_f32` | `broadcast_chain<float, 2>` at EBU R 128, 48 kHz, made by `broadcast_designer<float, 2>::from_spec(broadcast_spec{})` (`broadcast_main.cpp`) |
 | `limiter_tp_f32` | `limiter<float, 2, 48, peak::true_peak>` at -1 dB, alone |
 | `callmax_design_broadcast` | the worst single `broadcast_designer<float, 2>::from_spec()` of six: EBU R 128 at 44.1, 48, 96 and 192 kHz, ATSC A/85 at 48 kHz, and `broadcast_spec{}` firm (`broadcast_design_main.cpp`; QEMU keys only) |
+| `broadcast_q31` | `broadcast_chain<catenae::q31, 2>`, Q4.27 between converts, the same spec; each value times 2^31 toward zero, the transient at 2^31 - 128 |
+| `limiter_tp_q31` | `limiter<catenae::q31, 2, 48, peak::true_peak>` at -1 dB, alone |
+| `limiter_q31` | `limiter<catenae::q31, 2, 48>` at -1 dB, the sample peak's, alone, so the form's cost reads beside it |
+| `callmax_design_q31_broadcast` | the worst single `broadcast_designer<catenae::q31, 2>::from_spec()` of the same six (QEMU keys only) |
 
 The design counted 1000 calls inside a bracket after 6,000 more; these rows are counted whole, as the
 ratchet counts, so under QEMU each holds start-up and the one `from_spec()` its `main()` makes. Their
 baselines are Bench run [51418230842](https://github.com/tap/catedyn/actions/runs/51418230842)'s, on
-`2eaf268`, at the pin on catenae's pull request 167 (`44caed9`).
+`2eaf268`, at the pin on catenae's pull request 167 (`44caed9`). The q31 rows' are Bench run
+[51429510479](https://github.com/tap/catedyn/actions/runs/51429510479)'s, on `957749f`, in which
+every other row counted as its baseline and checksum except `broadcast_f32` on `m4-softfp`, 36,909
+instructions more of 1,457,794,372, the same checksum, inside the gate's tolerance and left as it was.
 
 A baseline is never typed in: it is copied from the `measured-<key>.json` artifacts of the Bench run
 that measured it (`own-<key>.json` before the carry's retirement), and the run is named here. The

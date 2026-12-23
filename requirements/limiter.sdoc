@@ -135,8 +135,8 @@ KIND: Promise
 WHEN: ``limiter<S, Ch, Lookahead, Peak>``, ``Peak`` omitted or ``peak::sample``.
 THEN: >>>
 It is the limiter of the requirements above, the same type as ``limiter<S, Ch, Lookahead>``, its
-outputs and its state unchanged. ``peak::true_peak`` is its true-peak form, in float and double. A ``Peak`` that is neither does not
-compile.
+outputs and its state unchanged. ``peak::true_peak`` is its true-peak form, in every format. A
+``Peak`` that is neither does not compile.
 <<<
 
 [REQUIREMENT]
@@ -178,8 +178,8 @@ KIND: Promise
 WHEN: The form's type.
 THEN: >>>
 The tag chooses the whole state, standard-layout: the line of L + 12 frames, each channel's history
-of 24 samples, the maxima, the wedge of L + 13 and the last q beside the limiter's own words; it
-rests at zero. The stage holds its design alone and derives from ``catenae::one_to_one`` alone.
+of 24 samples, the maxima, the wedge of L + 13 and the last q, in steps of the grid in every format,
+beside the limiter's own words; it rests at zero. The stage holds its design alone and derives from ``catenae::one_to_one`` alone.
 <<<
 RATIONALE: >>>
 A state with members in a base and members of its own is not standard-layout, and a second empty
@@ -190,7 +190,7 @@ base changes the stage's size on MSVC, so the default's state and size stay as t
 UID: CDY-LIMITER-013
 TITLE: A sample not finite, in its reading
 KIND: Promise
-WHEN: A sample the form reads is a NaN or an infinity.
+WHEN: A sample the form reads in float or double is a NaN or an infinity.
 THEN: >>>
 A NaN is written into the history as 0, so the points about it read the rest of the signal; an
 infinity, or a point that is not finite, gives its frame the largest reduction, 128 nepers.
@@ -204,9 +204,10 @@ WHEN: The form's output read by Annex 2's meter.
 THEN: >>>
 A point can stand over the ceiling where the gain moves within its 12 frames. On the battery's
 clicks and its seeded search, bounded at +19.72 dBFS, the largest in double is 0.8199 dB at 12
-frames ahead, 0.5789 at 24, 0.3583 at 48, 0.1943 at 96 and 0.1012 at 192, and float's no more; on the
-family, programme without a click, float's is 0.047 dB at 12, 0.0029 at 24, 0.0005 at 48 and 0.0001
-at 96 and 192, and double's 0.0005 at 48. None is a bound.
+frames ahead, 0.5789 at 24, 0.3583 at 48, 0.1943 at 96 and 0.1012 at 192, and float's and Q4.27's no
+more; on the search bounded at 0 dBFS, 48 frames ahead, q31's and q15's 0.0685 dB. On the family,
+programme without a click, float's is 0.047 dB at 12, 0.0029 at 24, 0.0005 at 48 and 0.0001 at 96 and
+192, and at 48 double's 0.0005, q15's 0.0007, q31's 0.0006 and Q4.27's 0.0004. None is a bound.
 <<<
 RATIONALE: >>>
 The form holds the samples within the ceiling and the reduction flat about each point's support;
@@ -239,3 +240,39 @@ than 500 frames about it are exactly 0, where the gain underflows, a count of th
 (1,072 on the x86-64 host and 639 on Hexagon, which the battery prints).
 <<<
 
+[REQUIREMENT]
+UID: CDY-LIMITER-017
+TITLE: The true-peak form in fixed point
+KIND: Promise
+WHEN: The form in q15, q31 or Q4.27.
+THEN: >>>
+Each point is summed exactly in ``catenae::true_peak_interpolator<S>::point_type``, in units of
+2^-13 of the word, and each sample is widened to it before its magnitude is taken, so the least
+word reads as full scale. The largest is taken back to the word, rounded up, and while it passes 32
+bits halved, rounding up, a bit of level added for each; x is its log2 in Q7.24, and 2^-32 of full
+scale where it is 0. The required reduction is x - T and 2 of Q7.24's last bit, rounded up to the
+grid of 2^-12 bit: over the battery's span of raw q31 peaks it is never a step below the exact
+peak's and at most a step above, where without the 2 it falls a step below.
+<<<
+RATIONALE: >>>
+A q31 point reaches 16571/8192 of full scale, past 32 bits, so its level is read from the whole
+value; ``log2_q7_24`` errs by up to 1.01 of its last bit either way, and the 2 covers it, so a
+point's reduction is never less than its exact one.
+<<<
+
+[REQUIREMENT]
+UID: CDY-LIMITER-018
+TITLE: Its ceiling where a point passes 32 bits
+KIND: Limit
+WHEN: >>>
+The form 48 frames ahead, its ceiling -1 dB, on Annex 2's phase 1's signs at 0.9999999 of full scale,
+on clipped noise at 0.999 and on a square wave holding the least word, read by Annex 2's meter.
+<<<
+THEN: >>>
+In q31 and Q4.27 the output stands within the ceiling on each; in q15, whose points never pass 32
+bits, within it on two, and clipped noise 0.00015 dB over, where the gain's product rounds up.
+<<<
+RATIONALE: >>>
+The gain's product is rounded half up to the word, which in q15 can stand half of 2^-15 over the
+exact product, 0.00015 dB at the ceiling, and a point sums such words.
+<<<

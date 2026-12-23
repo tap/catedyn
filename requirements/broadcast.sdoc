@@ -20,10 +20,14 @@ rate in Hz; the times scale by R / 48,000.
 UID: CDY-BROADCAST-001
 TITLE: The chain's type
 KIND: Promise
-WHEN: ``broadcast_chain<S, Ch, Lookahead>`` in float or double, Ch at least 1, ``Lookahead`` 48 by default.
+WHEN: >>>
+``broadcast_chain<S, Ch, Lookahead>`` in float, double, q15, q31 or Q4.27, Ch at least 1,
+``Lookahead`` 48 by default.
+<<<
 THEN: >>>
-It is the type of ``biquad<S, Ch, 1> | agc<S, Ch, detect::input<biquad<S, Ch, 2>>> |
-compressor<S, Ch> | limiter<S, Ch, Lookahead, peak::true_peak>``, in that order, and
+In float, double and Q4.27 it is the type of ``biquad<S, Ch, 1> | agc<S, Ch, detect::input<biquad<S,
+Ch, 2>>> | compressor<S, Ch> | limiter<S, Ch, Lookahead, peak::true_peak>``, in that order; in q15
+and q31 it is that chain in Q4.27 between ``convert<S, q4_27, Ch>`` and ``convert<q4_27, S, Ch>``.
 ``broadcast_designer<S, Ch, Lookahead>::chain_type`` is the same type. Another format does not
 compile.
 <<<
@@ -41,9 +45,9 @@ WHEN: The chain made from ``broadcast_spec{}`` at the default look-ahead.
 THEN: >>>
 Its latency is 60.001 frames nominal, the limiter's ``Lookahead + 12`` and the high-pass's delay at
 DC, with a deviation of 444.2 frames, and it has no exact latency. Its practical tail, which its
-flush writes, is 10,159 frames in float and 10,176 in double; its exact tail, the high-pass's at 20
-Hz, is 98,169 frames in float and 769,881 in double. On a thread that flushes subnormals to zero,
-silence past the exact tail leaves as 0.
+flush writes, is 10,159 frames in float and 10,176 in double and in fixed point; its exact tail, the
+high-pass's at 20 Hz, is 98,169 frames in float, 769,881 in double and 26,824 in fixed point. On a
+thread that flushes subnormals to zero, silence past the exact tail leaves as 0.
 <<<
 RATIONALE: >>>
 The high-pass's delay at DC is no whole frame, so the chain states a nominal latency and no exact
@@ -97,8 +101,8 @@ TITLE: The rates the presets are made at
 KIND: Promise
 WHEN: The designer is given a preset at a rate R.
 THEN: >>>
-Both presets are made from 3,364.63 Hz to 200,000 Hz in float and from 3,364.02 Hz to 2,000,000 Hz
-in double. Below, the K-weighting's designer refuses the rate; above, a part's designer refuses it.
+Both presets are made from 3,364.63 Hz to 200,000 Hz in float, q15, q31 and Q4.27 and from 3,364.02
+Hz to 2,000,000 Hz in double. Below, the K-weighting's designer refuses the rate; above, a part's designer refuses it.
 <<<
 RATIONALE: >>>
 The edges are where the parts' own designers stop, found by bisection and checked at either side.
@@ -127,7 +131,8 @@ TITLE: The designs
 KIND: Promise
 WHEN: A spec the designer makes.
 THEN: >>>
-Each part's design is its own designer's, from the spec ``broadcast_parts_for()`` returns: the
+Each part's design is its own designer's in the format the stages run in, from the spec
+``broadcast_parts_for()`` returns: the
 cookbook's high-pass at the corner, Q 1/sqrt(2); BS.1770-4's K-weighting at R; the leveler at T,
 its reference -0.691 LUFS, its gain within 12 dB either way, its gate at T - 20 dB, its integration
 19,200 frames, its gate's envelope 480, its attack 48,000 and its release 144,000; the strength's
@@ -141,8 +146,13 @@ TITLE: The lowest target
 KIND: Promise
 WHEN: A spec whose target is low.
 THEN: >>>
-A target of -170.69 LUFS is made in float and double; at -170.70 the leveler's gate, at T - 20 dB,
-leaves its designer's range and ``out_of_range`` is returned.
+A target of -170.69 LUFS is made in float and double, and of -137.22 in q15, q31 and Q4.27; at
+-170.70 and at -137.23 the leveler's gate, at T - 20 dB, leaves its designer's range and
+``out_of_range`` is returned.
+<<<
+RATIONALE: >>>
+The design quoted -137.23 as made in fixed point: its lowest target rounded to the nearer hundredth,
+which lies below the lowest and is refused, so the lowest made is -137.22.
 <<<
 
 [REQUIREMENT]
@@ -161,11 +171,18 @@ The compressor at a ratio of 1 requires no reduction, and its gain of 1 copies e
 UID: CDY-BROADCAST-011
 TITLE: The ceiling, by Annex 2
 KIND: Limit
-WHEN: Programme through the chain or its limiter alone, read by BS.1770-4 Annex 2's meter.
+WHEN: >>>
+Programme through the chain or its limiter alone in float or double, read by BS.1770-4 Annex 2's
+meter.
+<<<
 THEN: >>>
 The output stands at most the limiter's stated amount over C (CDY-LIMITER-014): on the battery's
 three materials at every strength and level, within 0.0021 dB, a step of the limiter's grid; on
 the family at 48 frames, 0.0005 dB.
+<<<
+RATIONALE: >>>
+In fixed point the limiter's figures on the family are each format's (CDY-LIMITER-014), and the
+chain's output is held against double's (CDY-BROADCAST-020).
 <<<
 
 [REQUIREMENT]
@@ -253,4 +270,58 @@ WHEN: The float chain and the double chain at 48 kHz on one input, after the fir
 THEN: >>>
 They differ by at most -81 dBFS on speech at -23 LUFS, -74 dBFS on music at -23 LUFS and -65 dBFS on
 music at -8 LUFS held to full scale at a target of -14, their loudness within 0.001 LU.
+<<<
+
+[REQUIREMENT]
+UID: CDY-BROADCAST-019
+TITLE: The range Q4.27 holds
+KIND: Promise
+WHEN: The chain in q15, q31 or Q4.27.
+THEN: >>>
+The leveler's range, 12 dB either way, is below 16.37 dB, 20 log10(16 / 2.4308): the most a
+full-scale word can be raised by after the high-pass, whose impulse response's L1 norm at 20 Hz is
+2.4308, and stay within Q4.27's 16 full scales.
+<<<
+RATIONALE: >>>
+The high-pass can lift a full-scale word to 2.43 full scales and the leveler raise that by its range
+before the limiter lowers it; stated as a promise, no later change widens the range past what Q4.27
+holds unknowingly.
+<<<
+
+[REQUIREMENT]
+UID: CDY-BROADCAST-020
+TITLE: Fixed point against double
+KIND: Limit
+WHEN: >>>
+The q31 and q15 chains and the double chain on one input, after its first 960,000 frames: 20 s at
+48 kHz, and 10 s and 5 s where the same samples are taken at 96 kHz and 192 kHz.
+<<<
+THEN: >>>
+q31 differs by at most -88 dBFS on speech at -23 LUFS, -79.5 dBFS on music at -23 LUFS, and -73.5
+and -72 dBFS on music at -12 and -8 LUFS held to full scale at a target of -14; q15 by -82, -77.5,
+-74 and -72 dBFS; each one's loudness within 0.002 LU. Music at -23 LUFS taken at 96 kHz and 192
+kHz, q31 within -77.5 and -76 dBFS.
+<<<
+RATIONALE: >>>
+The fixed-point chain runs in Q4.27 between converts, so q15 differs from q31 by its words alone;
+where the limiter acts the formats differ most, as each rounds the required reduction to its own
+grid.
+<<<
+
+[REQUIREMENT]
+UID: CDY-BROADCAST-021
+TITLE: Q4.27 above full scale
+KIND: Limit
+WHEN: >>>
+The Q4.27 chain fed above full scale, after 30 s of a 1 kHz tone at -36 LUFS that leaves the leveler
+at the top of its range.
+<<<
+THEN: >>>
+It stands with double while the leveler's output stays within Q4.27's 16 full scales and departs
+once it passes them. A burst whose signs follow the high-pass's impulse response, at 1.65 and 2.0
+full scales, leaves the leveler at 13.27 and 15.90 full scales and the chain within -79 dBFS of
+double; at 2.5 full scales, 19.73, and the chain between -25 and -10 dBFS of it. A 1 kHz tone at 4.0
+full scales leaves the leveler at 16.31 and the chain between -45 and -30 dBFS of double. On the
+worst input a range of 12 dB holds an input to 1.653 full scales. The high-pass alone stands with
+double to 6.58 full scales, its output 15.24, and holds its output at 16 past it.
 <<<
