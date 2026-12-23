@@ -1,23 +1,34 @@
 // Copyright 2026 Timothy Place
 //
 // Throwaway: the broadcast chain's sketch (docs/design/broadcast.md). catedyn's look-ahead limiter
-// with its level read as a true peak (B3): the frame's sample, its neighbour and the four points
-// between them by Annex 2's interpolator. The window, the mean, the release and the hold are
+// with its level read as a true peak (B3, B14): the frame's sample, its neighbour and the four
+// points between them by Annex 2's interpolator. The window, the mean, the release and the hold are
 // catedyn's limiter's, copied; only the level and the line's length differ.
 //
 // At the newest frame m the interpolator gives the points between frames m - 6 and m - 5. The
-// requirement pushed at m is that of frame m - 6: the largest of its own sample, the points either
-// side of it and its neighbours' samples. So the line is Lookahead + 6 frames long, its latency
-// Lookahead + 6, and the gain each frame takes covers its sample and the points beside it. What a
-// gain that moves within the interpolator's 12 frames does to the output's points is measured, not
-// bounded (measure 1). With `Spread` frames the maximum is taken over 2 Spread more frames than
-// the mean and the line is Spread longer, so the gain is flat over Spread frames either side of a
-// peak's frame: at 6, over the interpolator's support.
+// required reduction pushed at m is that of frame m - 6: the largest of its own sample, the points
+// either side of it and its neighbours' samples. A point between frames p and p + 1 reads frames
+// p - 5 to p + 6 and is held by both p and p + 1. With `Spread` frames the maximum is taken over
+// 2 Spread more frames than the mean and the line is Spread longer, so the gain is flat over p -
+// Spread to p + 1 + Spread: at 5 over exactly the point's support, at 6 (B13) a frame past it either
+// side. What a gain that moves for another reason, a larger peak's attack within L + 2 Spread
+// frames, does to a point is measured, not bounded (measure 1).
+//
+// In fixed point the largest point is taken back to the sample's units rounded up and its level is
+// read from the 64-bit value, halved, rounding up, while it passes 32 bits, a bit of level added
+// for each halving, so the required reduction is never less than the points' in any format. A
+// sample is widened before its magnitude is taken. A NaN is written into the interpolator's history
+// as 0, so it is dropped from its frame's level as the limiter drops it and the points about it read
+// the rest of the signal; an infinity is kept, and its frame and the points that sum it take the
+// largest reduction, 128 nepers, as the limiter's own level does; so does a point that two
+// infinities make a NaN. The output's own sample is the limiter's: a NaN or an infinity in, not
+// finite out (CDY-LIMITER-006).
 
 #ifndef BROADCAST_SKETCH_TP_LIMITER_H
 #define BROADCAST_SKETCH_TP_LIMITER_H
 
 #include <cmath>
+#include <limits>
 
 #include "annex2.h"
 #include "catedyn/detail/dynamics_kernel.h"
@@ -30,9 +41,9 @@ namespace sketch {
     /// The frames the interpolator delays a requirement by.
     inline constexpr std::size_t k_tp_delay = 6;
 
-    template <typename S, std::size_t Ch, std::size_t Lookahead, std::size_t Spread = 0>
+    template <typename S, std::size_t Ch, std::size_t Lookahead, std::size_t Spread = 6>
     class tp_limiter : public catenae::one_to_one {
-        static_assert(Lookahead >= 1 && Lookahead <= 4096, "a limiter looks 1 to 4,096 frames ahead");
+        static_assert(Lookahead >= 12 && Lookahead <= 4096, "the true-peak form looks 12 to 4,096 frames ahead (B15)");
 
       public:
         using input_port  = catenae::port<S, Ch>;
@@ -122,37 +133,55 @@ namespace sketch {
             return i + 1 == static_cast<std::uint32_t>(k_window) ? 0 : i + 1;
         }
 
-        /// The requirement of frame m - 6, in grid steps: its sample, its neighbour's, the points
-        /// between them, and the last frame's requirement, which held the points on its other side.
+        /// The required reduction of frame m - 6, in grid steps: its sample, its neighbour's, the
+        /// points between them, and the last frame's, which held the points on its other side.
         static std::uint32_t requirement(state& st, const value_type* from,
                                          const typename design_type::numbers_type& n) noexcept {
             const std::uint32_t at = st.h;
             point_t<S>          largest{};
+            bool                not_finite = false;
             for (std::size_t c = 0; c < Ch; ++c) {
                 value_type* const w = st.history[c].data();
-                w[at]               = from[c];
-                w[at + 12]          = from[c];
+                value_type        s = from[c];
+                if constexpr (!k_is_fixed) {
+                    s = std::isnan(s) ? value_type{0} : s; // a NaN as 0
+                }
+                w[at]               = s;
+                w[at + 12]          = s;
                 const value_type* o = w + at + 1; // the last 12, oldest first
-                largest             = std::max(largest, largest_point<S>(o));
+                for (const point_t<S> p : annex2<S>::points(o)) {
+                    const point_t<S> a = p < 0 ? -p : p;
+                    if constexpr (!k_is_fixed) {
+                        not_finite = not_finite || !(a <= std::numeric_limits<point_t<S>>::max());
+                    }
+                    largest = a > largest ? a : largest;
+                }
                 for (std::size_t j = 5; j <= 6; ++j) {
-                    point_t<S> a = static_cast<point_t<S>>(o[j] < 0 ? -o[j] : o[j]);
+                    point_t<S> a = static_cast<point_t<S>>(o[j]); // widened first
+                    a            = a < 0 ? -a : a;
                     if constexpr (k_is_fixed) {
                         a *= 8192;
                     }
-                    largest = std::max(largest, a);
+                    largest = a > largest ? a : largest;
                 }
             }
             st.h = at + 1 == 12 ? 0 : at + 1;
             level_type x{};
             if constexpr (k_is_fixed) {
-                // Units of 2^-13 raw to raw, rounded up, held to 32 bits.
-                const std::int64_t  raw  = (largest + 8191) / 8192;
-                const std::uint32_t peak = raw > 0xFFFFFFFFLL ? 0xFFFFFFFFu : static_cast<std::uint32_t>(raw);
+                // Units of 2^-13 raw to raw, rounded up; past 32 bits halved, rounding up, a bit each.
+                auto        raw  = static_cast<std::int64_t>((largest + 8191) / 8192);
+                std::int32_t bits = 0;
+                while (raw > 0xFFFFFFFFLL) {
+                    raw = (raw + 1) / 2;
+                    ++bits;
+                }
+                const auto peak = static_cast<std::uint32_t>(raw);
                 x = peak == 0 ? catedyn::detail::k_dynamics_fixed_floor
-                              : catenae::log2_q7_24(peak) - catenae::format_traits<S>::fraction_bits * catenae::one_q7_24;
+                              : catenae::log2_q7_24(peak) + (bits - catenae::format_traits<S>::fraction_bits) * catenae::one_q7_24;
             }
             else {
-                x = std::log(std::max(largest, catedyn::detail::k_dynamics_floor<value_type>));
+                x = not_finite ? std::numeric_limits<level_type>::infinity()
+                               : std::log(std::max(largest, catedyn::detail::k_dynamics_floor<value_type>));
             }
             const std::uint32_t q = required(x, n);
             const std::uint32_t v = std::max(q, st.previous);

@@ -1,95 +1,218 @@
-== 1. The limiter alone at a ceiling of -1 dB: the output's true peak above it, and the loudness taken
--- float
-fs/4 at 45 deg, +6 dBTP  L=48    sample-peak  +3.0917 dB  4.00 LU | tp, spread 0  -0.0001 dB  7.10 LU | tp, spread 6  -0.0001 dB  7.10 LU
-fs/6 at 60 deg, +6 dBTP  L=48    sample-peak  +1.4565 dB  5.70 LU | tp, spread 0  -0.0004 dB  6.70 LU | tp, spread 6  -0.0004 dB  6.70 LU
-clipped noise            L=12    sample-peak  +6.1183 dB  1.00 LU | tp, spread 0  +0.0835 dB  6.64 LU | tp, spread 6  +0.0000 dB  6.68 LU
-clipped noise            L=24    sample-peak  +6.1183 dB  1.01 LU | tp, spread 0  +0.0493 dB  6.68 LU | tp, spread 6  +0.0000 dB  6.70 LU
-clipped noise            L=48    sample-peak  +6.1183 dB  1.00 LU | tp, spread 0  +0.0146 dB  6.72 LU | tp, spread 6  +0.0000 dB  6.74 LU
-clipped noise            L=96    sample-peak  +6.1183 dB  1.01 LU | tp, spread 0  +0.0054 dB  6.78 LU | tp, spread 6  +0.0000 dB  6.78 LU
-clipped noise            L=192   sample-peak  +6.1183 dB  1.01 LU | tp, spread 0  +0.0017 dB  6.82 LU | tp, spread 6  +0.0000 dB  6.82 LU
-programme at -8 LUFS     L=12    sample-peak  +2.6922 dB  0.87 LU | tp, spread 0  +0.0476 dB  1.04 LU | tp, spread 6  +0.0099 dB  1.06 LU
-programme at -8 LUFS     L=24    sample-peak  +2.6699 dB  0.88 LU | tp, spread 0  +0.0241 dB  1.06 LU | tp, spread 6  +0.0003 dB  1.07 LU
-programme at -8 LUFS     L=48    sample-peak  +2.6667 dB  0.90 LU | tp, spread 0  +0.0091 dB  1.08 LU | tp, spread 6  -0.0000 dB  1.09 LU
-programme at -8 LUFS     L=96    sample-peak  +2.5488 dB  0.93 LU | tp, spread 0  +0.0041 dB  1.11 LU | tp, spread 6  +0.0001 dB  1.12 LU
-programme at -8 LUFS     L=192   sample-peak  +2.3228 dB  0.97 LU | tp, spread 0  +0.0017 dB  1.17 LU | tp, spread 6  -0.0000 dB  1.17 LU
-programme at -5 LUFS     L=12    sample-peak  +2.7256 dB  2.94 LU | tp, spread 0  +0.0524 dB  3.22 LU | tp, spread 6  +0.0032 dB  3.28 LU
-programme at -5 LUFS     L=48    sample-peak  +2.7231 dB  3.07 LU | tp, spread 0  +0.0089 dB  3.36 LU | tp, spread 6  +0.0001 dB  3.40 LU
-programme at -5 LUFS     L=192   sample-peak  +2.7232 dB  3.34 LU | tp, spread 0  +0.0016 dB  3.66 LU | tp, spread 6  -0.0000 dB  3.67 LU
--- Q4.27
-fs/4 at 45 deg, +6 dBTP  L=48    sample-peak  +3.0919 dB  4.00 LU | tp, spread 0  -0.0004 dB  7.10 LU | tp, spread 6  -0.0004 dB  7.10 LU
-fs/6 at 60 deg, +6 dBTP  L=48    sample-peak  +1.4559 dB  5.70 LU | tp, spread 0  -0.0008 dB  6.70 LU | tp, spread 6  -0.0008 dB  6.70 LU
-clipped noise            L=12    sample-peak  +6.1182 dB  1.00 LU | tp, spread 0  +0.0834 dB  6.64 LU | tp, spread 6  -0.0000 dB  6.68 LU
-clipped noise            L=24    sample-peak  +6.1182 dB  1.01 LU | tp, spread 0  +0.0493 dB  6.68 LU | tp, spread 6  -0.0000 dB  6.70 LU
-clipped noise            L=48    sample-peak  +6.1182 dB  1.00 LU | tp, spread 0  +0.0150 dB  6.72 LU | tp, spread 6  -0.0000 dB  6.74 LU
-clipped noise            L=96    sample-peak  +6.1182 dB  1.01 LU | tp, spread 0  +0.0056 dB  6.78 LU | tp, spread 6  -0.0000 dB  6.78 LU
-clipped noise            L=192   sample-peak  +6.1182 dB  1.01 LU | tp, spread 0  +0.0019 dB  6.82 LU | tp, spread 6  -0.0000 dB  6.82 LU
-programme at -8 LUFS     L=12    sample-peak  +2.6921 dB  0.87 LU | tp, spread 0  +0.0485 dB  1.04 LU | tp, spread 6  +0.0092 dB  1.06 LU
-programme at -8 LUFS     L=24    sample-peak  +2.6699 dB  0.88 LU | tp, spread 0  +0.0251 dB  1.06 LU | tp, spread 6  +0.0000 dB  1.07 LU
-programme at -8 LUFS     L=48    sample-peak  +2.6661 dB  0.90 LU | tp, spread 0  +0.0088 dB  1.08 LU | tp, spread 6  +0.0000 dB  1.09 LU
-programme at -8 LUFS     L=96    sample-peak  +2.5491 dB  0.92 LU | tp, spread 0  +0.0038 dB  1.11 LU | tp, spread 6  +0.0000 dB  1.12 LU
-programme at -8 LUFS     L=192   sample-peak  +2.3237 dB  0.97 LU | tp, spread 0  +0.0015 dB  1.17 LU | tp, spread 6  +0.0000 dB  1.17 LU
-programme at -5 LUFS     L=12    sample-peak  +2.7259 dB  2.94 LU | tp, spread 0  +0.0535 dB  3.21 LU | tp, spread 6  +0.0038 dB  3.28 LU
-programme at -5 LUFS     L=48    sample-peak  +2.7233 dB  3.07 LU | tp, spread 0  +0.0099 dB  3.36 LU | tp, spread 6  +0.0009 dB  3.40 LU
-programme at -5 LUFS     L=192   sample-peak  +2.7233 dB  3.34 LU | tp, spread 0  +0.0018 dB  3.66 LU | tp, spread 6  +0.0000 dB  3.67 LU
+== 0. The meters: the sketch's own against catenae's, and the materials
+1 kHz at 0 dBFS in both channels: own +0.007 LUFS, catenae -0.000 LUFS (BS.1770: 0.00, the channels' powers summed)
+music                  at -23 LUFS: own -23.00, catenae -23.00 LUFS, range 14.03 LU, true peak  -6.03 dB TP
+punchy music           at -23 LUFS: own -23.00, catenae -23.01 LUFS, range 13.99 LU, true peak  -3.26 dB TP
+speech                 at -23 LUFS: own -23.00, catenae -22.99 LUFS, range 11.38 LU, true peak  -6.92 dB TP
+the draft's programme  at -23 LUFS: own -23.00, catenae -23.00 LUFS, range  0.06 LU, true peak -10.50 dB TP
 
-== 2. The chain at EBU R128 (-23 LUFS, -1 dBTP), float, by strength: after the first 20 s
-none, programme -35            in  -35.04 LUFS  out  -23.50 LUFS (target  -23.0, miss -0.50 LU)  sample -11.32  tp -10.302 (ceiling -1.0)
-none, programme -12            in  -12.04 LUFS  out  -23.11 LUFS (target  -23.0, miss -0.11 LU)  sample -11.50  tp -11.494 (ceiling -1.0)
-none, punchy -20               in  -20.00 LUFS  out  -23.17 LUFS (target  -23.0, miss -0.17 LU)  sample -10.45  tp -8.457 (ceiling -1.0)
-none, 1 kHz -30 dBFS           in  -30.00 LUFS  out  -23.00 LUFS (target  -23.0, miss -0.00 LU)  sample -23.01  tp -22.998 (ceiling -1.0)
-gentle, programme -35          in  -35.04 LUFS  out  -23.50 LUFS (target  -23.0, miss -0.50 LU)  sample -11.33  tp -10.315 (ceiling -1.0)
-gentle, programme -12          in  -12.04 LUFS  out  -23.11 LUFS (target  -23.0, miss -0.11 LU)  sample -11.50  tp -11.504 (ceiling -1.0)
-gentle, punchy -20             in  -20.00 LUFS  out  -23.26 LUFS (target  -23.0, miss -0.26 LU)  sample -10.46  tp -8.461 (ceiling -1.0)
-gentle, 1 kHz -30 dBFS         in  -30.00 LUFS  out  -23.00 LUFS (target  -23.0, miss -0.00 LU)  sample -23.01  tp -22.998 (ceiling -1.0)
-moderate, programme -35        in  -35.04 LUFS  out  -23.59 LUFS (target  -23.0, miss -0.59 LU)  sample -11.44  tp -10.421 (ceiling -1.0)
-moderate, programme -12        in  -12.04 LUFS  out  -23.23 LUFS (target  -23.0, miss -0.23 LU)  sample -11.54  tp -11.529 (ceiling -1.0)
-moderate, punchy -20           in  -20.00 LUFS  out  -23.62 LUFS (target  -23.0, miss -0.62 LU)  sample -10.53  tp -8.499 (ceiling -1.0)
-moderate, 1 kHz -30 dBFS       in  -30.00 LUFS  out  -23.00 LUFS (target  -23.0, miss -0.00 LU)  sample -23.01  tp -22.998 (ceiling -1.0)
-firm, programme -35            in  -35.04 LUFS  out  -23.92 LUFS (target  -23.0, miss -0.92 LU)  sample -11.79  tp -10.774 (ceiling -1.0)
-firm, programme -12            in  -12.04 LUFS  out  -23.62 LUFS (target  -23.0, miss -0.62 LU)  sample -11.72  tp -11.570 (ceiling -1.0)
-firm, punchy -20               in  -20.00 LUFS  out  -24.44 LUFS (target  -23.0, miss -1.44 LU)  sample -10.68  tp -8.607 (ceiling -1.0)
-firm, 1 kHz -30 dBFS           in  -30.00 LUFS  out  -23.00 LUFS (target  -23.0, miss -0.00 LU)  sample -23.01  tp -22.998 (ceiling -1.0)
+== 1a. A q31 point past 2^32: the level read from 64 bits (the audit's finding 1)
+phase 1's signs at 0.9999999 FS  in +6.1192 dB TP | over the ceiling: q15 -0.00089  q31 -0.00089  q4.27 -0.00089  float -0.00173  double -0.00173
+clipped noise x 0.999            in +6.1105 dB TP | over the ceiling: q15 +0.00015  q31 -0.00001  q4.27 -0.00001  float -0.00000  double -0.00000
+a square wave holding -2^31      in +1.2418 dB TP | over the ceiling: q15 -0.00065  q31 -0.00053  q4.27 -0.00053  float -0.00007  double -0.00007
 
-== 2b. The chain at a target of -14 LUFS and a ceiling of -1 dB TP, where the limiter acts
-none, punchy -20               in  -20.00 LUFS  out  -14.47 LUFS (target  -14.0, miss -0.47 LU)  sample  -1.53  tp -1.000 (ceiling -1.0)
-none, programme -20            in  -20.04 LUFS  out  -14.11 LUFS (target  -14.0, miss -0.11 LU)  sample  -2.50  tp -2.494 (ceiling -1.0)
-gentle, punchy -20             in  -20.00 LUFS  out  -14.54 LUFS (target  -14.0, miss -0.54 LU)  sample  -1.54  tp -1.000 (ceiling -1.0)
-gentle, programme -20          in  -20.04 LUFS  out  -14.11 LUFS (target  -14.0, miss -0.11 LU)  sample  -2.50  tp -2.504 (ceiling -1.0)
-moderate, punchy -20           in  -20.00 LUFS  out  -14.84 LUFS (target  -14.0, miss -0.84 LU)  sample  -1.60  tp -1.000 (ceiling -1.0)
-moderate, programme -20        in  -20.04 LUFS  out  -14.23 LUFS (target  -14.0, miss -0.23 LU)  sample  -2.54  tp -2.530 (ceiling -1.0)
-firm, punchy -20               in  -20.00 LUFS  out  -15.56 LUFS (target  -14.0, miss -1.56 LU)  sample  -1.76  tp -1.000 (ceiling -1.0)
-firm, programme -20            in  -20.04 LUFS  out  -14.62 LUFS (target  -14.0, miss -0.62 LU)  sample  -2.72  tp -2.570 (ceiling -1.0)
+== 1b. The family (52 signals): the output's Annex 2 reading over the ceiling of -1 dB TP, dB
+column       worst        on
+f L12           +0.04605  programme 32 b24 -6 clip (in +5.64 dB TP)
+f L24           +0.00317  programme 33 b12 -3 (in +9.29 dB TP)
+f L48           +0.00075  programme 33 b12 -6 clip (in +3.73 dB TP)
+f L96           +0.00000  programme 31 b12 -3 clip (in +4.35 dB TP)
+d L48           +0.00075  programme 33 b12 -6 clip (in +3.73 dB TP)
+q4.27 L48       +0.00044  programme 32 b24 -10 (in +4.85 dB TP)
+q31 L48         +0.00040  programme 31 b12 -3 (in +9.74 dB TP)
+q15 L48         +0.00082  programme 32 b12 -3 (in +9.65 dB TP)
+f L48 s0        +0.02670  programme 31 b24 -3 clip (in +5.84 dB TP)
+f L48 s5        +0.00641  programme 33 b24 -6 clip (in +5.56 dB TP)
+f L12 s5        +0.02825  programme 32 b12 -3 clip (in +5.18 dB TP)
+f L192          +0.00035  programme 31 b12 -3 clip (in +4.35 dB TP)
+float L48: spread 5 above spread 6 by more than 1e-5 dB on 10 of 52
 
-== 3. The high-pass: programme at -23 LUFS under rumble at 8 Hz, -12 dBFS, moderate
-clean, corner 20 Hz            in  -23.03 LUFS  out  -23.23 LUFS (target  -23.0, miss -0.23 LU)  sample -12.34  tp -11.183 (ceiling -1.0)
-rumble, corner 20 Hz           in  -22.95 LUFS  out  -23.28 LUFS (target  -23.0, miss -0.28 LU)  sample -12.16  tp -10.633 (ceiling -1.0)
-rumble, corner 40 Hz           in  -22.95 LUFS  out  -23.21 LUFS (target  -23.0, miss -0.21 LU)  sample -12.26  tp -10.846 (ceiling -1.0)
-rumble, corner 1 Hz            refused 2
+== 1c. A search (a hill climber on the output's Annex 2 reading, mono, double); signals in search_signals.txt
+L  12, inputs to +12.0 dBFS: the worst of 4 x 60,000 steps +0.4889 dB over; the same signal in float +0.4889, q4.27 +0.4876
+L  24, inputs to +12.0 dBFS: the worst of 4 x 60,000 steps +0.1628 dB over; the same signal in float +0.1628, q4.27 +0.1612
+L  48, inputs to +12.0 dBFS: the worst of 4 x 60,000 steps +0.1051 dB over; the same signal in float +0.1051, q4.27 +0.1040
+L  96, inputs to +12.0 dBFS: the worst of 4 x 60,000 steps +0.0287 dB over; the same signal in float +0.0287, q4.27 +0.0274
+L  48, inputs to  +0.0 dBFS: the worst of 4 x 60,000 steps +0.0466 dB over; the same signal in float +0.0466, q4.27 +0.0465, q31 +0.0465, q15 +0.0449
 
-== 4. The formats: the chain at EBU R128, moderate, in float, double and q31 (Q4.27 within)
-float, programme -16           in  -16.03 LUFS  out  -23.23 LUFS (target  -23.0, miss -0.23 LU)  sample -12.11  tp -11.302 (ceiling -1.0)
-double, programme -16          in  -16.03 LUFS  out  -23.23 LUFS (target  -23.0, miss -0.23 LU)  sample -12.11  tp -11.302 (ceiling -1.0)
-q31, programme -16             in  -16.03 LUFS  out  -23.22 LUFS (target  -23.0, miss -0.22 LU)  sample -12.11  tp -11.301 (ceiling -1.0)
-float, punchy -20              in  -20.00 LUFS  out  -23.62 LUFS (target  -23.0, miss -0.62 LU)  sample -10.53  tp -8.499 (ceiling -1.0)
-double, punchy -20             in  -20.00 LUFS  out  -23.62 LUFS (target  -23.0, miss -0.62 LU)  sample -10.53  tp -8.499 (ceiling -1.0)
-q31, punchy -20                in  -20.00 LUFS  out  -23.62 LUFS (target  -23.0, miss -0.62 LU)  sample -10.53  tp -8.498 (ceiling -1.0)
-float, 1 kHz -30 dBFS          in  -30.00 LUFS  out  -23.00 LUFS (target  -23.0, miss -0.00 LU)  sample -23.01  tp -22.998 (ceiling -1.0)
-q31, 1 kHz -30 dBFS            in  -30.00 LUFS  out  -23.00 LUFS (target  -23.0, miss -0.00 LU)  sample -23.01  tp -22.998 (ceiling -1.0)
-largest difference from double: float -77.57 dBFS, q31 -86.97 dBFS
+== 1d. Where the gain is flat about a lone peak at frame p, 48 frames ahead, in double
+spread 0 (latency L + 6): the least gain 0.222804 from frame p-1 to p+1; a point between p and p + 1 reads p-5 to p+6
+spread 5 (latency L + 11): the least gain 0.222804 from frame p-6 to p+6; a point between p and p + 1 reads p-5 to p+6
+spread 6 (latency L + 12): the least gain 0.222804 from frame p-7 to p+7; a point between p and p + 1 reads p-5 to p+6
 
-== 4b. The presets at other rates: 1 kHz at -30 dBFS and pink noise at -16 LUFS, 60 s, after 20 s
-ebu_r128(44100), 1 kHz      out  -23.00 LUFS (target -23.0, miss -0.00)  tp -22.995
-ebu_r128(44100), pink noise out  -23.03 LUFS (target -23.0, miss -0.03)  tp -13.301
-atsc_a85(44100), 1 kHz      out  -24.00 LUFS (target -24.0, miss -0.00)  tp -23.995
-atsc_a85(44100), pink noise out  -24.03 LUFS (target -24.0, miss -0.03)  tp -14.301
-ebu_r128(96000), 1 kHz      out  -23.00 LUFS (target -23.0, miss -0.00)  tp -22.998
-ebu_r128(96000), pink noise out  -23.03 LUFS (target -23.0, miss -0.03)  tp -13.787
-atsc_a85(96000), 1 kHz      out  -24.00 LUFS (target -24.0, miss -0.00)  tp -23.998
-atsc_a85(96000), pink noise out  -24.03 LUFS (target -24.0, miss -0.03)  tp -14.787
+== 1e. A finer reading: the output read at 16 times the rate beside Annex 2's, 48 frames ahead, float
+steady  1000 Hz at +6 dBFS, worst of 16 phases: Annex 2 -1.0003 dB TP, 16x -1.0070 dB (-0.0070 over the ceiling)
+steady  8000 Hz at +6 dBFS, worst of 16 phases: Annex 2 -1.0014 dB TP, 16x -0.7061 dB (+0.2939 over the ceiling)
+steady 12000 Hz at +6 dBFS, worst of 16 phases: Annex 2 -1.0018 dB TP, 16x -1.0018 dB (-0.0018 over the ceiling)
+steady 16000 Hz at +6 dBFS, worst of 16 phases: Annex 2 -1.0020 dB TP, 16x -0.7085 dB (+0.2915 over the ceiling)
+steady 18000 Hz at +6 dBFS, worst of 16 phases: Annex 2 -1.0017 dB TP, 16x -1.0292 dB (-0.0292 over the ceiling)
+steady 20000 Hz at +6 dBFS, worst of 16 phases: Annex 2 -1.0005 dB TP, 16x -0.8925 dB (+0.1075 over the ceiling)
+bursts of 5 ms at 12000 Hz, +6 dBFS, every 50 ms, worst of 8 phases: Annex 2 -1.0006, 16x -1.0006 (-0.0006 over)
+bursts of 5 ms at 16000 Hz, +6 dBFS, every 50 ms, worst of 8 phases: Annex 2 -1.0008, 16x -0.7074 (+0.2926 over)
+bursts of 5 ms at 20000 Hz, +6 dBFS, every 50 ms, worst of 8 phases: Annex 2 -1.0005, 16x -0.8837 (+0.1163 over)
+the family low-passed at 20 kHz first, 48 frames, float, read full band at 16x: over the ceiling at most +0.2233 dB (programme 31 b24 -3 clip; Annex 2 -0.0000)
+the family at 48 frames, float, read full band at 16x: over the ceiling at most +2.4314 dB (programme 31 b24 -3 clip; Annex 2 -0.0000); the unclipped members at most +2.1631
+the family at 48 frames, float, read to 20 kHz at 16x: over the ceiling at most +1.3464 dB (programme 33 b24 -3 clip; Annex 2 -0.0000); the unclipped members at most +1.2385
 
-== 5. The latency, frames, and the presets
-chain latency 60.001 frames (+444.234): the limiter's 60, the high-pass's group delay at DC
-ebu_r128(44100): target -23.0 ceiling -1.0 corner 0.000453515 -> made
-atsc_a85(96000): target -24.0 ceiling -2.0 corner 0.000208333 -> made
-memory_of<broadcast_chain<float, 2>>: 2516 bytes; the chain: 224 bytes
-memory_of<the q31 chain>: 3176 bytes
+== 1f. A sample not finite, mono, float, 48 frames ahead
+0 (none) at frame p, a +6 dB TP peak at p+4: output's Annex 2 over the ceiling -0.0015 dB, 0 output samples not finite, 4223 frames after p+12 more than 1 dB down
+a NaN    at frame p, a +6 dB TP peak at p+4: output's Annex 2 over the ceiling -0.0015 dB, 1 output samples not finite, 4223 frames after p+12 more than 1 dB down
++inf     at frame p, a +6 dB TP peak at p+4: output's Annex 2 over the ceiling -15.1681 dB, 1 output samples not finite, 4975 frames after p+12 more than 1 dB down
+
+== 1g. A steady level at the ceiling: DC and a slow tone, float, 48 frames ahead
+DC at +6 dBFS: the output's sample -1.0390 dBFS, its Annex 2 reading -1.0202 dB TP (phase 0's taps sum to 8205/8192, +0.0138 dB)
+100 Hz at +6 dBFS: the output's sample peak -1.0155 dBFS, Annex 2 -1.0018 dB TP
+
+== 1h. What holding the points costs: loudness taken by each limiter at -1 dB, float, 48 frames ahead
+the draft's programme -8   sample-peak  0.90 LU (+1.667 dB TP) | spread 0  1.08 LU | spread 6  1.09 LU, the form takes 0.19 LU more
+the draft's programme -5   sample-peak  3.07 LU (+1.722 dB TP) | spread 0  3.36 LU | spread 6  3.40 LU, the form takes 0.33 LU more
+music -8                   sample-peak  2.46 LU (+2.761 dB TP) | spread 0  2.68 LU | spread 6  2.70 LU, the form takes 0.23 LU more
+speech -8                  sample-peak  2.43 LU (+0.815 dB TP) | spread 0  2.74 LU | spread 6  2.76 LU, the form takes 0.33 LU more
+
+== 2a. The chain at EBU R 128 in double, by strength, after the first 20 s: material with a range
+music         in -16.67 LUFS, range 14.61 LU:  none +1.02 LU (range 10.52, -1.000 dB TP)  gentle +0.48 LU (range  9.18, -1.001 dB TP)  moderate -0.03 LU (range  8.23, -1.001 dB TP)  firm -0.75 LU (range  6.77, -1.001 dB TP)
+music         in -23.67 LUFS, range 14.61 LU:  none +0.83 LU (range 10.40, -1.001 dB TP)  gentle +0.37 LU (range  9.29, -1.001 dB TP)  moderate -0.11 LU (range  8.30, -1.002 dB TP)  firm -0.82 LU (range  6.88, -1.002 dB TP)
+music         in -30.67 LUFS, range 14.61 LU:  none -0.56 LU (range 10.11, -4.887 dB TP)  gentle -0.69 LU (range  9.69, -5.172 dB TP)  moderate -0.96 LU (range  9.01, -5.220 dB TP)  firm -1.52 LU (range  8.08, -5.292 dB TP)
+music         in -35.67 LUFS, range 14.61 LU:  none -2.21 LU (range 11.73, -9.273 dB TP)  gentle -2.23 LU (range 11.66, -9.326 dB TP)  moderate -2.38 LU (range 11.46, -9.539 dB TP)  firm -2.80 LU (range 10.90, -9.579 dB TP)
+punchy music  in -16.65 LUFS, range 14.89 LU:  none +0.67 LU (range  9.89, -1.000 dB TP)  gentle +0.14 LU (range  8.64, -1.000 dB TP)  moderate -0.45 LU (range  7.55, -1.000 dB TP)  firm -1.41 LU (range  6.38, -1.000 dB TP)
+punchy music  in -23.65 LUFS, range 14.89 LU:  none +0.52 LU (range  9.82, -1.001 dB TP)  gentle +0.01 LU (range  8.64, -1.000 dB TP)  moderate -0.59 LU (range  7.61, -1.001 dB TP)  firm -1.54 LU (range  6.59, -1.000 dB TP)
+punchy music  in -30.65 LUFS, range 14.89 LU:  none -0.50 LU (range 10.18, -1.577 dB TP)  gentle -0.82 LU (range  9.39, -2.018 dB TP)  moderate -1.32 LU (range  8.58, -2.269 dB TP)  firm -2.21 LU (range  7.39, -2.597 dB TP)
+punchy music  in -35.65 LUFS, range 14.89 LU:  none -2.20 LU (range 11.76, -5.816 dB TP)  gentle -2.31 LU (range 11.54, -5.943 dB TP)  moderate -2.65 LU (range 11.04, -6.203 dB TP)  firm -3.39 LU (range 10.11, -6.630 dB TP)
+speech        in -16.95 LUFS, range 11.26 LU:  none -0.34 LU (range  5.84, -4.748 dB TP)  gentle -0.42 LU (range  5.59, -6.149 dB TP)  moderate -0.66 LU (range  5.21, -7.831 dB TP)  firm -1.22 LU (range  4.46, -9.947 dB TP)
+speech        in -23.95 LUFS, range 11.26 LU:  none -0.42 LU (range  6.15, -4.896 dB TP)  gentle -0.50 LU (range  5.94, -6.248 dB TP)  moderate -0.73 LU (range  5.49, -7.904 dB TP)  firm -1.30 LU (range  4.78, -10.016 dB TP)
+speech        in -30.93 LUFS, range 11.26 LU:  none -0.94 LU (range  7.44, -7.740 dB TP)  gentle -0.99 LU (range  7.33, -8.245 dB TP)  moderate -1.19 LU (range  7.03, -9.347 dB TP)  firm -1.70 LU (range  6.19, -11.099 dB TP)
+speech        in -35.93 LUFS, range 11.26 LU:  none -2.52 LU (range  9.31, -8.726 dB TP)  gentle -2.54 LU (range  9.25, -9.097 dB TP)  moderate -2.66 LU (range  8.99, -10.019 dB TP)  firm -3.03 LU (range  8.32, -11.360 dB TP)
+
+== 2b. Candidate compressor rows (B19): the miss and the range out, at -23 LUFS in, double, after 20 s
+music (range in 14.61 LU):
+  target  +6.0 dB:  1.5:1 -0.51 LU (range  8.05)  2.0:1 -1.04 LU (range  7.06)  3.0:1 -1.50 LU (range  6.05)
+  target  +8.0 dB:  1.5:1 -0.14 LU (range  8.51)  2.0:1 -0.50 LU (range  7.68)  3.0:1 -0.82 LU (range  6.88)
+  target +10.0 dB:  1.5:1 +0.16 LU (range  8.96)  2.0:1 -0.11 LU (range  8.30)  3.0:1 -0.33 LU (range  7.74)
+  target +12.0 dB:  1.5:1 +0.37 LU (range  9.29)  2.0:1 +0.18 LU (range  8.83)  3.0:1 +0.02 LU (range  8.42)
+  target +15.0 dB:  1.5:1 +0.57 LU (range  9.73)  2.0:1 +0.47 LU (range  9.53)  3.0:1 +0.37 LU (range  9.30)
+punchy music (range in 14.89 LU):
+  target  +6.0 dB:  1.5:1 -0.98 LU (range  7.77)  2.0:1 -1.65 LU (range  6.98)  3.0:1 -2.25 LU (range  6.22)
+  target  +8.0 dB:  1.5:1 -0.60 LU (range  8.00)  2.0:1 -1.08 LU (range  7.23)  3.0:1 -1.54 LU (range  6.59)
+  target +10.0 dB:  1.5:1 -0.26 LU (range  8.30)  2.0:1 -0.59 LU (range  7.61)  3.0:1 -0.89 LU (range  7.02)
+  target +12.0 dB:  1.5:1 +0.01 LU (range  8.64)  2.0:1 -0.21 LU (range  8.15)  3.0:1 -0.40 LU (range  7.63)
+  target +15.0 dB:  1.5:1 +0.24 LU (range  9.13)  2.0:1 +0.13 LU (range  8.82)  3.0:1 +0.03 LU (range  8.55)
+speech (range in 11.26 LU):
+  target  +6.0 dB:  1.5:1 -1.25 LU (range  5.13)  2.0:1 -1.63 LU (range  4.65)  3.0:1 -1.99 LU (range  4.17)
+  target  +8.0 dB:  1.5:1 -0.88 LU (range  5.41)  2.0:1 -1.10 LU (range  5.09)  3.0:1 -1.30 LU (range  4.78)
+  target +10.0 dB:  1.5:1 -0.63 LU (range  5.69)  2.0:1 -0.73 LU (range  5.49)  3.0:1 -0.82 LU (range  5.31)
+  target +12.0 dB:  1.5:1 -0.50 LU (range  5.94)  2.0:1 -0.53 LU (range  5.84)  3.0:1 -0.57 LU (range  5.75)
+  target +15.0 dB:  1.5:1 -0.43 LU (range  6.07)  2.0:1 -0.44 LU (range  6.05)  3.0:1 -0.45 LU (range  6.04)
+
+== 2c. The leveler's range and its settling, double, strength none, after 20 s
+music         in -35.0 LUFS:  gain to 12 dB: -2.21 LU  gain to 15 dB: -1.12 LU  gain to 18 dB: -0.41 LU
+music         in -38.0 LUFS:  gain to 12 dB: -3.95 LU  gain to 15 dB: -2.29 LU  gain to 18 dB: -1.22 LU
+punchy music  in -35.0 LUFS:  gain to 12 dB: -2.20 LU  gain to 15 dB: -1.16 LU  gain to 18 dB: -0.52 LU
+punchy music  in -38.0 LUFS:  gain to 12 dB: -3.95 LU  gain to 15 dB: -2.25 LU  gain to 18 dB: -1.30 LU
+speech        in -35.0 LUFS:  gain to 12 dB: -2.52 LU  gain to 15 dB: -1.40 LU  gain to 18 dB: -0.86 LU
+speech        in -38.0 LUFS:  gain to 12 dB: -4.34 LU  gain to 15 dB: -2.55 LU  gain to 18 dB: -1.45 LU
+
+== 3. The high-pass: rumble under material at -23 LUFS, moderate, double; each corner against its own clean run
+music:
+  corner  5 Hz, clean +0.02 LU  -1.00 dB TP; rumble moves it by:   8 Hz -18: -1.10 LU -0.80 dB   8 Hz -12: -2.45 LU -0.61 dB  15 Hz -18: -1.14 LU -1.89 dB  15 Hz -12: -2.34 LU -3.48 dB  30 Hz -18: -0.69 LU -5.33 dB  30 Hz -12: -0.62 LU -7.57 dB
+  corner 10 Hz, clean +0.05 LU  -1.00 dB TP; rumble moves it by:   8 Hz -18: -0.46 LU +0.00 dB   8 Hz -12: -1.27 LU -1.26 dB  15 Hz -18: -1.02 LU -1.18 dB  15 Hz -12: -2.24 LU -2.94 dB  30 Hz -18: -0.71 LU -5.16 dB  30 Hz -12: -0.65 LU -7.46 dB
+  corner 15 Hz, clean +0.07 LU  -1.00 dB TP; rumble moves it by:   8 Hz -18: -0.13 LU +0.00 dB   8 Hz -12: -0.41 LU +0.00 dB  15 Hz -18: -0.73 LU -1.01 dB  15 Hz -12: -1.81 LU -2.67 dB  30 Hz -18: -0.73 LU -4.98 dB  30 Hz -12: -0.68 LU -7.57 dB
+  corner 20 Hz, clean +0.10 LU  -1.00 dB TP; rumble moves it by:   8 Hz -18: -0.03 LU +0.00 dB   8 Hz -12: -0.14 LU -0.00 dB  15 Hz -18: -0.39 LU -0.00 dB  15 Hz -12: -1.12 LU -2.08 dB  30 Hz -18: -0.74 LU -4.81 dB  30 Hz -12: -0.71 LU -7.67 dB
+  corner 30 Hz, clean +0.12 LU  -1.00 dB TP; rumble moves it by:   8 Hz -18: -0.00 LU +0.00 dB   8 Hz -12: -0.02 LU +0.00 dB  15 Hz -18: -0.11 LU +0.00 dB  15 Hz -12: -0.36 LU -0.00 dB  30 Hz -18: -0.67 LU -4.01 dB  30 Hz -12: -0.75 LU -6.90 dB
+  corner 40 Hz, clean +0.14 LU  -1.00 dB TP; rumble moves it by:   8 Hz -18: +0.00 LU +0.00 dB   8 Hz -12: -0.00 LU -0.00 dB  15 Hz -18: -0.06 LU +0.00 dB  15 Hz -12: -0.13 LU +0.00 dB  30 Hz -18: -0.50 LU -1.74 dB  30 Hz -12: -0.73 LU -5.82 dB
+speech:
+  corner  5 Hz, clean -1.26 LU  -9.07 dB TP; rumble moves it by:   8 Hz -18: -0.42 LU +1.35 dB   8 Hz -12: -1.82 LU +2.86 dB  15 Hz -18: -0.51 LU +0.90 dB  15 Hz -12: -1.54 LU +1.17 dB  30 Hz -18: +0.37 LU -0.43 dB  30 Hz -12: +0.63 LU -1.32 dB
+  corner 10 Hz, clean -1.26 LU  -9.03 dB TP; rumble moves it by:   8 Hz -18: -0.05 LU -0.09 dB   8 Hz -12: -0.62 LU +1.65 dB  15 Hz -18: -0.40 LU +0.89 dB  15 Hz -12: -1.44 LU +1.23 dB  30 Hz -18: +0.37 LU -0.46 dB  30 Hz -12: +0.63 LU -1.44 dB
+  corner 15 Hz, clean -1.26 LU  -9.00 dB TP; rumble moves it by:   8 Hz -18: -0.12 LU -0.24 dB   8 Hz -12: -0.04 LU +0.18 dB  15 Hz -18: -0.03 LU +0.64 dB  15 Hz -12: -1.10 LU +1.15 dB  30 Hz -18: +0.36 LU -0.02 dB  30 Hz -12: +0.62 LU -1.22 dB
+  corner 20 Hz, clean -1.26 LU  -8.97 dB TP; rumble moves it by:   8 Hz -18: -0.05 LU -0.23 dB   8 Hz -12: -0.16 LU -0.00 dB  15 Hz -18: +0.37 LU +0.12 dB  15 Hz -12: -0.48 LU +0.76 dB  30 Hz -18: +0.35 LU +0.28 dB  30 Hz -12: +0.60 LU -0.76 dB
+  corner 30 Hz, clean -1.26 LU  -8.91 dB TP; rumble moves it by:   8 Hz -18: -0.01 LU -0.02 dB   8 Hz -12: -0.04 LU -0.03 dB  15 Hz -18: +0.63 LU -0.31 dB  15 Hz -12: +0.37 LU +0.19 dB  30 Hz -18: +0.31 LU +0.35 dB  30 Hz -12: +0.49 LU -0.69 dB
+  corner 40 Hz, clean -1.27 LU  -8.85 dB TP; rumble moves it by:   8 Hz -18: -0.00 LU +0.01 dB   8 Hz -12: -0.01 LU +0.03 dB  15 Hz -18: +0.02 LU -0.64 dB  15 Hz -12: +0.71 LU -0.25 dB  30 Hz -18: +0.36 LU +0.11 dB  30 Hz -12: +0.37 LU -0.53 dB
+
+== 4. A pause of 20 s of room tone between two passages of one talker at -23 LUFS, EBU R 128, double:
+   how far the pause's last 5 s are raised, and how far the return's first 3 s land over the target
+room tone -38 LUFS:  gate -20 none: pause +11.94 dB, back +6.41 LU  gate -20 mod : pause +11.94 dB, back +4.21 LU  gate -27 none: pause +11.94 dB, back +6.12 LU  gate -27 mod : pause +11.94 dB, back +4.00 LU  gate -35 none: pause +11.94 dB, back +5.82 LU  gate -35 mod : pause +11.94 dB, back +3.78 LU
+room tone -41 LUFS:  gate -20 none: pause +11.94 dB, back +6.43 LU  gate -20 mod : pause +11.94 dB, back +4.22 LU  gate -27 none: pause +11.94 dB, back +6.14 LU  gate -27 mod : pause +11.94 dB, back +4.01 LU  gate -35 none: pause +11.94 dB, back +5.84 LU  gate -35 mod : pause +11.94 dB, back +3.80 LU
+room tone -44 LUFS:  gate -20 none: pause +0.08 dB, back +0.07 LU  gate -20 mod : pause +0.08 dB, back -0.16 LU  gate -27 none: pause +11.94 dB, back +6.15 LU  gate -27 mod : pause +11.94 dB, back +4.02 LU  gate -35 none: pause +11.94 dB, back +5.85 LU  gate -35 mod : pause +11.94 dB, back +3.80 LU
+room tone -47 LUFS:  gate -20 none: pause +0.07 dB, back +0.05 LU  gate -20 mod : pause +0.07 dB, back -0.18 LU  gate -27 none: pause +11.94 dB, back +6.15 LU  gate -27 mod : pause +11.94 dB, back +4.02 LU  gate -35 none: pause +11.94 dB, back +5.86 LU  gate -35 mod : pause +11.94 dB, back +3.81 LU
+room tone -50 LUFS:  gate -20 none: pause +0.07 dB, back +0.05 LU  gate -20 mod : pause +0.07 dB, back -0.18 LU  gate -27 none: pause +8.97 dB, back +4.80 LU  gate -27 mod : pause +8.97 dB, back +3.27 LU  gate -35 none: pause +11.94 dB, back +5.86 LU  gate -35 mod : pause +11.94 dB, back +3.81 LU
+room tone -53 LUFS:  gate -20 none: pause +0.07 dB, back +0.04 LU  gate -20 mod : pause +0.07 dB, back -0.18 LU  gate -27 none: pause +0.14 dB, back +0.15 LU  gate -27 mod : pause +0.14 dB, back -0.09 LU  gate -35 none: pause +11.94 dB, back +5.86 LU  gate -35 mod : pause +11.94 dB, back +3.81 LU
+room tone -56 LUFS:  gate -20 none: pause +0.07 dB, back +0.04 LU  gate -20 mod : pause +0.07 dB, back -0.18 LU  gate -27 none: pause +0.14 dB, back +0.14 LU  gate -27 mod : pause +0.14 dB, back -0.10 LU  gate -35 none: pause +11.94 dB, back +5.86 LU  gate -35 mod : pause +11.94 dB, back +3.81 LU
+room tone -60 LUFS:  gate -20 none: pause +0.07 dB, back +0.04 LU  gate -20 mod : pause +0.07 dB, back -0.18 LU  gate -27 none: pause +0.14 dB, back +0.14 LU  gate -27 mod : pause +0.14 dB, back -0.10 LU  gate -35 none: pause +0.23 dB, back +0.24 LU  gate -35 mod : pause +0.23 dB, back -0.01 LU
+
+== 4b. Each gate's miss on material with a range, EBU R 128, double, after 20 s
+music         in -23 LUFS:  gate -20: none +0.58, moderate -0.28 LU  gate -27: none +0.83, moderate -0.11 LU  gate -35: none +0.86, moderate -0.10 LU
+music         in -30 LUFS:  gate -20: none -0.68, moderate -1.00 LU  gate -27: none -0.56, moderate -0.96 LU  gate -35: none -0.49, moderate -0.92 LU
+punchy music  in -23 LUFS:  gate -20: none +0.45, moderate -0.66 LU  gate -27: none +0.52, moderate -0.59 LU  gate -35: none +0.62, moderate -0.50 LU
+punchy music  in -30 LUFS:  gate -20: none -0.86, moderate -1.50 LU  gate -27: none -0.50, moderate -1.32 LU  gate -35: none -0.41, moderate -1.24 LU
+speech        in -23 LUFS:  gate -20: none -0.48, moderate -0.80 LU  gate -27: none -0.42, moderate -0.73 LU  gate -35: none -0.35, moderate -0.67 LU
+speech        in -30 LUFS:  gate -20: none -1.03, moderate -1.28 LU  gate -27: none -0.94, moderate -1.19 LU  gate -35: none -0.87, moderate -1.12 LU
+
+== 5a. The formats against the double chain, EBU R 128, moderate, 60 s, after 20 s
+speech at -23 in, the limiter idle       double -24.29 LUFS  -9.962 dB TP | from double: float  -82.26 dBFS, q31  -88.51, q15  -82.11 | loudness float +0.000 q31 +0.001 q15 +0.001 LU | tp float  -9.962 q31  -9.962 q15  -9.962
+music at -23 in                          double -22.83 LUFS  -1.000 dB TP | from double: float  -75.10 dBFS, q31  -79.73, q15  -77.25 | loudness float +0.000 q31 +0.001 q15 +0.001 LU | tp float  -1.000 q31  -1.001 q15  -1.001
+music at -12 in, held to 0 dBFS, -14     double -14.05 LUFS  -1.000 dB TP | from double: float  -66.27 dBFS, q31  -71.76, q15  -71.84 | loudness float +0.000 q31 +0.012 q15 +0.012 LU | tp float  -1.000 q31  -1.000 q15  -1.000
+music at -8 in, held to 0 dBFS, -14      double -13.83 LUFS  -1.000 dB TP | from double: float  -65.92 dBFS, q31  -72.09, q15  -72.14 | loudness float -0.000 q31 +0.001 q15 +0.001 LU | tp float  -1.000 q31  -1.000 q15  -1.000
+
+== 5b. The Q4.27 chain fed above full scale: its difference from double, EBU R 128, moderate
+music, peak  1.0 full scales: Q4.27 from double  -87.70 dBFS
+music, peak  4.0 full scales: Q4.27 from double  -74.46 dBFS
+music, peak  7.0 full scales: Q4.27 from double  -72.53 dBFS
+music, peak 15.0 full scales: Q4.27 from double  -73.22 dBFS
+a 20 Hz square,  6.0 full scales: Q4.27 from double  -74.72 dBFS
+a 20 Hz square,  6.6 full scales: Q4.27 from double  -75.76 dBFS
+a 20 Hz square,  7.0 full scales: Q4.27 from double  -39.69 dBFS
+a 20 Hz square,  8.5 full scales: Q4.27 from double  -16.21 dBFS
+a 20 Hz square, 15.0 full scales: Q4.27 from double   -6.99 dBFS
+
+== 5c. Strength none against the chain with no compressor, music at -16 LUFS, 30 s
+bit for bit: float yes, double yes, Q4.27 yes
+
+== 6. The latency, the tails and the memory, stereo, 48 frames ahead
+the high-pass at 20 Hz: group delay 540.2 frames at the corner, 652.1 at its peak near 12.85 Hz, 445.3 at 23.4 Hz, 0.001 at Nyquist
+the chain reports latency 60.001 frames, deviation 444.234
+tails, practical / exact: float 10159 / 98169, double 10176 / 769881, q31 10176 / 26824, q15 10176 / 26824 frames
+configuration / memory_of: float 224 / 2516, double 368 / 4312, q31 240 / 3176, q15 240 / 2920 bytes
+the form's state 1392 bytes against the limiter's 1000, float stereo
+
+== 7a. The presets at each rate, made or refused, by format
+ebu_r128(  8000): float made, double made, q31 made, q15 made
+ebu_r128( 22050): float made, double made, q31 made, q15 made
+ebu_r128( 44100): float made, double made, q31 made, q15 made
+ebu_r128( 48000): float made, double made, q31 made, q15 made
+ebu_r128( 88200): float made, double made, q31 made, q15 made
+ebu_r128( 96000): float made, double made, q31 made, q15 made
+ebu_r128(176400): float made, double made, q31 made, q15 made
+ebu_r128(192000): float made, double made, q31 made, q15 made
+ebu_r128(200000): float made, double made, q31 made, q15 made
+ebu_r128(210000): float out_of_range, double made, q31 out_of_range, q15 out_of_range
+ebu_r128(384000): float out_of_range, double made, q31 out_of_range, q15 out_of_range
+rate  48000: the defaults with the rate set: corner 20.000 Hz, integration 0.400 s; ebu_r128(rate): corner 20.000 Hz
+rate  96000: the defaults with the rate set: corner 40.000 Hz, integration 0.400 s; ebu_r128(rate): corner 20.000 Hz
+rate 192000: the defaults with the rate set: corner 80.000 Hz, integration 0.400 s; ebu_r128(rate): corner 20.000 Hz
+
+== 7b. The high-pass at 192 kHz: float against double
+    20 Hz: float  -2.9849 dB, double  -3.0103 dB, float off by +0.0254 dB
+    30 Hz: float  -0.5513 dB, double  -0.7829 dB, float off by +0.2316 dB
+   100 Hz: float  +0.0642 dB, double  -0.0070 dB, float off by +0.0711 dB
+  1000 Hz: float  +0.0097 dB, double  -0.0001 dB, float off by +0.0098 dB
+a step of 0.5 held 4 s: what is left, float -50.8 dB, double -230.5 dB of the step
+
+== 7c. The designer's statuses, float
+defaults                       made
+rate NaN                       invalid_argument
+rate inf                       invalid_argument
+rate 0                         invalid_argument
+rate -48000                    invalid_argument
+strength byte 7                invalid_argument
+target NaN                     invalid_argument
+ceiling +0.5 dB TP             out_of_range
+ceiling 0 dB TP                made
+target -0.5 LUFS, ceiling -1   out_of_range
+target -1 LUFS, ceiling -1     made
+corner 0                       out_of_range
+corner 0.6                     out_of_range
+ebu_r128(inf)                  invalid_argument
+ebu_r128(-48000)               invalid_argument
+target -80 LUFS                made
+ebu_r128(48000.0) is a constant expression: target -23.0, ceiling -1.0
+
+== 8. A silent tail of 40 s after 20 s of music, float, EBU R 128
+flush-to-zero off: 3750779 subnormal output samples, 12.85 s
+flush-to-zero on : 0 subnormal output samples, 0.42 s

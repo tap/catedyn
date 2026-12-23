@@ -13,7 +13,8 @@ set(CATEDYN_BUILD_BENCH ON CACHE BOOL "" FORCE)
 add_subdirectory(../../.. catedyn)
 
 foreach(_kind IN ITEMS broadcast_f32:0 broadcast_q31:1 tp_limiter_f32:2 limiter_f32:3 tp_limiter_q31:4 limiter_q31:5
-                       tp0_limiter_f32:6 tp0_limiter_q31:7 overhead_f32:8 overhead_q31:9)
+                       tp0_limiter_f32:6 tp0_limiter_q31:7 overhead_f32:8 overhead_q31:9 broadcast_q15:10 overhead_q15:11
+                       upto_hp_f32:12 upto_agc_f32:13 upto_comp_f32:14 upto_hp_q31:15 upto_agc_q31:16 upto_comp_q31:17)
     string(REPLACE ":" ";" _parts "${_kind}")
     list(GET _parts 0 _name)
     list(GET _parts 1 _id)
@@ -29,7 +30,7 @@ if(NOT CMAKE_CROSSCOMPILING)
     target_link_libraries(measure PRIVATE catedyn catenae::trap_handler catenae::contraction)
 endif()
 
-# The lead's checks of the design's audit (docs/audits/2026-12-22-broadcast-design.md).
+# The lead's checks of the design's audit (docs/audits/2026-12-23-broadcast-design.md), over the sketch as audited (as_audited/).
 if(NOT CMAKE_CROSSCOMPILING)
     find_package(Threads REQUIRED)
     add_executable(lead audit/lead.cpp)

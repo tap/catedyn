@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Copyright 2026 Timothy Place
 #
-# Throwaway: counts the sketch's ten workloads on catenae's six keys with catenae's
+# Throwaway: counts the sketch's eighteen workloads on catenae's six keys with catenae's
 # scripts/icount.py, each inside its one bracket. Its output is counts.txt, which table.py
 # tabulates.
 #
@@ -16,7 +16,8 @@ here="$(cd "$(dirname "$0")" && pwd)"
 root="${1:?usage: $0 BUILD_ROOT}"
 : "${CATENAE:?a checkout of catenae at the pin}"
 rows="broadcast_f32 broadcast_q31 tp_limiter_f32 limiter_f32 tp_limiter_q31 limiter_q31 tp0_limiter_f32
-      tp0_limiter_q31 overhead_f32 overhead_q31"
+      tp0_limiter_q31 overhead_f32 overhead_q31 broadcast_q15 overhead_q15 upto_hp_f32 upto_agc_f32 upto_comp_f32
+      upto_hp_q31 upto_agc_q31 upto_comp_q31"
 for key in ${KEYS:-m4-softfp m4f m33 m55 hexagon host}; do
     case $key in
         m4-softfp) toolchain=(-DCMAKE_TOOLCHAIN_FILE="$CATENAE/cmake/arm-cortex-m4-mps2.cmake" -DCATENAE_M4_FPU=OFF) ;;

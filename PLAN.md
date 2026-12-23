@@ -163,7 +163,10 @@ shown.
 ## 8. The roadmap
 
 In the maintainer's order (Y11). Each gets a design and a decision of its own here; the first, the
-gate, is designed (section 7's row). The breakout plan's section 8 says what each would show of the architecture and what it may
+gate, is designed (section 7's row). The second, the broadcast chain, is designed over a sketch
+(`docs/design/broadcast.md`, his B1 to B12), audited (`docs/audits/2026-12-23-broadcast-design.md`),
+his answers to the audit recorded (B13 to B26) and the design revised by them
+(`docs/audits/2026-12-23-broadcast-design-response.md`), for him to decide. The breakout plan's section 8 says what each would show of the architecture and what it may
 ask of catenae.
 
 1. **A noise gate**: `expander`'s sibling with hysteresis, two thresholds.

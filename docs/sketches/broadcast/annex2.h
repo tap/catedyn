@@ -1,10 +1,13 @@
 // Copyright 2026 Timothy Place
 //
-// Throwaway: the broadcast chain's sketch (docs/design/broadcast.md). BS.1770-4 Annex 2's
-// interpolator, as the sketch supposes catenae would publish it (B10): the Annex's order-48,
-// four-phase FIR, each tap the integer it is times 2^-13, and one frame's largest point over its
-// four phases from a channel's last 12 frames, oldest first. The taps are the Annex's as printed;
-// catenae's true_peak_meter.h holds the same numbers privately.
+// Throwaway: the broadcast chain's sketch (docs/design/broadcast.md). BS.1770 Annex 2's
+// interpolator as the sketch supposes catenae would publish it (B10, B25): the Annex's taps, the
+// same in BS.1770-3 to -5, and one frame's four points from the last 12 frames, oldest first. Its
+// types are catenae's meter's (true_peak_meter.h's true_peak_t): a floating format's own, int32 for
+// 16-bit words and int64 for 32-bit ones, the points in units of 2^-13 of the sample. The taps are
+// a class's static member, as the meter's are, so no call copies them. The magnitudes and their
+// largest, and what a NaN does to them, are each caller's: the meter lets a NaN win, and the
+// true-peak limiter takes it as the largest reduction (tp_limiter.h).
 
 #ifndef BROADCAST_SKETCH_ANNEX2_H
 #define BROADCAST_SKETCH_ANNEX2_H
@@ -26,37 +29,52 @@ namespace sketch {
         {{-68, 122, -218, 390, -838, 7964, 1125, -487, 272, -161, 90, 14}},
     }};
 
-    /// What a point is summed in: S floating; an int64 in units of 2^-13 raw for fixed point.
+    /// A point's type: catenae's true_peak_t.
     template <typename S>
-    using point_t = std::conditional_t<catenae::format_traits<S>::is_fixed_point, std::int64_t, catenae::storage_t<S>>;
+    using point_t = std::conditional_t<!catenae::format_traits<S>::is_fixed_point, catenae::storage_t<S>,
+                                       std::conditional_t<sizeof(catenae::storage_t<S>) == 2, std::int32_t, std::int64_t>>;
 
     template <typename S>
-    constexpr std::array<std::array<point_t<S>, 12>, 4> annex2_taps() noexcept {
-        std::array<std::array<point_t<S>, 12>, 4> t{};
-        for (std::size_t k = 0; k < 4; ++k) {
-            for (std::size_t j = 0; j < 12; ++j) {
-                if constexpr (catenae::format_traits<S>::is_fixed_point) {
-                    t[k][j] = annex2_phases[k][j];
-                }
-                else {
-                    t[k][j] = static_cast<point_t<S>>(annex2_phases[k][j]) / static_cast<point_t<S>>(8192);
+    struct annex2 {
+        using point = point_t<S>;
+
+        static constexpr std::array<std::array<point, 12>, 4> make_taps() noexcept {
+            std::array<std::array<point, 12>, 4> t{};
+            for (std::size_t k = 0; k < 4; ++k) {
+                for (std::size_t j = 0; j < 12; ++j) {
+                    if constexpr (catenae::format_traits<S>::is_fixed_point) {
+                        t[k][j] = annex2_phases[k][j];
+                    }
+                    else {
+                        t[k][j] = static_cast<point>(annex2_phases[k][j]) / static_cast<point>(8192);
+                    }
                 }
             }
+            return t;
         }
-        return t;
-    }
 
-    /// The largest magnitude of the four points between the 6th and 7th of the 12 frames `w`,
-    /// oldest first: S floating, units of 2^-13 raw in fixed point.
+        static constexpr std::array<std::array<point, 12>, 4> taps = make_taps();
+
+        /// One frame's four points, from its last 12 frames, oldest first.
+        static std::array<point, 4> points(const catenae::storage_t<S>* w) noexcept {
+            std::array<point, 4> p{};
+            for (std::size_t k = 0; k < 4; ++k) {
+                point s = 0;
+                for (std::size_t m = 0; m < 12; ++m) {
+                    s += taps[k][m] * static_cast<point>(w[m]);
+                }
+                p[k] = s;
+            }
+            return p;
+        }
+    };
+
+    /// The largest magnitude of the four points, a NaN dropped: the measures' reading of an output
+    /// whose samples are finite (measure.cpp), not the limiter's rule.
     template <typename S>
     point_t<S> largest_point(const catenae::storage_t<S>* w) noexcept {
-        constexpr auto taps    = annex2_taps<S>();
-        point_t<S>     largest = 0;
-        for (std::size_t k = 0; k < 4; ++k) {
-            point_t<S> p = 0;
-            for (std::size_t m = 0; m < 12; ++m) {
-                p += taps[k][m] * static_cast<point_t<S>>(w[m]);
-            }
+        point_t<S> largest = 0;
+        for (const point_t<S> p : annex2<S>::points(w)) {
             const point_t<S> a = p < 0 ? -p : p;
             largest            = a > largest ? a : largest;
         }

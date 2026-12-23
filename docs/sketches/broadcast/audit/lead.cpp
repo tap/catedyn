@@ -1,7 +1,7 @@
 // Copyright 2026 Timothy Place
 //
 // Throwaway: the lead's checks of the audit of the broadcast chain's design
-// (docs/audits/2026-12-22-broadcast-design.md). Each section re-runs what stands behind one of the
+// (docs/audits/2026-12-23-broadcast-design.md). Each section re-runs what stands behind one of the
 // audit's major findings over the sketch as it was audited, and prints what the record quotes as
 // *lead (SECTION)*. It includes measure.cpp, so its signals and meters are the sketch's own; a meter
 // of its own (BS.1770-4's 48 kHz K-weighting, gating and Tech 3342's range) is written here so that
@@ -16,7 +16,7 @@
 #include <thread>
 
 #define main measure_main_unused
-#include "../measure.cpp"
+#include "../as_audited/measure.cpp"
 #undef main
 
 namespace {
