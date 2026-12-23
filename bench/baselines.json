@@ -5,7 +5,9 @@
     "agc_key1_f32": 20605226,
     "agc_key1_q31": 12886654,
     "agc_q31": 10018430,
+    "broadcast_f32": 80599071,
     "callmax_design_agc": 1808,
+    "callmax_design_broadcast": 7698322,
     "callmax_design_compressor": 1149,
     "callmax_design_expander": 1120,
     "callmax_design_gate": 1152,
@@ -42,7 +44,8 @@
     "hard_expander_key1_f32": 20327028,
     "hard_expander_key1_q31": 7455813,
     "hard_expander_q31": 7047812,
-    "limiter_f32": 24886959
+    "limiter_f32": 24886959,
+    "limiter_tp_f32": 32582673
   },
   "host": {
     "agc_f32": 12402424,
@@ -50,6 +53,7 @@
     "agc_key1_f32": 12896940,
     "agc_key1_q31": 16827069,
     "agc_q31": 15032790,
+    "broadcast_f32": 67678130,
     "closed_gate_f32": 10354952,
     "closed_gate_q31": 11534569,
     "closed_hard_expander_f32": 10098952,
@@ -77,7 +81,8 @@
     "hard_expander_key1_f32": 11288585,
     "hard_expander_key1_q31": 11613036,
     "hard_expander_q31": 11382021,
-    "limiter_f32": 16378395
+    "limiter_f32": 16378395,
+    "limiter_tp_f32": 41142120
   },
   "m33": {
     "agc_f32": 15619274,
@@ -85,7 +90,9 @@
     "agc_key1_f32": 19324992,
     "agc_key1_q31": 19785484,
     "agc_q31": 18753561,
+    "broadcast_f32": 145996730,
     "callmax_design_agc": 20591,
+    "callmax_design_broadcast": 73719822,
     "callmax_design_compressor": 11231,
     "callmax_design_expander": 11265,
     "callmax_design_gate": 11080,
@@ -122,7 +129,8 @@
     "hard_expander_key1_f32": 17501214,
     "hard_expander_key1_q31": 15363019,
     "hard_expander_q31": 14597290,
-    "limiter_f32": 20778127
+    "limiter_f32": 20778127,
+    "limiter_tp_f32": 41065557
   },
   "m4-softfp": {
     "agc_f32": 252908491,
@@ -130,7 +138,9 @@
     "agc_key1_f32": 267610781,
     "agc_key1_q31": 19722909,
     "agc_q31": 18433850,
+    "broadcast_f32": 1457794372,
     "callmax_design_agc": 21268,
+    "callmax_design_broadcast": 73303739,
     "callmax_design_compressor": 12055,
     "callmax_design_expander": 11923,
     "callmax_design_gate": 11963,
@@ -167,7 +177,8 @@
     "hard_expander_key1_f32": 226063765,
     "hard_expander_key1_q31": 15421061,
     "hard_expander_q31": 14659568,
-    "limiter_f32": 222778497
+    "limiter_f32": 222778497,
+    "limiter_tp_f32": 795031767
   },
   "m4f": {
     "agc_f32": 15680237,
@@ -175,7 +186,9 @@
     "agc_key1_f32": 19325987,
     "agc_key1_q31": 19723920,
     "agc_q31": 18564516,
+    "broadcast_f32": 144084701,
     "callmax_design_agc": 20569,
+    "callmax_design_broadcast": 73454688,
     "callmax_design_compressor": 11228,
     "callmax_design_expander": 11260,
     "callmax_design_gate": 11065,
@@ -212,7 +225,8 @@
     "hard_expander_key1_f32": 17437210,
     "hard_expander_key1_q31": 15421071,
     "hard_expander_q31": 14659578,
-    "limiter_f32": 21174406
+    "limiter_f32": 21174406,
+    "limiter_tp_f32": 39470783
   },
   "m55": {
     "agc_f32": 10256269,
@@ -220,7 +234,9 @@
     "agc_key1_f32": 13453610,
     "agc_key1_q31": 19967842,
     "agc_q31": 20214115,
+    "broadcast_f32": 61123510,
     "callmax_design_agc": 1180,
+    "callmax_design_broadcast": 2263905,
     "callmax_design_compressor": 607,
     "callmax_design_expander": 614,
     "callmax_design_gate": 852,
@@ -257,6 +273,7 @@
     "hard_expander_key1_f32": 11745044,
     "hard_expander_key1_q31": 16421294,
     "hard_expander_q31": 15841923,
-    "limiter_f32": 15139026
+    "limiter_f32": 15139026,
+    "limiter_tp_f32": 35974777
   }
 }

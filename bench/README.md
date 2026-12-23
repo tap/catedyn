@@ -41,7 +41,8 @@ the reset:
 
 The design counted 1000 calls inside a bracket after 6,000 more; these rows are counted whole, as the
 ratchet counts, so under QEMU each holds start-up and the one `from_spec()` its `main()` makes. Their
-baselines are to be copied from the first Bench run that measures them.
+baselines are Bench run [51418230842](https://github.com/tap/catedyn/actions/runs/51418230842)'s, on
+`2eaf268`, at the pin on catenae's pull request 167 (`44caed9`).
 
 A baseline is never typed in: it is copied from the `measured-<key>.json` artifacts of the Bench run
 that measured it (`own-<key>.json` before the carry's retirement), and the run is named here. The
