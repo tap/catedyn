@@ -167,7 +167,8 @@ gate, is designed (section 7's row). The second, the broadcast chain, is designe
 (`docs/design/broadcast.md`, his B1 to B12), audited (`docs/audits/2026-12-23-broadcast-design.md`),
 his answers to the audit recorded (B13 to B26) and the design revised by them
 (`docs/audits/2026-12-23-broadcast-design-response.md`), and the revision audited again
-(`docs/audits/2026-12-23-broadcast-design-second.md`), for him to answer and decide. The breakout plan's section 8 says what each would show of the architecture and what it may
+(`docs/audits/2026-12-23-broadcast-design-second.md`), his answers to it recorded (B27 to B36),
+to be revised by them, for him to decide. The breakout plan's section 8 says what each would show of the architecture and what it may
 ask of catenae.
 
 1. **A noise gate**: `expander`'s sibling with hysteresis, two thresholds.

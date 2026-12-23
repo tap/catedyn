@@ -7,9 +7,10 @@
 and audited on 2026-12-23 (`docs/audits/2026-12-23-broadcast-design.md`), he answered the audit's
 fourteen questions the same day, each as recommended (B13 to B26), and the design and its sketch
 are revised by them and by every finding (`docs/audits/2026-12-23-broadcast-design-response.md`).
-Section 11 holds the values B19 and B22 leave to him. The revision was audited again the same day
-(`docs/audits/2026-12-23-broadcast-design-second.md`, 7 major findings among 50), whose questions
-Q5 to Q10, and Q1 to Q4 put again, are his before this document is revised a second time.**
+The revision was audited again the same day
+(`docs/audits/2026-12-23-broadcast-design-second.md`, 7 major findings among 50), and he answered
+its ten questions the same day, each as recommended (B27 to B36, section 1b); this document is to
+be revised by them and by every finding.**
 
 This is the roadmap's second item (`PLAN.md` section 8, Y11), the broadcast chain of catenae's
 breakout plan (`docs/design/breakout.md` in catenae, section 8): a high-pass, the leveler, a
@@ -17,7 +18,7 @@ compressor and the look-ahead limiter, as one named thing with its designs. It i
 catedyn ships that is made of stages rather than being one, which is what that plan's section 8
 says it would show: how a library ships a chain.
 
-Sections 1 and 1a are what the maintainer settled, B1 to B26. Sections 2 to 10 are the design,
+Sections 1, 1a and 1b are what the maintainer settled, B1 to B36. Sections 2 to 10 are the design,
 each choice he made marked with its row, as (B3). Section 11 asks the values he left open, section
 12 says what the design decides that no answer covers, and sections 13 to 15 the pull requests,
 what would stop the work, and what this design has not done. Where this document and `PLAN.md`
@@ -71,6 +72,25 @@ rest of this document is revised by them.
 | B24 | **B11 restated** (Q12): the high-pass is a Butterworth of order 2, made as the cookbook's high-pass at Q = 1/√2, the stage `biquad<S, Ch, 1>`. |
 | B25 | **B10 is recorded in catenae as a breakout finding** (Q13): a finding in catenae's `docs/design/breakout.md` section 4, with a line in catenae's `CLAUDE.md` and a requirement document of its own. |
 | B26 | **An attorney reads two patents before catedyn ships in a product** (Q14): US 12,819,646 B2 and US 9,312,829 B2, named in section 2.3 for that reading; this is no freedom-to-operate opinion. |
+
+## 1b. What was settled on 2026-12-23, after the second audit
+
+The revision was audited again (`docs/audits/2026-12-23-broadcast-design-second.md`). The
+maintainer answered its ten questions, Q1 to Q4 put again on the corrected evidence and Q5 to Q10
+its own, on 2026-12-23, each as recommended. The rest of this document is revised by them.
+
+| Row | What was settled |
+|---|---|
+| B27 | **The strengths' rows** (Q1): gentle 12 dB above the target at 1.5:1, moderate 10 at 2:1, firm 8 at 3:1, measured again with the knee and times B31 makes his. |
+| B28 | **The leveler's range is ±12 dB** (Q2), as `leveling.h`'s: the page says a programme's miss below the target is the range's, and a requirement states the fixed-point chains' bound of 16.4 dB, so no later change widens the range past it unknowingly. |
+| B29 | **The leveler's gate is the target less 20 dB** (Q3), absolute, not following the programme; B28's miss shown at each gate the second audit measured. |
+| B30 | **The corner is 20 Hz** (Q4), put again on the whole rumble table, both levels and both materials. |
+| B31 | **B19's strengths hold the knee and the times** (Q5): the knee, the attack and the release are measured with the thresholds and ratios and chosen with B27's rows; the leveler's times stay `leveling.h`'s, listed in section 12 with their effect on the miss stated. |
+| B32 | **The ceiling's Limit is pinned on both constructions, and the look-ahead stays 48** (Q6): the search's signals and the second audit's click after a quiet signal, the larger quoted; B13 and B15 stand. |
+| B33 | **The search's input level is the chain's reach** (Q7): the high-pass's L1 norm times the leveler's largest gain, +19.7 dBFS at ±12 dB, the searcher given more seeds and seeded with B32's click. |
+| B34 | **B20 stands on the corrected figure** (Q8): the ceiling is Annex 2's reading, its finer-meter Limit stated at up to about 0.9 dB within 20 kHz with its signal, R 128's ±0.3 dB cited beside it. |
+| B35 | **B26's list gains two** (Q9): US 9,559,650 B1 and US 9,559,656 B2, section 2.3 recording the claim elements read and the prior art before 2012-07-13, conceding no element. |
+| B36 | **No true-peak-only setting** (Q10): for compliant content, section 4.3 and the guide say a caller runs `limiter<S, Ch, L, peak::true_peak>` alone (B1) or bypasses the chain, as EBU Tech 3343's 2.4 asks. |
 
 ## 2. Scope, sources, and what the work changes
 
