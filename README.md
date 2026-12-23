@@ -1,8 +1,9 @@
 # catedyn
 
-Dynamics processing for audio, built on [catenae](https://github.com/tap/catenae): stages that
-measure a level, of their input or of a key, compute a gain from that level and apply it. Its
-namespace is `catedyn::`.
+catedyn is an audio dynamics library built on [catenae](https://github.com/tap/catenae).
+Its stages use measurements of a signal or a key to control level, dynamic range,
+peaks or crest factor. The [scope decision](PLAN.md#1-decisions) allows gain
+and phase processing. The current stages control gain. The namespace is `catedyn::`.
 
 **Status:** its first stages, `compressor`, `limiter`, `expander` and the leveler `agc` with
 their detector, came from catenae, which they have left, and the first of its roadmap, a noise
