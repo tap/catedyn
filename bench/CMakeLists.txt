@@ -123,6 +123,7 @@ catedyn_add_probe(dynamics_fixed probe/dynamics_fixed_probe.cpp)
 catedyn_add_probe(agc probe/agc_probe.cpp)
 catedyn_add_probe(agc_fixed probe/agc_fixed_probe.cpp)
 catedyn_add_probe(gate probe/gate_probe.cpp)
+catedyn_add_probe(broadcast probe/broadcast_probe.cpp)
 catedyn_add_probe(designers probe/designers_probe.cpp)
 catedyn_add_probe(designers_fixed probe/designers_fixed_probe.cpp)
 
@@ -134,7 +135,8 @@ catedyn_add_probe(designers_fixed probe/designers_fixed_probe.cpp)
 # job, -L link_gate.
 if(CMAKE_SYSTEM_NAME STREQUAL "Generic" AND CMAKE_SYSTEM_PROCESSOR STREQUAL "arm")
     find_package(Python3 REQUIRED COMPONENTS Interpreter)
-    foreach(_gate IN ITEMS dynamics:Dynamics dynamics_fixed:DynamicsFixed agc:Agc agc_fixed:AgcFixed gate:Gate)
+    foreach(_gate IN ITEMS dynamics:Dynamics dynamics_fixed:DynamicsFixed agc:Agc agc_fixed:AgcFixed gate:Gate
+                           broadcast:Broadcast)
         string(REPLACE ":" ";" _parts "${_gate}")
         list(GET _parts 0 _set)
         list(GET _parts 1 _name)

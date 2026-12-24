@@ -1,7 +1,7 @@
 /// @file test_capi.cpp
 /// @brief catedyn's C ABI battery: its capacities, its counts and exports, its build, that an
-/// entry is its chain bit for bit, the levelers and the ducking bus made from numbers, a key
-/// checked at the edge, and every entry run from the configuration it ships. The machinery is
+/// entry is its chain bit for bit, the levelers, the ducking bus and the broadcast chain made from
+/// numbers, a key checked at the edge, and every entry run from the configuration it ships. The machinery is
 /// catenae's, and its requirements are catenae's C ABI's, here over catedyn's manifest.
 //
 // Copyright 2026 Timothy Place
@@ -22,7 +22,9 @@
 
 #include <gtest/gtest.h>
 
+#include "broadcast.h"
 #include "catedyn/agc.h"
+#include "catedyn/broadcast.h"
 #include "catedyn/compressor.h"
 #include "catedyn_c.h"
 #include "catenae/chain.h"
@@ -496,6 +498,76 @@ namespace {
             return F(c, cs, s, ss, w, ws, in, in_values, out, out_values, written, key.data(), key.size());
         }
     };
+
+    /// A programme for the broadcast chain: stereo, seeded, its level stepping between amplitudes of
+    /// 0.03 and 0.9 every 4,800 frames so the leveler, the compressor and the limiter each act.
+    void programme(std::vector<float>& x, std::uint32_t seed) {
+        for (std::size_t i = 0; i < x.size(); ++i) {
+            seed            = seed * 1664525u + 1013904223u;
+            const float lvl = (i / 9600) % 2 == 0 ? 0.03f : 0.9f;
+            x[i]            = lvl * (static_cast<float>(seed >> 8) / 8388608.0f - 1.0f);
+        }
+    }
+
+    // The broadcast entries: the one shipped is the example's chain bit for bit, one made from a
+    // spec's numbers the designer's chain from that spec bit for bit with its leveler's gain read; a
+    // strength past firm and a rate below the presets' are statuses.
+    // @relation(CAT-CAPI-006, CAT-CAPI-007, CDY-BROADCAST-007, scope=function)
+    TEST(capi, ABroadcastChainMadeFromNumbersIsTheDesignersAndReadsItsGain) {
+        const flushing_as_built flushing;
+        catenae_c_layout        l{};
+        catedyn_c_broadcast_layout(&l);
+        storage c(l.configuration_size, l.configuration_align);
+        storage s(l.state_size, l.state_align);
+        storage w(l.workspace_size, l.workspace_align);
+        EXPECT_EQ(catedyn_c_broadcast_make(c.get(), l.configuration_size, 48000.0, -23.0, -1.0, 4),
+                  CATENAE_C_INVALID_ARGUMENT);
+        EXPECT_EQ(catedyn_c_broadcast_make(c.get(), l.configuration_size, 1000.0, -23.0, -1.0, 2),
+                  CATENAE_C_OUT_OF_RANGE);
+        std::vector<float> x(2 * 48000);
+        programme(x, 11u);
+        for (int made = 0; made < 2; ++made) {
+            catedyn::broadcast_chain<float, 2> chain = example::broadcast_programme;
+            if (made == 1) {
+                const auto spec = catedyn::broadcast_preset::ebu_r128(44100.0)
+                                      .with_target_lufs(-16.0)
+                                      .with_ceiling_dbtp(-2.0)
+                                      .with_strength(catedyn::broadcast_strength::firm);
+                ASSERT_EQ(catedyn_c_broadcast_make(c.get(), l.configuration_size, 44100.0, -16.0, -2.0, 3),
+                          CATENAE_C_OK);
+                const auto direct = catedyn::broadcast_designer<float, 2>::from_spec(spec);
+                ASSERT_TRUE(direct.has_value());
+                chain = *direct;
+            }
+            else {
+                ASSERT_EQ(catedyn_c_broadcast_configuration_copy(c.get(), l.configuration_size), CATENAE_C_OK);
+            }
+            ASSERT_EQ(catedyn_c_broadcast_init(c.get(), l.configuration_size, s.get(), l.state_size), CATENAE_C_OK);
+            auto mem = std::make_unique<catenae::memory_of<catedyn::broadcast_chain<float, 2>>>();
+            chain.reset(mem->state);
+            for (std::size_t at = 0; at < x.size(); at += 2 * 480) {
+                std::array<float, 2 * 480> in{};
+                std::array<float, 2 * 480> via_c{};
+                std::array<float, 2 * 480> direct{};
+                std::size_t                written = 0;
+                std::copy(x.begin() + static_cast<std::ptrdiff_t>(at),
+                          x.begin() + static_cast<std::ptrdiff_t>(at + in.size()), in.begin());
+                ASSERT_EQ(catedyn_c_broadcast_process(c.get(), l.configuration_size, s.get(), l.state_size, w.get(),
+                                                      l.workspace_size, in.data(), in.size(), via_c.data(),
+                                                      via_c.size(), &written),
+                          CATENAE_C_OK);
+                ASSERT_EQ(written, via_c.size());
+                chain.process(*mem, in, direct);
+                ASSERT_EQ(std::memcmp(via_c.data(), direct.data(), sizeof via_c), 0) << made << " " << at;
+            }
+            float gain = 0.0f;
+            ASSERT_EQ(catedyn_c_broadcast_gain(c.get(), l.configuration_size, s.get(), l.state_size, &gain, 1),
+                      CATENAE_C_OK);
+            using chain_t       = catedyn::broadcast_chain<float, 2>;
+            const float applied = chain_t::stage_state<example::broadcast_t::leveler>(mem->state).applied;
+            EXPECT_EQ(std::memcmp(&gain, &applied, sizeof gain), 0) << made;
+        }
+    }
 
     // @relation(CAT-CAPI-006, scope=function)
     TEST(capi, EveryEntryRunsFromTheConfigurationItShips) {
