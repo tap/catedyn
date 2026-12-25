@@ -1,0 +1,85 @@
+// Copyright 2026 Timothy Place
+
+/// @file reduction.h
+/// @brief `reduction_db<Stage>(state)`: the gain reduction a compressor, a limiter or an expander
+/// applied to the last frame it wrote, in dB (MC13).
+///
+/// Throwaway (docs/sketches/multiband). It is what `Stage::reduction_db(state)` of
+/// `patch/reduction.patch` returns, for a tree without the patch. Each stage's state holds the number
+/// at the end of a call already: y, what the frame's gain was taken from, exp(M - y) in the
+/// compressor and exp(-y) in the others, floating in nepers and in fixed point in bits as Q7.24.
+///
+/// - The compressor's and the expander's `reduced`, the detector's second one-pole. The compressor's
+///   make-up M is left out: it is the design's and not a reduction.
+/// - The limiter's `released`, the larger of the look-ahead's mean and the release. It is of the frame
+///   the stage wrote, which came in its latency earlier; a peak in the line is not in it yet. What
+///   the last hold takes at the ceiling is left out: a few last bits under one design, and after a
+///   design with a lower ceiling up to all the ceiling moved by, for the stage's latency, while the
+///   frames levelled for the old one leave the line.
+///
+/// Positive is a cut and 0 is none. After a reset it is 0 for a compressor and a limiter, and the
+/// range for an expander, which rests closed. A call of no frame and a new design leave it. It is read
+/// between calls on the chain's thread, and a reduction shorter than a buffer may pass unread (MC13).
+///
+/// An infinite sample is held as the detector holds it: a compressor's number is infinite until a
+/// reset and a limiter's falls from above 1,000 dB at its release. A detector takes a NaN as silence, so
+/// the number then says nothing of an output that is not one. `sanitize` ahead of the chain prevents both.
+///
+/// `double` for a stage in `double` and `float` for every other, so reading one links no software
+/// `double`; on a core with no FPU it is a software `float` multiply.
+
+#ifndef CATEDYN_SKETCH_REDUCTION_H
+#define CATEDYN_SKETCH_REDUCTION_H
+
+#include <cstdint>
+#include <type_traits>
+#include <utility>
+
+#include "catenae/log_domain.h"
+#include "catenae/stage.h"
+
+namespace catedyn_sketch {
+
+
+    namespace detail {
+
+        template <typename State, typename = void>
+        struct has_released : std::false_type {};
+
+        template <typename State>
+        struct has_released<State, std::void_t<decltype(std::declval<const State&>().released)>> : std::true_type {};
+
+        /// dB a neper, 20 / ln 10; and dB a bit, 20 log10 2.
+        template <typename T>
+        inline constexpr T k_db_per_neper = T(8.685889638065036553022565491384268);
+
+        inline constexpr float k_db_per_bit = 6.020599913279623904F;
+
+        /// A reduction in nepers, or in bits as Q7.24, in dB.
+        template <typename T>
+        constexpr T in_db(T nepers) noexcept {
+            return nepers * k_db_per_neper<T>;
+        }
+
+        constexpr float in_db(std::int32_t bits) noexcept {
+            return static_cast<float>(bits) * (k_db_per_bit / static_cast<float>(catenae::one_q7_24));
+        }
+
+    } // namespace detail
+
+
+    /// The reduction `Stage` applied to the last frame it wrote, dB, its state being `state`.
+    template <typename Stage>
+    constexpr auto reduction_db(const catenae::state_of<Stage>& state) noexcept {
+        if constexpr (detail::has_released<catenae::state_of<Stage>>::value) {
+            return detail::in_db(state.released);
+        }
+        else {
+            return detail::in_db(state.reduced);
+        }
+    }
+
+
+} // namespace catedyn_sketch
+
+#endif // CATEDYN_SKETCH_REDUCTION_H

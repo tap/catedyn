@@ -1,0 +1,100 @@
+diff --git a/include/catedyn/compressor.h b/include/catedyn/compressor.h
+index 3a8e4af..f1fad36 100644
+--- a/include/catedyn/compressor.h
++++ b/include/catedyn/compressor.h
+@@ -34,6 +34,7 @@
+ /// | Ratio       | 1:1, in place, input group 1 (frame-synchronous)                                               |
+ /// | Configured  | a `compressor_design<S>` by value (36 bytes in float), and a filter; `set_design()`, `filter()` |
+ /// | Level       | the log of a frame's largest magnitude, at least 2^-32, of the input, a key or a filter's copy |
++/// | Observer    | `reduction_db(state)`: the last frame's y, dB; one shorter than a buffer may pass unread        |
+ /// | State       | the detector's y1 and y, nepers of reduction, then a filter's; at zero no reduction             |
+ /// | Workspace   | none; with a filter `Chunk` frames of its output and its own, and of zeros over a key          |
+ /// | Held        | a key of zeros, a filter fed them: its reduction releases, its gain its make-up                |
+@@ -166,6 +167,13 @@ class compressor : public detail::detect_rest<!detail::k_detect_is_filtered<Dete
+         return m_held.filter;
+     }
+ 
++    /// The reduction applied to the last frame written, dB, 0 for none, the make-up left out: float, and double in
++    /// double. It is read between calls, on the chain's thread, after a reset; a reduction shorter than a buffer may
++    /// pass unread. After an infinite sample it is infinite until a reset, as the gain is 0.
++    static constexpr auto reduction_db(const state& st) noexcept {
++        return detail::reduction_in_db(st.reduced);
++    }
++
+     /// No reduction, and the filter at its own rest.
+     template <bool B = k_is_filtered, std::enable_if_t<B, int> = 0>
+     void reset(state& st) const noexcept {
+diff --git a/include/catedyn/detail/dynamics_kernel.h b/include/catedyn/detail/dynamics_kernel.h
+index 20f85a4..67df5e7 100644
+--- a/include/catedyn/detail/dynamics_kernel.h
++++ b/include/catedyn/detail/dynamics_kernel.h
+@@ -58,6 +58,17 @@ namespace detail {
+         return a < b ? a : b;
+     }
+ 
++    /// A reduction in dB: from nepers in their own type, 20 / ln 10 a neper.
++    template <typename T>
++    constexpr T reduction_in_db(T nepers) noexcept {
++        return nepers * T(8.685889638065036553022565491384268);
++    }
++
++    /// A fixed-point one's, from bits as Q7.24, 20 log10 2 a bit: in float, exact to its rounding.
++    constexpr float reduction_in_db(std::int32_t bits) noexcept {
++        return static_cast<float>(bits) * (6.020599913279623904F / static_cast<float>(catenae::one_q7_24));
++    }
++
+     /// 0 below the rest, the value otherwise.
+     template <typename T>
+     constexpr T to_rest(T x) noexcept {
+diff --git a/include/catedyn/expander.h b/include/catedyn/expander.h
+index 5a2e2af..4dc5c59 100644
+--- a/include/catedyn/expander.h
++++ b/include/catedyn/expander.h
+@@ -34,6 +34,7 @@
+ /// | Ratio       | 1:1, in place, input group 1 (frame-synchronous)                                               |
+ /// | Configured  | an `expander_design<S>` by value (40 bytes in float), and a filter; `set_design()`, `filter()`  |
+ /// | Level       | the log of a frame's largest magnitude, at least 2^-32, of the input, a key or a filter's copy |
++/// | Observer    | `reduction_db(state)`: the last frame's y, dB; one shorter than a buffer may pass unread        |
+ /// | State       | the detector's y1 and y, nepers of reduction, the frames of hold left, then a filter's          |
+ /// | Rest        | closed: y1 and y at the design's range, no hold, a filter at its rest (`reset`, not zero)       |
+ /// | Workspace   | none; with a filter `Chunk` frames of its output and its own, and of zeros over a key          |
+@@ -168,6 +169,12 @@ class expander : public detail::detect_rest<false, typename detail::detect_key_o
+         return m_held.filter;
+     }
+ 
++    /// The reduction applied to the last frame written, dB, 0 for none: float, and double in double. It is read
++    /// between calls, on the chain's thread, after a reset; a reduction shorter than a buffer may pass unread.
++    static constexpr auto reduction_db(const state& st) noexcept {
++        return detail::reduction_in_db(st.reduced);
++    }
++
+     /// Closed: the reduction at the range, no hold running, and a filter at its own rest.
+     void reset(state& st) const noexcept {
+         st.held    = m_held.design.numbers().range;
+diff --git a/include/catedyn/limiter.h b/include/catedyn/limiter.h
+index ce9e909..4087b63 100644
+--- a/include/catedyn/limiter.h
++++ b/include/catedyn/limiter.h
+@@ -39,6 +39,7 @@
+ /// | Peak        | `peak::sample`, its samples; `peak::true_peak`, Annex 2's points about frame m - 6 too        |
+ /// | Configured  | a `limiter_design<S>` by value (16 bytes in float); `set_design()` between calls              |
+ /// | Level       | the log of a frame's largest magnitude, or point, at least 2^-32: one gain for all channels   |
++/// | Observer    | `reduction_db(state)`: the last frame's y, dB; one shorter than a buffer may pass unread      |
+ /// | State       | the line, the maxima, Lemire's wedge, the release; a true peak's history too; rests at zero   |
+ /// | Workspace   | none                                                                                          |
+ /// | Ceiling     | no sample above it in magnitude; under one design the last hold moves none by over 4 ULP      |
+@@ -229,6 +230,14 @@ class limiter : public catenae::one_to_one {
+         m_design = design;
+     }
+ 
++    /// The reduction applied to the last frame written, dB, 0 for none: float, and double in double. It is read
++    /// between calls, on the chain's thread, after a reset; a reduction shorter than a buffer may pass unread. What
++    /// the last hold takes at the ceiling is not in it: a few last bits under one design, and after a lower ceiling
++    /// up to all the ceiling moved by, for the stage's latency, while frames levelled for the old one leave the line.
++    static constexpr auto reduction_db(const state& st) noexcept {
++        return detail::reduction_in_db(st.released);
++    }
++
+     /// Every frame, its latency late, times its gain.
+     std::size_t run(state& st, workspace&, catenae::span<const value_type> in,
+                     catenae::span<value_type> out) const noexcept {

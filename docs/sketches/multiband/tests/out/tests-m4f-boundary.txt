@@ -1,0 +1,102 @@
+[==========] Running 60 tests from 13 test suites.
+[ tests ] the default's crossovers at 48 kHz, 2 bands: 1000.0 Hz
+[ tests ] the default's crossovers at 48 kHz, 3 bands: 316.2 3162.3 Hz
+[ tests ] the default's crossovers at 48 kHz, 4 bands: 215.4 1000.0 4641.6 Hz
+[ tests ] the default's crossovers at 48 kHz, 5 bands: 177.8 562.3 1778.3 5623.4 Hz
+[ tests ] the default's crossovers at 48 kHz, 6 bands: 158.5 398.1 1000.0 2511.9 6309.6 Hz
+[ tests ] three bands, a tone of 1 kHz at -6.02 dB: reductions 0.000, 8.942 and 0.000 dB
+[ tests ] a band bypassed at 8.849 dB of reduction, release 4800 frames: under 0.1 dB in 22024 frames, none in 213068
+[ tests ] two bands at 1 kHz against the battery's composition, float: -122.3 dB of the peak compressing, -116.2 dB idle
+[ tests ] two bands at 1 kHz against the battery's composition, double: -291.7 dB of the peak compressing, -283.5 dB idle
+[ tests ] the observer, compressor, make-up 3  float : 488 calls, reductions  0.000 to 21.695 dB, within 2.7e-06 dB of the last frame's gain
+[ tests ] the observer, expander               float : 488 calls, reductions  0.000 to 12.000 dB, within 1.6e-06 dB of the last frame's gain
+[ tests ] the observer, limiter, 48 ahead      float : 488 calls, reductions  0.000 to 10.989 dB, within 1.4e-06 dB of the last frame's gain
+[ tests ] the observer, limiter, true peak     float : 488 calls, reductions  0.000 to 15.751 dB, within 1.7e-06 dB of the last frame's gain
+[ tests ] the observer, limiter, 48 ahead    float : a ceiling lowered 12 dB under a signal: up to 11.05 dB short (it reads 2.65) in the 48 frames after, within 1.7e-06 dB from then on
+[ tests ] the observer, limiter, true peak   float : a ceiling lowered 12 dB under a signal: up to 7.51 dB short (it reads 6.31) in the 60 frames after, within 2.3e-06 dB from then on
+[ tests ] the observer, a cut inside one call compressor float : 0.000 dB read after the call, 17.706 where it stood
+[ tests ] the observer, a cut inside one call limiter    float : 0.000 dB read after the call, 11.086 where it stood
+[ tests ] the observer, a cut inside one call expander   float : 0.000 dB read after the call, 12.000 where it stood
+[ tests ] the observer, an infinite sample float : a compressor reads infinity until a reset; a limiter 1110 dB after 60 frames and 0.50 after 48,000
+[ tests ] the observer, compressor, make-up 3  double: 488 calls, reductions  0.000 to 21.695 dB, within 5.3e-15 dB of the last frame's gain
+[ tests ] the observer, expander               double: 488 calls, reductions  0.000 to 12.000 dB, within 2.2e-15 dB of the last frame's gain
+[ tests ] the observer, limiter, 48 ahead      double: 488 calls, reductions  0.000 to 10.989 dB, within 3.6e-15 dB of the last frame's gain
+[ tests ] the observer, limiter, true peak     double: 488 calls, reductions  0.000 to 15.751 dB, within 3.6e-15 dB of the last frame's gain
+[ tests ] the observer, limiter, 48 ahead    double: a ceiling lowered 12 dB under a signal: up to 11.05 dB short (it reads 2.65) in the 48 frames after, within 3.6e-15 dB from then on
+[ tests ] the observer, limiter, true peak   double: a ceiling lowered 12 dB under a signal: up to 7.51 dB short (it reads 6.31) in the 60 frames after, within 3.6e-15 dB from then on
+[ tests ] the observer, a cut inside one call compressor double: 0.000 dB read after the call, 17.706 where it stood
+[ tests ] the observer, a cut inside one call limiter    double: 0.000 dB read after the call, 11.086 where it stood
+[ tests ] the observer, a cut inside one call expander   double: 0.000 dB read after the call, 12.000 where it stood
+[ tests ] the observer, an infinite sample double: a compressor reads infinity until a reset; a limiter 1110 dB after 60 frames and 0.50 after 48,000
+[ tests ] the observer, compressor, make-up 3  q15   : 488 calls, reductions  0.000 to 21.695 dB, within 0.0e+00 dB of the last frame's gain beyond its last bit
+[ tests ] the observer, expander               q15   : 488 calls, reductions  0.000 to 12.000 dB, within 0.0e+00 dB of the last frame's gain beyond its last bit
+[ tests ] the observer, limiter, 48 ahead      q15   : 488 calls, reductions  0.000 to 10.989 dB, within 0.0e+00 dB of the last frame's gain beyond its last bit
+[ tests ] the observer, limiter, true peak     q15   : 488 calls, reductions  0.000 to 15.750 dB, within 0.0e+00 dB of the last frame's gain beyond its last bit
+[ tests ] the observer, limiter, 48 ahead    q15   : a ceiling lowered 12 dB under a signal: up to 11.05 dB short (it reads 2.65) in the 48 frames after, within 0.0e+00 dB from then on
+[ tests ] the observer, limiter, true peak   q15   : a ceiling lowered 12 dB under a signal: up to 7.51 dB short (it reads 6.31) in the 60 frames after, within 0.0e+00 dB from then on
+[ tests ] the observer, a cut inside one call compressor q15   : 0.000 dB read after the call, 17.706 where it stood
+[ tests ] the observer, a cut inside one call limiter    q15   : 0.000 dB read after the call, 11.086 where it stood
+[ tests ] the observer, a cut inside one call expander   q15   : 0.000 dB read after the call, 12.000 where it stood
+[ tests ] the observer, compressor, make-up 3  q31   : 488 calls, reductions  0.000 to 21.695 dB, within 1.9e-06 dB of the last frame's gain beyond its last bit
+[ tests ] the observer, expander               q31   : 488 calls, reductions  0.000 to 12.000 dB, within 2.0e-07 dB of the last frame's gain beyond its last bit
+[ tests ] the observer, limiter, 48 ahead      q31   : 488 calls, reductions  0.000 to 10.989 dB, within 9.1e-07 dB of the last frame's gain beyond its last bit
+[ tests ] the observer, limiter, true peak     q31   : 488 calls, reductions  0.000 to 15.750 dB, within 1.1e-06 dB of the last frame's gain beyond its last bit
+[ tests ] the observer, limiter, 48 ahead    q31   : a ceiling lowered 12 dB under a signal: up to 11.05 dB short (it reads 2.65) in the 48 frames after, within 1.4e-06 dB from then on
+[ tests ] the observer, limiter, true peak   q31   : a ceiling lowered 12 dB under a signal: up to 7.51 dB short (it reads 6.31) in the 60 frames after, within 2.0e-06 dB from then on
+[ tests ] the observer, a cut inside one call compressor q31   : 0.000 dB read after the call, 17.706 where it stood
+[ tests ] the observer, a cut inside one call limiter    q31   : 0.000 dB read after the call, 11.086 where it stood
+[ tests ] the observer, a cut inside one call expander   q31   : 0.000 dB read after the call, 12.000 where it stood
+[ tests ] the observer, compressor, make-up 3  q4_27 : 488 calls, reductions  0.000 to 21.695 dB, within 1.5e-06 dB of the last frame's gain beyond its last bit
+[ tests ] the observer, expander               q4_27 : 488 calls, reductions  0.000 to 12.000 dB, within 0.0e+00 dB of the last frame's gain beyond its last bit
+[ tests ] the observer, limiter, 48 ahead      q4_27 : 488 calls, reductions  0.000 to 10.989 dB, within 6.8e-07 dB of the last frame's gain beyond its last bit
+[ tests ] the observer, limiter, true peak     q4_27 : 488 calls, reductions  0.000 to 15.750 dB, within 7.6e-07 dB of the last frame's gain beyond its last bit
+[ tests ] the observer, limiter, 48 ahead    q4_27 : a ceiling lowered 12 dB under a signal: up to 11.05 dB short (it reads 2.65) in the 48 frames after, within 1.1e-06 dB from then on
+[ tests ] the observer, limiter, true peak   q4_27 : a ceiling lowered 12 dB under a signal: up to 7.51 dB short (it reads 6.31) in the 60 frames after, within 1.6e-06 dB from then on
+[ tests ] the observer, a cut inside one call compressor q4_27 : 0.000 dB read after the call, 17.706 where it stood
+[ tests ] the observer, a cut inside one call limiter    q4_27 : 0.000 dB read after the call, 11.086 where it stood
+[ tests ] the observer, a cut inside one call expander   q4_27 : 0.000 dB read after the call, 12.000 where it stood
+[ tests ] the observer, compressor, a filter   float : 488 calls, reductions  0.000 to 22.783 dB, within 2.4e-06 dB of the last frame's gain
+[ tests ] bytes, float  1 ch, 2 bands, order 4, steps: configuration  108, state    56, workspace   1036
+[ tests ] bytes, float  1 ch, 2 bands, order 4, ramps: configuration  112, state    72, workspace   1036
+[ tests ] bytes, float  1 ch, 3 bands, order 4, steps: configuration  156, state    96, workspace   1292
+[ tests ] bytes, float  1 ch, 3 bands, order 4, ramps: configuration  160, state   124, workspace   1292
+[ tests ] bytes, float  1 ch, 5 bands, order 4, steps: configuration  252, state   184, workspace   1808
+[ tests ] bytes, float  1 ch, 5 bands, order 4, ramps: configuration  256, state   236, workspace   1808
+[ tests ] bytes, float  2 ch, 2 bands, order 4, steps: configuration  108, state    80, workspace   2060
+[ tests ] bytes, float  2 ch, 2 bands, order 4, ramps: configuration  112, state    96, workspace   2060
+[ tests ] bytes, float  2 ch, 3 bands, order 4, steps: configuration  156, state   152, workspace   2572
+[ tests ] bytes, float  2 ch, 3 bands, order 4, ramps: configuration  160, state   180, workspace   2572
+[ tests ] bytes, float  2 ch, 4 bands, order 4, steps: configuration  204, state   224, workspace   3088
+[ tests ] bytes, float  2 ch, 4 bands, order 4, ramps: configuration  208, state   264, workspace   3088
+[ tests ] bytes, float  2 ch, 5 bands, order 4, steps: configuration  252, state   312, workspace   3600
+[ tests ] bytes, float  2 ch, 5 bands, order 4, ramps: configuration  256, state   364, workspace   3600
+[ tests ] bytes, float  2 ch, 6 bands, order 4, steps: configuration  300, state   400, workspace   4112
+[ tests ] bytes, float  2 ch, 6 bands, order 4, ramps: configuration  304, state   464, workspace   4112
+[ tests ] bytes, float  2 ch, 3 bands, order 8, steps: configuration  172, state   296, workspace   2572
+[ tests ] bytes, float  2 ch, 3 bands, order 8, ramps: configuration  176, state   324, workspace   2572
+[ tests ] bytes, double 2 ch, 3 bands, order 4, steps: configuration  296, state   296, workspace   5144
+[ tests ] bytes, double 2 ch, 3 bands, order 4, ramps: configuration  304, state   352, workspace   5144
+[ tests ] bytes, double 2 ch, 5 bands, order 4, steps: configuration  488, state   616, workspace   7192
+[ tests ] bytes, double 2 ch, 5 bands, order 4, ramps: configuration  496, state   720, workspace   7192
+[ tests ] bytes, a spec: 160 at 3 bands, 272 at 5
+[ tests ] a design past 512 bytes, float  order  2: none, to 16 bands
+[ tests ] a design past 512 bytes, float  order  4: none, to 16 bands
+[ tests ] a design past 512 bytes, float  order  6: none, to 16 bands
+[ tests ] a design past 512 bytes, float  order  8: none, to 16 bands
+[ tests ] a design past 512 bytes, float  order 10: none, to 16 bands
+[ tests ] a design past 512 bytes, float  order 12: none, to 16 bands
+[ tests ] a design past 512 bytes, float  order 14: from 14 bands, of 540 bytes
+[ tests ] a design past 512 bytes, float  order 16: from 15 bands, of 524 bytes
+[ tests ] a design past 512 bytes, float : 5 shapes of 120
+[ tests ] a design past 512 bytes, double order  2: none, to 16 bands
+[ tests ] a design past 512 bytes, double order  4: none, to 16 bands
+[ tests ] a design past 512 bytes, double order  6: from 12 bands, of 552 bytes
+[ tests ] a design past 512 bytes, double order  8: from 14 bands, of 544 bytes
+[ tests ] a design past 512 bytes, double order 10: from 9 bands, of 536 bytes
+[ tests ] a design past 512 bytes, double order 12: from 10 bands, of 528 bytes
+[ tests ] a design past 512 bytes, double order 14: from 8 bands, of 584 bytes
+[ tests ] a design past 512 bytes, double order 16: from 8 bands, of 528 bytes
+[ tests ] a design past 512 bytes, double: 41 shapes of 120
+[ tests ] bytes, float  2 ch, 16 bands, order 4, steps: configuration  780, state  1408, workspace   9244
+[==========] 60 tests from 13 test suites ran.
+[  PASSED  ] 60 tests.

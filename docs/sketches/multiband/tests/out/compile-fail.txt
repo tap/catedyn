@@ -1,0 +1,39 @@
+== g++ (Ubuntu 13.3.0-6ubuntu2~24.04.2) 13.3.0
+  ok      band_by_its_type: refused with "this each_band<> has more than one band of type T or named T: reach it by position"; its control compiles
+  ok      band_from_the_chain: refused with "has no stage of type T"; its control compiles
+  ok      band_past_the_last: refused with "this each_band<> has fewer bands"; its control compiles
+  ok      design_past_512_bytes: refused with "a crossover's design is at most 512 bytes"; its control compiles
+  ok      designer_format_fixed: refused with "catedyn: a multiband compressor runs in float or double; q15, q31 and Q4.27 wait", alone; its control compiles
+  ok      designer_no_channel: refused with "catedyn: a multiband compressor has at least one channel", alone; its control compiles
+  ok      designer_one_band: refused with "catedyn: a multiband compressor has 2 to 16 bands", alone; its control compiles
+  ok      designer_order_odd: refused with "catedyn: a multiband compressor's order is even", alone; its control compiles
+  ok      designer_seventeen_bands: refused with "catedyn: a multiband compressor has 2 to 16 bands", alone; its control compiles
+  ok      format_fixed: refused with "catedyn: a multiband compressor runs in float or double; q15, q31 and Q4.27 wait", alone; its control compiles
+  ok      no_channel: refused with "catedyn: a multiband compressor has at least one channel", alone; its control compiles
+  ok      one_band: refused with "catedyn: a multiband compressor has 2 to 16 bands", alone; its control compiles
+  ok      order_above_sixteen: refused with "catedyn: a multiband compressor's order is even, 2 to 16", alone; its control compiles
+  ok      order_odd: refused with "catedyn: a multiband compressor's order is even", alone; its control compiles
+  ok      seventeen_bands: refused with "catedyn: a multiband compressor has 2 to 16 bands", alone; its control compiles
+  ok      spec_band_past_the_last: refused with "constant expression|non-.?constexpr"; its control compiles
+  ok      steps_with_a_ramp: refused with "catedyn: a multiband compressor that steps takes no ramp", alone; its control compiles
+  ok      table_not_a_design: refused with "constant expression|non-.?constexpr"; its control compiles
+== Ubuntu clang version 18.1.3 (1ubuntu1)
+  ok      band_by_its_type: refused with "this each_band<> has more than one band of type T or named T: reach it by position"; its control compiles
+  ok      band_from_the_chain: refused with "has no stage of type T"; its control compiles
+  ok      band_past_the_last: refused with "this each_band<> has fewer bands"; its control compiles
+  ok      design_past_512_bytes: refused with "a crossover's design is at most 512 bytes"; its control compiles
+  ok      designer_format_fixed: refused with "catedyn: a multiband compressor runs in float or double; q15, q31 and Q4.27 wait", alone; its control compiles
+  ok      designer_no_channel: refused with "catedyn: a multiband compressor has at least one channel", alone; its control compiles
+  ok      designer_one_band: refused with "catedyn: a multiband compressor has 2 to 16 bands", alone; its control compiles
+  ok      designer_order_odd: refused with "catedyn: a multiband compressor's order is even", alone; its control compiles
+  ok      designer_seventeen_bands: refused with "catedyn: a multiband compressor has 2 to 16 bands", alone; its control compiles
+  ok      format_fixed: refused with "catedyn: a multiband compressor runs in float or double; q15, q31 and Q4.27 wait", alone; its control compiles
+  ok      no_channel: refused with "catedyn: a multiband compressor has at least one channel", alone; its control compiles
+  ok      one_band: refused with "catedyn: a multiband compressor has 2 to 16 bands", alone; its control compiles
+  ok      order_above_sixteen: refused with "catedyn: a multiband compressor's order is even, 2 to 16", alone; its control compiles
+  ok      order_odd: refused with "catedyn: a multiband compressor's order is even", alone; its control compiles
+  ok      seventeen_bands: refused with "catedyn: a multiband compressor has 2 to 16 bands", alone; its control compiles
+  ok      spec_band_past_the_last: refused with "constant expression|non-.?constexpr"; its control compiles
+  ok      steps_with_a_ramp: refused with "catedyn: a multiband compressor that steps takes no ramp", alone; its control compiles
+  ok      table_not_a_design: refused with "constant expression|non-.?constexpr"; its control compiles
+every case is refused as expected, and every control compiles

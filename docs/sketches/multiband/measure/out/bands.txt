@@ -1,0 +1,57 @@
+Another stage in a band, 48 kHz
+
+A. A limiter 48 frames ahead at -12 dB in the middle band of three, 250 Hz and 4 kHz, the other two idle
+   compressors. float, noise of peak 0.1, under the ceiling, and of peak 1, over it.
+
+   latency, frames: the limiter 48, the holder's chain 139.70, its crossover alone 91.70
+   under its ceiling, against the crossover's sum 48 later         0 of 47952 values differ
+   over it, against the three bands put together by hand           0 of 48000 values differ
+   the largest of the middle band's impulse: -17.3 dB; the response off flat by 1.5e-05 dB aligned, and with
+   the bands left as they arrive (align::by_caller) least at -12.33 dB, at 4496 Hz
+
+B. A gate's look-ahead: a burst of 1 kHz at -6 dB after silence, a gate at -40 dB opening in 12 frames.
+   The energy of the burst's first 48 frames that is kept, dB re the same with the gate open.
+
+   wideband, no look-ahead                                        -4.61
+   wideband, keyed 48 frames ahead of the audio (gate.md, G4)     -0.19
+   in the middle band, no look-ahead                              -3.56
+   in the middle band as `delay | gate`                           -3.56
+
+   In a band the gate hears its band after the delay, so the delay gives it nothing. The band before it is
+   inside the holder, and a keyed gate there does not compile (out/compile-fail.txt).
+
+C. A gate in the low band, gate_spec{} (opens at -50 dB, closes 6 below, 40 dB of range), the other two
+   idle compressors, 250 Hz and 4 kHz: a hum of 50 Hz at -60 dB and a tone of 1 kHz of the level named,
+   and from frame 72,000 a kick's 60 Hz at -12 dB. Each against the same chain with no gate, dB.
+
+           the tone   before the kick: the hum  the tone      in it: the hum  the kick  the tone
+   LR4     -30 dB   shut    -38.73   -0.0333      open      0.00    0.0000    0.0000
+   LR4     -12 dB   open      0.00    0.0000      open      0.00    0.0000    0.0000
+   LR8     -12 dB   shut    -40.00   -0.0001      open      0.00    0.0000    0.0000
+
+   At LR4 the tone two octaves above the crossover is 48 dB down in the low band, and at -12 dB it and the
+   hum hold open a gate that the tone's start opened: a gate in a band hears its neighbours' skirts.
+
+D. A band as `compressor | gain`, three bands, 4:1 above -24 dB: the middle one muted at frame 24,000 under
+   a tone of 1 kHz at -6 dB, over the ramp its gain has: the largest step between two frames from there,
+   the tone's own before it, and what of the tone is left, dB re before.
+
+   ramp   largest step   before      left
+      0         0.1032   0.0143    -29.40
+     64         0.0143   0.0143    -29.40
+    480         0.0143   0.0143    -29.40
+
+   The middle band soloed, the others' gains 0: -0.06 dB at 1 kHz, -6.02 at 250 Hz, -49.61 at 60 Hz: the band as
+   the crossover makes it.
+
+E. A band's channels. 1 kHz at -6 dB on the left and 1.3 kHz at -30 dB on the right, one band, 4:1 above
+   -24 dB: each side's gain, dB.
+
+                                              left    right
+   compressor<S, 2>, linked                 -13.20   -13.07
+   parallel{compressor<S, 1>, the same}     -13.20    -0.00
+
+   Mid and side, `mix | multiband | mix`, each band parallel{the mid's, the side's}: every compressor idle, it
+   is the crossover's sum within -306.5 dB of its peak; the side alone compressed, 4:1 above -24 dB, a mid and a
+   side of -6 dB leave at gains of -0.00 and -13.05 dB.
+

@@ -1,0 +1,120 @@
+Each band on its own compressor's curve, 48 kHz
+
+A. Three compressors alike, 4:1 above -24 dB, a hard knee, 480 and 4800 frames, crossed at 250 Hz and
+   4 kHz: a sine of peak -12 dB, 12 dB above the threshold, whose curve says -9.00 dB. The gain in dB:
+   one compressor alone; the three, and what the closed form of the bands' shares says. double.
+
+      tone     one    LR4   said     LR8   said     LR4 less by   LR8 less by
+      40.0   -8.80  -8.79  -8.99   -8.80  -9.00          0.01          0.00
+      62.5   -8.87  -8.79  -8.91   -8.87  -9.00          0.08          0.00
+     125.0   -8.93  -7.72  -7.78   -8.85  -8.91          1.21          0.09
+     176.8   -8.95  -5.39  -5.42   -7.74  -7.78          3.56          1.22
+     250.0   -8.97  -4.46  -4.48   -4.46  -4.48          4.51          4.51
+     353.6   -8.98  -5.41  -5.43   -7.76  -7.78          3.56          1.21
+     500.0   -8.98  -7.76  -7.78   -8.90  -8.91          1.22          0.09
+    1000.0   -8.99  -8.82  -8.84   -8.99  -9.00          0.16          0.00
+    2000.0   -8.98  -7.83  -7.85   -8.90  -8.92          1.15          0.08
+    2828.0   -8.98  -5.52  -5.53   -7.86  -7.88          3.46          1.12
+    4000.0   -8.92  -4.41  -4.48   -4.41  -4.48          4.51          4.51
+    5657.0   -8.98  -5.64  -5.64   -7.96  -7.97          3.35          1.02
+    8000.0   -8.70  -7.80  -8.06   -8.66  -8.95          0.90          0.05
+   12000.0   -8.55  -8.45  -8.89   -8.55  -9.00          0.11          0.00
+
+   Off the closed form by at most 0.44 dB at LR4 and 0.45 at LR8, where the one compressor is off its own
+   curve by up to 0.45: the detector lets go between a sine's peaks. float is within 4.0e-05 dB of double
+   at LR4.
+
+B. Five bands alike at LR4 between the default's crossovers, 177.8 to 5623.4 Hz, 1.66 octaves apart: the
+   same compressor and tone, at each band's centre and at each crossover.
+
+      tone     one   five   said     less by
+      62.9   -8.87  -8.54  -8.66        0.33  a centre
+     177.8   -8.95  -4.33  -4.36        4.62  a crossover
+     316.2   -8.97  -5.80  -5.82        3.17  a centre
+     562.3   -8.98  -4.35  -4.36        4.63  a crossover
+    1000.0   -8.99  -5.83  -5.84        3.16  a centre
+    1778.3   -8.99  -4.30  -4.31        4.68  a crossover
+    3162.3   -8.99  -5.98  -5.99        3.00  a centre
+    5623.4   -8.99  -4.37  -4.38        4.62  a crossover
+   10390.8   -8.99  -7.95  -7.96        1.04  a centre
+
+C. Three compressors unlike: 2:1 above -30 dB, 4:1 above -24 and 8:1 above -18, the same crossovers.
+   A tone inside a band against that band's compressor alone, and its curve, dB.
+
+      tone  its band's  LR4   off     LR8   off    the curve
+      60.0       -8.90  -8.83  0.07   -8.90  0.00        -9.00
+    1000.0       -8.99  -8.82  0.16   -8.99  0.00        -9.00
+   14000.0       -5.22  -5.20  0.03   -5.22  0.00        -5.25
+
+D. A tone at the crossover of two bands alike, 1 kHz: how much less it is reduced than by one compressor,
+   dB. The closed form is r(x) - r(x - 6.02), r the curve's reduction: 6.02 (1 - 1/R) at a level whose
+   share is still above the knee, all of the reduction where its share is below it, and never more than
+   the first, whatever the knee. Said, and measured in double.
+
+   over the threshold by          3 dB            6 dB           12 dB           24 dB   6.02 (1 - 1/R)
+       2:1, a knee of    0 dB    1.50  1.49     3.00  2.99     3.01  3.01     3.01  3.01            3.01
+       2:1, a knee of    6 dB    1.50  1.49     2.63  2.63     3.01  3.01     3.01  3.01            3.01
+       2:1, a knee of   12 dB    1.50  1.50     2.26  2.25     3.01  3.01     3.01  3.01            3.01
+       4:1, a knee of    0 dB    2.25  2.24     4.50  4.49     4.52  4.51     4.52  4.51            4.52
+       4:1, a knee of    6 dB    2.25  2.24     3.95  3.94     4.52  4.51     4.52  4.51            4.52
+       4:1, a knee of   12 dB    2.25  2.25     3.38  3.38     4.52  4.51     4.52  4.51            4.52
+       8:1, a knee of    0 dB    2.62  2.62     5.25  5.24     5.27  5.26     5.27  5.27            5.27
+       8:1, a knee of    6 dB    2.62  2.62     4.60  4.59     5.27  5.26     5.27  5.27            5.27
+       8:1, a knee of   12 dB    2.63  2.62     3.95  3.94     5.27  5.26     5.27  5.27            5.27
+     inf:1, a knee of    0 dB    3.00  2.99     6.00  5.99     6.02  6.02     6.02  6.02            6.02
+     inf:1, a knee of    6 dB    3.00  2.99     5.26  5.25     6.02  6.02     6.02  6.02            6.02
+     inf:1, a knee of   12 dB    3.01  3.00     4.51  4.50     6.02  6.02     6.02  6.02            6.02
+
+   The two are at most 0.01 dB apart.
+
+E. How wide it is, by the closed form: two bands alike crossing at 1 kHz, 12 dB over a hard knee: the
+   octaves about the crossover over which a tone is reduced by at least so much less than by one.
+
+   ratio    order    the most   1 dB less   0.5 dB less   0.1 dB less
+     2:1      LR4        3.01         1.73          2.29          3.48
+     2:1      LR8        3.01         0.87          1.14          1.74
+     4:1      LR4        4.52         2.15          2.69          3.86
+     4:1      LR8        4.52         1.08          1.35          1.94
+   inf:1      LR4        6.02         2.48          3.01          4.17
+   inf:1      LR8        6.02         1.24          1.51          2.10
+
+F. How near its own compressor a band's middle is, by the closed form: the middle of three bands alike, 4:1,
+   12 dB over a hard knee, about 1 kHz, by its width in octaves: how much less a tone at its centre is
+   reduced than by one compressor, dB.
+
+   octaves    LR4    LR8
+      0.50   6.86   5.60
+      1.00   5.60   2.21
+      1.66   3.17   0.42
+      2.00   2.21   0.17
+      3.00   0.64   0.01
+      4.00   0.16   0.00
+      5.00   0.04   0.00
+
+G. The most any tone is reduced less than by one compressor, the bands alike, 4:1, a hard knee, by how far
+   the tone is over the threshold: the worst of 120 tones a twelfth of an octave apart from 20 Hz, by the
+   closed form, then measured there; and 20 log10 N (1 - 1/R), which no tone passes at any level or knee,
+   a curve falling by at most 1 - 1/R of a dB for each of level. dB.
+
+                                    12 dB over            24 dB over            48 dB over          no
+   bands  crossovers                 tone  said   got      tone  said   got      tone  said   got    more
+   2 LR2  the default                1015.9  4.52  4.51  1015.9  4.52  4.51  1015.9  4.52  4.52    4.52
+   3 LR2  the default                2560.0  4.66  4.66  1208.2  6.19  6.18  1436.8  6.19  6.19    7.16
+   4 LR2  the default                 339.0  5.56  5.55   479.5  6.79  6.79  1015.9  7.71  7.71    9.03
+   5 LR2  the default                3835.7  6.44  6.43  2152.7  8.40  8.39  1140.4  8.89  8.89   10.48
+   6 LR2  the default                 538.2  7.38  7.37   508.0  8.90  8.90  1280.0  9.97  9.97   11.67
+   2 LR4  the default                1015.9  4.51  4.51  1015.9  4.51  4.51  1015.9  4.51  4.51    4.52
+   3 LR4  the default                 320.0  4.52  4.51  3225.4  4.52  4.52  3044.4  4.55  4.55    7.16
+   4 LR4  the default                 213.6  4.54  4.53   508.0  4.63  4.62   269.1  5.66  5.65    9.03
+   5 LR4  the default                1708.6  4.69  4.69  1076.3  6.19  6.19  1917.8  7.03  7.03   10.48
+   6 LR4  the default                 508.0  5.18  5.18   302.0  6.78  6.77   403.2  7.78  7.78   11.67
+   2 LR8  the default                1015.9  4.51  4.51  1015.9  4.51  4.51  1015.9  4.51  4.51    4.52
+   3 LR8  the default                 320.0  4.51  4.51   320.0  4.51  4.51   320.0  4.51  4.51    7.16
+   4 LR8  the default                 213.6  4.51  4.50   213.6  4.51  4.51   213.6  4.52  4.52    9.03
+   5 LR8  the default                 179.6  4.52  4.50   179.6  4.52  4.51  1810.2  4.55  4.55   10.48
+   6 LR8  the default                 403.2  4.53  4.52   403.2  4.56  4.56   508.0  5.21  5.21   11.67
+   3 LR4  700 and 1400 Hz            1140.4  5.81  5.80  1076.3  6.84  6.84  1076.3  6.84  6.84    7.16
+   3 LR8  700 and 1400 Hz            1356.1  4.56  4.56  1015.9  5.39  5.39  1208.2  5.84  5.84    7.16
+   6 LR4  a third apart about 1 kHz   806.3  8.89  8.88  1015.9 10.56 10.55  1076.3 11.10 11.10   11.67
+   6 LR8  a third apart about 1 kHz   854.3  7.36  7.35   854.3  8.89  8.88  1076.3  9.98  9.97   11.67
+

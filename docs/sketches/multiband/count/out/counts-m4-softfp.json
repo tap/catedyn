@@ -1,0 +1,324 @@
+{
+  "m4-softfp": {
+    "agree3": {
+      "checksum": "8b5711362ae81fff",
+      "insns": 1125993810
+    },
+    "callmax_catedyn_design_compressor": {
+      "checksum": "aadd0884c0432aa7",
+      "insns": 12055
+    },
+    "callmax_design_band": {
+      "checksum": "a25c5a46f55e6a41",
+      "insns": 11512
+    },
+    "callmax_design_mb3": {
+      "checksum": "3a1e5a8151ce4b7e",
+      "insns": 432996
+    },
+    "callmax_design_mb3_o8": {
+      "checksum": "3a1e5a8151ce4b7e",
+      "insns": 767670
+    },
+    "callmax_design_mb5": {
+      "checksum": "d16d958ae9bc2a51",
+      "insns": 1257767
+    },
+    "callmax_design_split3": {
+      "checksum": "3a1e5a8151ce4b7e",
+      "insns": 398088
+    },
+    "callmax_design_split3_o8": {
+      "checksum": "3a1e5a8151ce4b7e",
+      "insns": 732716
+    },
+    "callmax_design_split5": {
+      "checksum": "d16d958ae9bc2a51",
+      "insns": 1199488
+    },
+    "catedyn_compressor_f32": {
+      "checksum": "fcb8544c4705fb09",
+      "insns": 228140530
+    },
+    "catedyn_compressor_key1_q31": {
+      "checksum": "a9f7eb7a5e7a294a",
+      "insns": 17226625
+    },
+    "catedyn_dynamics": {
+      "checksum": "62581ba80996edac",
+      "insns": 511315058
+    },
+    "comp_above": {
+      "checksum": "2dc01238198d00fe",
+      "insns": 224895603
+    },
+    "comp_bypass": {
+      "checksum": "d882e336c10403c3",
+      "insns": 153210925
+    },
+    "comp_bypass_const": {
+      "checksum": "d882e336c10403c3",
+      "insns": 129185980
+    },
+    "comp_const": {
+      "checksum": "6cd24878166d1c0a",
+      "insns": 229319656
+    },
+    "comp_knee": {
+      "checksum": "cbf47a358662c0fc",
+      "insns": 213039817
+    },
+    "comp_loud": {
+      "checksum": "6cd24878166d1c0a",
+      "insns": 237696426
+    },
+    "comp_mono": {
+      "checksum": "8dbb0e0175c61dc4",
+      "insns": 225922833
+    },
+    "comp_n1": {
+      "checksum": "a8936e1ae47f733c",
+      "insns": 3734817
+    },
+    "comp_q31_loud": {
+      "checksum": "637104465d09c09d",
+      "insns": 15854926
+    },
+    "comp_q31_quiet": {
+      "checksum": "0a50af1016da4b8a",
+      "insns": 16301440
+    },
+    "comp_q427_loud": {
+      "checksum": "9c3535c7b3dfb162",
+      "insns": 16238926
+    },
+    "comp_q427_quiet": {
+      "checksum": "fe405bcb5127ff3e",
+      "insns": 16238586
+    },
+    "comp_quiet": {
+      "checksum": "b6e998c0325765c9",
+      "insns": 216842832
+    },
+    "comp_silent": {
+      "checksum": "79b4da79586cdf65",
+      "insns": 131053819
+    },
+    "comp_unity_loud": {
+      "checksum": "c25cc61f43413247",
+      "insns": 234661857
+    },
+    "comp_unity_quiet": {
+      "checksum": "3c0d5b6a730403c3",
+      "insns": 157194840
+    },
+    "converts_q31": {
+      "checksum": "e257354001209565",
+      "insns": 3876215
+    },
+    "harness_above": {
+      "checksum": "81c14be08b96fdb5",
+      "insns": 798658
+    },
+    "harness_knee": {
+      "checksum": "3d171b802cce3ca5",
+      "insns": 798658
+    },
+    "harness_loud": {
+      "checksum": "d882e336c10403c3",
+      "insns": 14750460
+    },
+    "harness_mono": {
+      "checksum": "bc242ff0dde0ffaf",
+      "insns": 7390366
+    },
+    "harness_n1": {
+      "checksum": "58d4a64330579bc1",
+      "insns": 252512
+    },
+    "harness_q31_loud": {
+      "checksum": "6181c4db5cf8fbb5",
+      "insns": 796658
+    },
+    "harness_q31_quiet": {
+      "checksum": "c3f18d2763ca7ea1",
+      "insns": 1180658
+    },
+    "harness_q427_c10": {
+      "checksum": "c07dfffac730622a",
+      "insns": 5789298
+    },
+    "harness_q427_c6": {
+      "checksum": "2c32913b013ecc2d",
+      "insns": 3485055
+    },
+    "harness_q427_loud": {
+      "checksum": "a2ea757dc8688b0a",
+      "insns": 1180658
+    },
+    "harness_q427_quiet": {
+      "checksum": "a74357706511624d",
+      "insns": 1181658
+    },
+    "harness_quiet": {
+      "checksum": "3c0d5b6a730403c3",
+      "insns": 18082460
+    },
+    "harness_silent": {
+      "checksum": "79b4da79586cdf65",
+      "insns": 541658
+    },
+    "holder3_q427": {
+      "checksum": "cb70015b4aaa46f3",
+      "insns": 52365348
+    },
+    "holder5_q427": {
+      "checksum": "ffa3fa13054c8e56",
+      "insns": 84929718
+    },
+    "mb3_bypass": {
+      "checksum": "57070ab5d5a1dbd4",
+      "insns": 931181103
+    },
+    "mb3_bypass_const": {
+      "checksum": "57070ab5d5a1dbd4",
+      "insns": 859779268
+    },
+    "mb3_const": {
+      "checksum": "cf225ce7ce40e2a6",
+      "insns": 1147970428
+    },
+    "mb3_const_nofuse": {
+      "checksum": "cf225ce7ce40e2a6",
+      "insns": 1147970428
+    },
+    "mb3_loud": {
+      "checksum": "cf225ce7ce40e2a6",
+      "insns": 1171321638
+    },
+    "mb3_mono": {
+      "checksum": "1f01a3026080dac3",
+      "insns": 900991416
+    },
+    "mb3_n1": {
+      "checksum": "818f26eb48dfe61d",
+      "insns": 18431483
+    },
+    "mb3_n1_ramps_rest": {
+      "checksum": "818f26eb48dfe61d",
+      "insns": 18458400
+    },
+    "mb3_o8_loud": {
+      "checksum": "da5e53d090d1e685",
+      "insns": 1761315724
+    },
+    "mb3_o8_quiet": {
+      "checksum": "7abb5b36436e7fc6",
+      "insns": 1702892555
+    },
+    "mb3_o8_ramps_rest": {
+      "checksum": "da5e53d090d1e685",
+      "insns": 1761015656
+    },
+    "mb3_quiet": {
+      "checksum": "09acbc47f55dac24",
+      "insns": 1113012390
+    },
+    "mb3_ramps_rest": {
+      "checksum": "cf225ce7ce40e2a6",
+      "insns": 1170964811
+    },
+    "mb3_silent": {
+      "checksum": "79b4da79586cdf65",
+      "insns": 660717738
+    },
+    "mb3_steps_nofuse": {
+      "checksum": "cf225ce7ce40e2a6",
+      "insns": 1171321638
+    },
+    "mb3_unity_loud": {
+      "checksum": "b95612243c4e2f5f",
+      "insns": 1176934030
+    },
+    "mb3_unity_quiet": {
+      "checksum": "52ae13e1cba1dbd4",
+      "insns": 934068806
+    },
+    "mb5_bypass": {
+      "checksum": "e5be4f27926815d4",
+      "insns": 1843715612
+    },
+    "mb5_bypass_const": {
+      "checksum": "e5be4f27926815d4",
+      "insns": 1725312639
+    },
+    "mb5_const": {
+      "checksum": "e0e0adcc583e29dd",
+      "insns": 2200982045
+    },
+    "mb5_const_nofuse": {
+      "checksum": "e0e0adcc583e29dd",
+      "insns": 2200982045
+    },
+    "mb5_loud": {
+      "checksum": "e0e0adcc583e29dd",
+      "insns": 2239442899
+    },
+    "mb5_mono": {
+      "checksum": "758e22fd4137b332",
+      "insns": 1640942229
+    },
+    "mb5_quiet": {
+      "checksum": "3fe609a609245614",
+      "insns": 2142964178
+    },
+    "mb5_ramps_rest": {
+      "checksum": "e0e0adcc583e29dd",
+      "insns": 2240023004
+    },
+    "mb5_steps_nofuse": {
+      "checksum": "e0e0adcc583e29dd",
+      "insns": 2239442899
+    },
+    "mb5_unity_loud": {
+      "checksum": "9064aee0dc44c48b",
+      "insns": 2251594349
+    },
+    "mb5_unity_quiet": {
+      "checksum": "80ab85ffa06815d4",
+      "insns": 1844724215
+    },
+    "sum3_loud": {
+      "checksum": "57070ab5d5a1dbd4",
+      "insns": 509461079
+    },
+    "sum3_mono": {
+      "checksum": "0ad4171e58161b9d",
+      "insns": 254686269
+    },
+    "sum3_n1": {
+      "checksum": "f9b25d01d60b8204",
+      "insns": 8148007
+    },
+    "sum3_o8_loud": {
+      "checksum": "b7c655ecec8cef1b",
+      "insns": 1099297108
+    },
+    "sum3_quiet": {
+      "checksum": "52ae13e1cba1dbd4",
+      "insns": 512793079
+    },
+    "sum5_loud": {
+      "checksum": "e5be4f27926815d4",
+      "insns": 1139635459
+    },
+    "sum5_mono": {
+      "checksum": "8a522cd0e4449fec",
+      "insns": 570144405
+    },
+    "sum5_quiet": {
+      "checksum": "80ab85ffa06815d4",
+      "insns": 1142967459
+    }
+  }
+}

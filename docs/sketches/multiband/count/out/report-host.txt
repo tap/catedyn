@@ -1,0 +1,37 @@
+What the counted noise does to each band's compressor, 4:1 above -40 dB, a knee of 6 dB.
+
+3 LR4        loud   band 0  above  86.8%  knee   9.8%  below   3.4%  reducing on  99.9% of the frames, over the last half 11.26 to 14.76 dB, mean 12.85
+3 LR4        loud   band 1  above  98.4%  knee   1.2%  below   0.4%  reducing on 100.0% of the frames, over the last half 19.90 to 22.64 dB, mean 21.24
+3 LR4        loud   band 2  above  99.8%  knee   0.1%  below   0.0%  reducing on 100.0% of the frames, over the last half 27.01 to 28.27 dB, mean 27.62
+5 LR4        loud   band 0  above  78.3%  knee  14.7%  below   7.0%  reducing on  99.7% of the frames, over the last half  8.73 to 12.84 dB, mean 10.48
+5 LR4        loud   band 1  above  86.4%  knee  10.0%  below   3.6%  reducing on  99.9% of the frames, over the last half 10.68 to 15.38 dB, mean 13.06
+5 LR4        loud   band 2  above  95.0%  knee   3.6%  below   1.3%  reducing on 100.0% of the frames, over the last half 16.07 to 18.53 dB, mean 17.38
+5 LR4        loud   band 3  above  98.5%  knee   1.1%  below   0.4%  reducing on 100.0% of the frames, over the last half 20.60 to 22.56 dB, mean 21.65
+5 LR4        loud   band 4  above  99.8%  knee   0.2%  below   0.0%  reducing on 100.0% of the frames, over the last half 26.51 to 27.89 dB, mean 27.20
+3 LR8        loud   band 0  above  88.2%  knee   8.4%  below   3.3%  reducing on  99.8% of the frames, over the last half 11.40 to 14.94 dB, mean 13.08
+3 LR8        loud   band 1  above  98.6%  knee   1.1%  below   0.3%  reducing on 100.0% of the frames, over the last half 20.43 to 22.81 dB, mean 21.53
+3 LR8        loud   band 2  above  99.9%  knee   0.1%  below   0.1%  reducing on 100.0% of the frames, over the last half 27.33 to 28.93 dB, mean 28.05
+3 LR4 mono   loud   band 0  above  63.8%  knee  17.1%  below  19.1%  reducing on  99.9% of the frames, over the last half  9.78 to 14.41 dB, mean 12.27
+3 LR4 mono   loud   band 1  above  87.4%  knee   6.3%  below   6.3%  reducing on 100.0% of the frames, over the last half 18.96 to 21.56 dB, mean 20.39
+3 LR4 mono   loud   band 2  above  96.1%  knee   1.9%  below   2.0%  reducing on 100.0% of the frames, over the last half 26.42 to 27.98 dB, mean 27.27
+5 LR4 mono   loud   band 0  above  54.5%  knee  22.0%  below  23.5%  reducing on  99.4% of the frames, over the last half  6.91 to 12.88 dB, mean  9.88
+5 LR4 mono   loud   band 1  above  59.7%  knee  19.1%  below  21.2%  reducing on  99.9% of the frames, over the last half  9.44 to 14.55 dB, mean 12.31
+5 LR4 mono   loud   band 2  above  77.9%  knee  10.8%  below  11.3%  reducing on 100.0% of the frames, over the last half 14.50 to 18.45 dB, mean 16.64
+5 LR4 mono   loud   band 3  above  87.7%  knee   6.2%  below   6.2%  reducing on 100.0% of the frames, over the last half 19.61 to 22.15 dB, mean 20.89
+5 LR4 mono   loud   band 4  above  95.9%  knee   2.0%  below   2.1%  reducing on 100.0% of the frames, over the last half 26.21 to 27.46 dB, mean 26.84
+3 LR4        quiet  band 0  above   0.0%  knee   0.0%  below 100.0%  reducing on   0.0% of the frames, over the last half  0.00 to  0.00 dB, mean  0.00
+3 LR4        quiet  band 1  above   0.0%  knee   0.0%  below 100.0%  reducing on   0.0% of the frames, over the last half  0.00 to  0.00 dB, mean  0.00
+3 LR4        quiet  band 2  above   0.0%  knee   0.0%  below 100.0%  reducing on   0.0% of the frames, over the last half  0.00 to  0.00 dB, mean  0.00
+5 LR4        quiet  band 0  above   0.0%  knee   0.0%  below 100.0%  reducing on   0.0% of the frames, over the last half  0.00 to  0.00 dB, mean  0.00
+5 LR4        quiet  band 1  above   0.0%  knee   0.0%  below 100.0%  reducing on   0.0% of the frames, over the last half  0.00 to  0.00 dB, mean  0.00
+5 LR4        quiet  band 2  above   0.0%  knee   0.0%  below 100.0%  reducing on   0.0% of the frames, over the last half  0.00 to  0.00 dB, mean  0.00
+5 LR4        quiet  band 3  above   0.0%  knee   0.0%  below 100.0%  reducing on   0.0% of the frames, over the last half  0.00 to  0.00 dB, mean  0.00
+5 LR4        quiet  band 4  above   0.0%  knee   0.0%  below 100.0%  reducing on   0.0% of the frames, over the last half  0.00 to  0.00 dB, mean  0.00
+3 LR8        quiet  band 0  above   0.0%  knee   0.0%  below 100.0%  reducing on   0.0% of the frames, over the last half  0.00 to  0.00 dB, mean  0.00
+3 LR8        quiet  band 1  above   0.0%  knee   0.0%  below 100.0%  reducing on   0.0% of the frames, over the last half  0.00 to  0.00 dB, mean  0.00
+3 LR8        quiet  band 2  above   0.0%  knee   0.0%  below 100.0%  reducing on   0.0% of the frames, over the last half  0.00 to  0.00 dB, mean  0.00
+compressor   loud   band 0  above  99.9%  knee   0.0%  below   0.0%  reducing on 100.0% of the frames, over the last half 25.39 to 25.45 dB, mean 25.43
+compressor   quiet  band 0  above   0.0%  knee   0.0%  below 100.0%  reducing on   0.0% of the frames, over the last half  0.00 to  0.00 dB, mean  0.00
+compressor   silent band 0  above   0.0%  knee   0.0%  below 100.0%  reducing on   0.0% of the frames, over the last half  0.00 to  0.00 dB, mean  0.00
+compressor   knee   band 0  above   0.0%  knee 100.0%  below   0.0%  reducing on 100.0% of the frames, over the last half  0.56 to  0.56 dB, mean  0.56
+compressor   above  band 0  above 100.0%  knee   0.0%  below   0.0%  reducing on 100.0% of the frames, over the last half 17.98 to 17.98 dB, mean 17.98

@@ -1,0 +1,43 @@
+A dry path, 48 kHz
+
+A. Half the input beside half the compressor, every band idle: the response at each crossover, dB; how
+   far from flat the dry gain inside each band is, dB, over a 24th of an octave from 10 Hz; and where the
+   first way nulls, with its depth in dB as far as the search of the place and double's rounding take it.
+
+   bands   crossovers    at the crossovers    inside, off flat   nulls
+   2 LR4  1000          -298.68              3.1e-14    1000 Hz (-288)
+   2 LR8  1000             0.00              6.9e-14    569 Hz (-292) 1753 Hz (-296)
+   3 LR4  250, 4000      -21.27   -21.27     1.2e-13    236 Hz (-282) 4226 Hz (-282)
+   3 LR8  250, 4000       -0.11    -0.11     2.5e-13    135 Hz (-281) 387 Hz (-280) 2616 Hz (-283) 7027 Hz (-292)
+   3 LR4  1000, 2000      -3.31    -3.31     3.5e-14    686 Hz (-294) 2898 Hz (-282)
+   3 LR8  1000, 2000     -13.36   -13.36     6.4e-14    395 Hz (-282) 1042 Hz (-272) 1919 Hz (-280) 4924 Hz (-288)
+
+B. The same at other mixes, two bands at LR4, 1 kHz, idle: the response at the crossover, dB. The sum is
+   half a turn from the input there, so what is left is |wet - dry|.
+
+   dry : wet     measured   |wet - dry|
+   0.10 : 0.90       -1.94         -1.94
+   0.25 : 0.75       -6.02         -6.02
+   0.40 : 0.60      -13.98        -13.98
+   0.50 : 0.50     -298.68          -inf
+   0.75 : 0.25       -6.02         -6.02
+
+C. The same with the compressors at work: 4:1 above -24 dB, tones of peak -12 dB from 30 Hz to 20 kHz a
+   sixth of an octave apart (three bands at 250 Hz and 4 kHz): the least and the greatest gain, dB.
+
+   bands    the compressor     half beside the input               half inside each band
+   2 LR4     -8.99  -4.47      -13.71  -3.32  at    960 Hz       -3.38  -1.95
+   2 LR8     -8.99  -4.50       -9.97  -2.05  at   1711 Hz       -3.38  -1.96
+   3 LR4     -8.99  -4.47      -13.90  -3.34  at    240 Hz       -3.38  -1.95
+   3 LR8     -8.99  -4.48      -10.23  -1.96  at    381 Hz       -3.38  -1.96
+
+D. The whole bypassed by passing the input in its place, two bands crossing at 1 kHz, every band idle, a
+   tone of peak 1: the largest step between two frames at the switch, over every frame of 2,400 to switch
+   at, against the tone's own. LR8 has its nulls of A either side of the crossover.
+
+           Hz     at the switch     within the tone
+   LR4    1000     1.9914            0.1305
+   LR8     569     1.9987            0.0745
+   LR8    1000     0.1305            0.1305
+   LR8    1753     1.9868            0.2290
+

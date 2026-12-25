@@ -1,0 +1,137 @@
+A design set under a signal, 48 kHz
+
+A. One step by its size: the lower crossover from 250 Hz up, the upper at 6 kHz, LR4, the static form's
+   redesign: peak, jump and click, dB, the first two each with the tone it was at. A jump holds the slope
+   of a tone that passes louder; a click has the tone taken out, whatever its level.
+
+                                    every band idle                          every band compressing
+   the step, octaves                  peak    (Hz)    jump    (Hz)   click     peak    (Hz)    jump    (Hz)   click
+   0.021, to 254 Hz                   0.03 (  623)   -61.7 (  486)   -53.3     0.13 (  378)   -60.9 (  230)   -40.6
+   0.083, to 265 Hz                   0.11 (  623)   -48.9 (  295)   -41.1     0.48 (  378)   -48.3 (  230)   -28.4
+   0.333, to 315 Hz                   0.41 (  800)   -35.3 (  295)   -28.5     1.74 (  378)   -34.7 (  295)   -15.8
+   1.000, to 500 Hz                   0.93 ( 1318)   -23.6 (  378)   -17.5     4.93 (  378)   -22.5 (  378)    -5.0
+   2.000, to 1000 Hz                  1.31 ( 2788)   -15.2 (  378)    -9.6    10.15 (  486)   -11.5 (  486)     2.4
+   4.000, to 4000 Hz                  2.03 ( 9714)    -6.0 (  486)    -1.9    13.24 ( 1027)     2.8 ( 1027)     7.6
+
+B. A knob: a design every buffer of 64 frames, the lower crossover from 200 to 3200 Hz and back, the upper
+   at 6 kHz, LR4: in a second it moves 0.011 octaves a buffer, in a tenth 0.107.
+
+                                    every band idle                          every band compressing
+   the knob, by                       peak    (Hz)    jump    (Hz)   click     peak    (Hz)    jump    (Hz)   click
+   a second, steps 0                  0.06 (  230)   -51.5 ( 9714)   -44.0     4.62 ( 1318)   -13.1 ( 4594)   -34.0
+   a second, a ramp of 64             0.06 (  230)   -65.3 ( 9714)   -68.9     4.61 ( 1318)   -13.0 ( 4594)   -64.4
+   a second, a ramp of 480            0.07 (  230)   -65.5 ( 9714)   -70.5     4.61 ( 1318)   -13.4 ( 4594)   -67.4
+   a tenth, steps 0                   0.65 (  295)   -32.2 ( 2788)   -23.9     6.80 ( 1318)    -8.2 ( 2788)   -13.7
+   a tenth, a ramp of 64              0.63 (  295)   -51.4 ( 1318)   -48.7     6.72 ( 1027)    -9.2 ( 2788)   -43.6
+   a tenth, a ramp of 480             1.01 (  295)   -51.5 ( 1027)   -53.3     6.71 ( 1027)   -10.2 ( 2172)   -48.1
+
+C. One far move: 100 Hz and 1 kHz to 2 and 12 kHz, and back. A step; ramps; and the static form taken
+   there by designs a twelfth of an octave apart, one ahead of each buffer.
+
+                                    every band idle                          every band compressing
+   up                                 peak    (Hz)    jump    (Hz)   click     peak    (Hz)    jump    (Hz)   click
+   LR4, a step 0                      1.63 ( 4594)    -0.5 ( 1027)     1.6    13.43 ( 4594)     7.1 ( 5896)     5.9
+   LR4, a ramp of 64                  0.73 (   66)   -14.5 ( 1027)   -15.9    12.49 (  295)     5.9 ( 5896)    -8.8
+   LR4, a ramp of 480                 0.53 (   66)   -26.9 (  800)   -31.3    10.93 (  295)     1.6 ( 5896)   -25.5
+   LR4, a ramp of 4800                0.26 (   66)   -44.2 (   85)   -50.3     6.56 (  295)    -6.2 ( 5896)   -47.4
+   LR4, 52 steps in 3328 frames       0.13 (   51)   -28.2 ( 5896)   -17.6     5.64 (  295)    -4.9 ( 5896)   -14.6
+   LR8, a step 0                      2.20 (  109)     0.5 ( 1027)     4.4    14.88 ( 3579)    11.5 ( 7568)     6.4
+   LR8, a ramp of 64                  2.52 (  109)    -8.6 ( 1027)   -10.4    14.13 (  230)    10.9 ( 7568)     0.4
+   LR8, a ramp of 480                 2.16 (  109)   -19.9 (  800)   -25.2    13.33 (  179)     7.0 ( 7568)   -15.8
+   LR8, a ramp of 4800                1.43 (   85)   -35.1 (  800)   -44.1     9.71 (  179)    -0.9 ( 7568)   -37.5
+   LR8, 52 steps in 3328 frames       0.85 (   85)   -24.9 ( 9714)   -16.3     8.01 (  295)     2.5 ( 7568)   -12.4
+
+                                    every band idle                          every band compressing
+   down                               peak    (Hz)    jump    (Hz)   click     peak    (Hz)    jump    (Hz)   click
+   LR4, a step 0                      9.88 (16005)     2.5 (16005)    16.6    16.08 ( 5896)     8.9 ( 7568)    16.4
+   LR4, a ramp of 64                  8.05 ( 1027)   -19.3 ( 3579)   -10.0    15.65 ( 4594)     6.8 ( 5896)     1.3
+   LR4, a ramp of 480                 5.77 (  378)   -32.1 ( 2172)   -28.8    14.66 (  378)     2.4 ( 5896)   -21.7
+   LR4, a ramp of 4800                2.45 (  179)   -50.7 (  230)   -50.4     7.82 (  230)    -7.2 ( 5896)   -46.9
+   LR4, 52 steps in 3328 frames       0.95 (  139)   -21.9 (16005)   -17.0     5.94 (  295)    -4.6 ( 5896)   -13.7
+   LR8, a step 0                     10.42 (16005)    -1.0 (16005)    17.6    17.04 ( 5896)    11.5 ( 7568)    17.7
+   LR8, a ramp of 64                 11.03 ( 1692)   -11.3 ( 4594)    -1.4    20.09 ( 4594)    11.3 ( 7568)    11.4
+   LR8, a ramp of 480                 8.49 (  623)   -19.1 ( 2172)   -20.7    17.65 (  486)     7.2 ( 7568)   -10.8
+   LR8, a ramp of 4800                5.68 (  230)   -36.9 ( 1318)   -42.4    13.19 (  230)    -1.4 ( 7568)   -36.1
+   LR8, 52 steps in 3328 frames       3.03 (  179)   -22.4 (16005)   -15.2     9.00 (  230)     2.6 ( 7568)   -12.4
+
+D. The far move at LR4 by what the compressors do, a step and a ramp of 480 frames: the reduction one of
+   them holds the tone at, by its curve, and the output's peak over the tone's settled one, dB (the tone).
+
+   every band                 its reduction        up, a step      a ramp of 480       down, a step      a ramp of 480
+   4:1 above -24 dB                 -13.48      13.43 ( 4594)      10.93 (  295)      16.08 ( 5896)      14.66 (  378)
+   inf:1 above -24 dB               -17.98      16.89 ( 4594)      14.31 (  295)      19.14 ( 5896)      17.67 (  378)
+   4:1 above -40 dB                 -25.48      22.65 ( 4594)      18.65 (  295)      24.18 ( 4594)      20.09 (  378)
+
+E. The far move again, a design ahead of each buffer, over more and more of them: the attack is 480
+   frames, so 4,800 are ten of them and 9,600 twenty. The octaves are a buffer's. What is left when it is
+   slow is no fault of the move: a tone at rest under a crossover is that much less reduced than one
+   inside a band (out/curve.txt, A and G), and the crossover passes it.
+
+                                    every band idle                          every band compressing
+   up, frames                         peak    (Hz)    jump    (Hz)   click     peak    (Hz)    jump    (Hz)   click
+   LR4, 1664, 0.166 octaves           0.26 (  800)   -21.8 ( 7568)   -12.3     7.16 (  295)    -1.9 ( 5896)    -9.0
+   LR4, 3328, 0.083 octaves           0.13 (   51)   -28.2 ( 5896)   -17.6     5.64 (  295)    -4.9 ( 5896)   -14.6
+   LR4, 4800, 0.058 octaves           0.10 (   51)   -30.3 ( 7568)   -20.7     5.04 (  295)    -6.1 ( 5896)   -17.8
+   LR4, 9600, 0.029 octaves           0.06 (   51)   -36.5 ( 7568)   -26.6     4.36 (  295)    -8.1 ( 5896)   -23.4
+   LR4, 48000, 0.006 octaves          0.01 (   51)   -50.3 ( 7568)   -40.3     3.82 (  295)    -9.3 ( 5896)   -37.1
+   LR8, 1664, 0.166 octaves           1.22 (   85)   -19.8 ( 9714)   -10.7    10.02 (  230)     5.5 ( 7568)    -4.8
+   LR8, 3328, 0.083 octaves           0.85 (   85)   -24.9 ( 9714)   -16.3     8.01 (  295)     2.5 ( 7568)   -12.4
+   LR8, 4800, 0.058 octaves           0.67 (   85)   -26.5 ( 9714)   -19.5     7.07 (  295)     0.9 ( 7568)   -16.2
+   LR8, 9600, 0.029 octaves           0.39 (   85)   -33.4 ( 9714)   -24.8     5.76 (  295)    -1.5 ( 7568)   -22.7
+   LR8, 48000, 0.006 octaves          0.08 (   85)   -48.4 ( 7568)   -38.7     4.69 (  295)    -4.0 ( 7568)   -36.8
+
+                                    every band idle                          every band compressing
+   down, frames                       peak    (Hz)    jump    (Hz)   click     peak    (Hz)    jump    (Hz)   click
+   LR4, 1664, 0.166 octaves           1.78 (  179)   -16.4 (16005)   -10.9     7.82 (  295)    -1.7 ( 5896)    -7.7
+   LR4, 3328, 0.083 octaves           0.95 (  139)   -21.9 (16005)   -17.0     5.94 (  295)    -4.6 ( 5896)   -13.7
+   LR4, 4800, 0.058 octaves           0.68 (  139)   -25.0 (16005)   -20.2     5.25 (  295)    -5.9 ( 5896)   -16.8
+   LR4, 9600, 0.029 octaves           0.34 (  139)   -31.1 (16005)   -26.3     4.46 (  295)    -7.7 ( 5896)   -22.9
+   LR4, 48000, 0.006 octaves          0.07 (  139)   -45.1 (16005)   -40.3     3.83 (  295)    -9.3 ( 5896)   -37.0
+   LR8, 1664, 0.166 octaves           4.60 (  179)   -15.3 (16005)    -9.0    11.90 (  230)     5.5 ( 7568)    -5.5
+   LR8, 3328, 0.083 octaves           3.03 (  179)   -22.4 (16005)   -15.2     9.00 (  230)     2.6 ( 7568)   -12.4
+   LR8, 4800, 0.058 octaves           2.29 (  139)   -24.3 (16005)   -18.5     7.74 (  230)     1.1 ( 7568)   -15.8
+   LR8, 9600, 0.029 octaves           1.29 (  139)   -29.5 (16005)   -24.7     6.03 (  230)    -1.4 ( 7568)   -22.3
+   LR8, 48000, 0.006 octaves          0.23 (  139)   -44.3 (16005)   -38.8     4.72 (  295)    -4.0 ( 7568)   -36.7
+
+   at rest: a tone at a crossover -8.97 dB, one four octaves off -13.48: 4.51 apart
+
+F. The bands' reductions through one step, a tone of 1 kHz at -6 dB, the lower crossover from 250 Hz to
+   4 kHz at frame 24,000, so the tone passes from the middle band to the low one: each band's reduction
+   as the observer reads it, dB, and the output's peak over the 480 frames before.
+
+    frame after     low  middle    high     peak, dB
+          0        0.00   13.44    0.00      -19.32
+        480        8.43   12.97    3.20       -6.01
+        960       11.60   12.03    4.08      -14.62
+       1920       13.20    9.99    3.90      -18.80
+       4800       13.45    5.50    2.20      -19.42
+      14400       13.44    0.74    0.30      -19.37
+      48000       13.44    0.00    0.00      -19.36
+
+G. A middle band whose make-up moves by a new design, its compressor idle, a tone of 1 kHz at -6 dB: the
+   first frame's difference from the same run left alone, the worst of 24 places in the cycle, dB re the
+   larger peak, and what 1 - 10^(-dM/20) says of it; the largest step between two frames less the tone's
+   own, dB re the same; and that step where the change is made in half-decibels, one ahead of each buffer.
+
+   make-up, dB        first frame    said       a step   in half dB
+    0.5 to 0                -25.1   -25.0        -42.0        -42.0
+    1.0 to 0                -19.3   -19.3        -29.5        -42.0
+    3.0 to 0                -10.8   -10.7        -14.9        -42.0
+    6.0 to 0                 -6.1    -6.0         -8.6        -41.9
+   12.0 to 0                 -2.6    -2.5         -4.2        -41.9
+
+H. A band bypassed by a design of 1:1 and no make-up, the band compressing a tone of 1 kHz at -6 dB, 6 dB
+   of make-up: the band's gain by frames after, dB, with the times it had and with shorter ones in the
+   bypass's own design. The make-up goes at frame 0; the reduction it had goes at the design's release and
+   then its attack, the detector's two one-poles, so the longer of the two is what it waits for.
+
+   attack  release        before       1     480    2400    9600   24000   frames to 0.1 dB
+      480     4800         -7.44  -13.44  -12.96   -9.04   -2.02   -0.10      24027
+      480      480         -7.44  -13.44   -9.88   -0.54   -0.00    0.00       3349
+      480       48         -7.44  -13.44   -5.49   -0.10   -0.00    0.00       2403
+       48      480         -7.44  -13.44   -5.48   -0.10   -0.00    0.00       2403
+       48       48         -7.44  -13.44   -0.01    0.00    0.00    0.00        335
+        0       48         -7.44  -13.16   -0.00    0.00    0.00    0.00        236
+
+   The first frame's difference is -13.5 dB re the larger settled peak; with no make-up in the band it is -136.9.
+

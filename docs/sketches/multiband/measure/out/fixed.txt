@@ -1,0 +1,81 @@
+Q4.27, a first look, 48 kHz
+
+A. The most a node reaches under any input within full scale, in full scales, at rest: the largest band's
+   port, the sum with the bands at one gain, and the sum under any reductions of any bands, a frame at a
+   time. At the default's crossovers, then the largest over six layouts (the default's; an octave apart from
+   44 Hz; a third from 22.4 Hz and from 1 kHz; a sixth from 22.4 Hz; evenly from 40 Hz to 12 kHz). The last
+   column is the make-up a Q4.27 sum of 16 has left on that input, dB. The largest over the layouts run,
+   and no bound over every layout: one whose top crossover would pass 20 kHz is left out. From 8 bands, and
+   at order 16, the crossover is float's, whose words are 32 bits as Q4.27's would be: in double some of
+   those shapes are past a design's 512 bytes.
+
+   bands    port   sum   any     over the layouts: port, sum, any                                       left
+   2 LR4    2.63  3.36  3.36     2.95, a third from 22 Hz    3.69,  3.69, a third from 22 Hz      12.7
+   3 LR4    2.14  4.72  4.72     3.62, a sixth from 22 Hz    4.93,  4.93, an octave from 44 Hz    10.2
+   4 LR4    1.97  5.69  5.69     4.19, a sixth from 22 Hz    6.02,  6.02, an octave from 44 Hz     8.5
+   5 LR4    1.98  6.46  6.46     4.50, a sixth from 22 Hz    7.01,  7.01, an octave from 44 Hz     7.2
+   6 LR4    1.99  7.16  7.16     4.84, a sixth from 22 Hz    7.87,  7.87, an octave from 44 Hz     6.2
+   8 LR4    2.02  8.30  8.30     5.40, a sixth from 22 Hz    9.14,  9.14, an octave from 44 Hz     4.9
+  10 LR4    1.94  9.15  9.15     5.63, a sixth from 22 Hz   10.02, 10.02, an octave from 44 Hz     4.1
+  12 LR4    2.12 10.25 10.25     5.88, a sixth from 22 Hz   11.03, 11.03, wide, 40 to 12000 Hz     3.2
+  14 LR4    2.00 10.90 10.90     6.12, a sixth from 22 Hz   12.05, 12.05, a third from 22 Hz       2.5
+  16 LR4    2.23 11.79 11.79     6.23, a sixth from 22 Hz   13.05, 13.05, a third from 22 Hz       1.8
+   2 LR8    3.50  4.26  4.26     4.06, a third from 22 Hz    4.82,  4.82, a third from 22 Hz      10.4
+   3 LR8    2.91  6.07  6.07     5.18, a sixth from 22 Hz    6.53,  6.53, an octave from 44 Hz     7.8
+   4 LR8    2.77  7.55  7.55     6.01, a sixth from 22 Hz    8.05,  8.05, an octave from 44 Hz     6.0
+   5 LR8    2.68  8.79  8.79     6.58, a sixth from 22 Hz    9.41,  9.41, an octave from 44 Hz     4.6
+   6 LR8    2.65  9.74  9.74     7.07, a sixth from 22 Hz   10.58, 10.58, an octave from 44 Hz     3.6
+   8 LR8    2.66 11.30 11.30     7.83, a sixth from 22 Hz   12.72, 12.72, an octave from 44 Hz     2.0
+  10 LR8    2.71 12.71 12.71     8.25, a sixth from 22 Hz   13.95, 13.95, an octave from 44 Hz     1.2
+  12 LR8    2.79 13.96 13.96     8.58, a sixth from 22 Hz   15.13, 15.13, wide, 40 to 12000 Hz     0.5
+  14 LR8    2.87 15.08 15.08     8.85, a sixth from 22 Hz   16.44, 16.44, a third from 22 Hz      -0.2
+  16 LR8    2.96 16.11 16.11     8.98, a sixth from 22 Hz   17.85, 17.85, a third from 22 Hz      -0.9
+   3 LR16   3.98  8.15  8.15     7.37, a sixth from 22 Hz    9.22,  9.22, a sixth from 22 Hz       4.8
+   6 LR16   3.62 13.17 13.17    10.11, a sixth from 22 Hz   14.51, 14.51, an octave from 44 Hz     0.8
+
+B. The Q4.27 model against the same in double: 48,000 frames: the largest error in the last bit of Q4.27
+   (2^-27 of full scale) and in dBFS, the error's power re the output's, and the values that saturated.
+
+   bands   every band                      last bits       dBFS   re output  saturated
+   2 LR4  idle, noise of peak 1                 1.0     -162.6      -165.5        0
+   3 LR4  idle, noise of peak 1                 1.5     -159.2      -163.7        0
+   3 LR8  idle, noise of peak 1                 1.5     -159.3      -163.8        0
+   6 LR4  idle, noise of peak 1                 2.7     -153.9      -160.7        0
+   3 LR4  10:1 above -30 dB, peak 1           402.6     -110.5       -96.5        0
+   3 LR8  10:1 above -30 dB, peak 1           402.1     -110.5       -96.5        0
+   6 LR4  10:1 above -30 dB, peak 1           656.6     -106.2       -94.9        0
+   3 LR4  the same, 12 dB of make-up         1600.4      -98.5       -96.5        0
+   3 LR4  10:1 above -30 dB, at -60 dB          1.5     -159.3      -103.8        0
+
+C. A design set under a signal: the most a band's port and the sum under any reductions reach under any
+   input within full scale over the move and 600 frames after it, against the larger of the two at rest;
+   then the port's worst input played, 4:1 above -24 dB in every band: the port's peak in double, the
+   values that saturated Q4.27's 16, and the output's largest error against double, in full scales. The
+   first two moves are catenae's own (its model's q8_headroom, E), for four bands.
+
+   bands   the move             ramp     port    any     at rest      its input   over      error
+   4 LR4  extreme down            0    13.97  14.64      3.25  6.44       13.97      0    1.7e-04
+   4 LR4  extreme down           64     3.26   6.98      3.25  6.44        3.26      0    3.1e-05
+   4 LR4  extreme down          480     3.24   6.81      3.25  6.44        3.24      0    2.7e-05
+   4 LR8  extreme down            0    24.99  26.53      4.37  8.64       24.99      4    3.1e+00
+   4 LR8  extreme down           64     4.54   9.40      4.37  8.64        4.54      0    2.9e-05
+   4 LR8  extreme down          480     4.30   9.14      4.37  8.64        4.30      0    2.6e-05
+   3 LR4  extreme down            0    12.81  13.20      2.95  5.53       12.81      0    1.6e-04
+   3 LR4  extreme down           64     3.04   5.97      2.95  5.53        3.04      0    3.3e-05
+   3 LR4  extreme down          480     2.96   5.86      2.95  5.53        2.96      0    2.6e-05
+   3 LR8  extreme down            0    23.00  24.06      4.00  7.22       23.00      4    2.9e+00
+   3 LR8  extreme down           64     4.33   7.73      4.00  7.22        4.33      0    3.8e-05
+   3 LR8  extreme down          480     4.01   7.66      4.00  7.22        4.01      0    2.1e-05
+   2 LR4  20 kHz to 30 Hz         0    12.80  12.80      2.95  3.68       12.80      0    8.9e-05
+   2 LR4  20 kHz to 30 Hz        64     3.05   3.79      2.95  3.68        3.05      0    2.8e-05
+   2 LR4  20 kHz to 30 Hz       480     2.96   3.70      2.95  3.68        2.96      0    4.2e-05
+   3 LR4  two octaves down        0     4.53   5.92      2.33  4.72        4.53      0    1.8e-05
+   3 LR4  two octaves down       64     2.52   4.78      2.33  4.72        2.52      0    1.8e-05
+   3 LR4  two octaves down      480     2.52   4.73      2.33  4.72        2.52      0    2.0e-05
+   3 LR8  two octaves down        0     6.70   8.84      3.33  6.12        6.70      0    1.6e-05
+   3 LR8  two octaves down       64     3.43   6.29      3.33  6.12        3.43      0    1.5e-05
+   3 LR8  two octaves down      480     3.39   6.16      3.33  6.12        3.39      0    1.6e-05
+   3 LR4  two octaves up          0     2.33   3.42      2.33  4.72        2.33      0    1.4e-05
+   3 LR4  two octaves up         64     2.50   4.64      2.33  4.72        2.50      0    1.4e-05
+   3 LR4  two octaves up        480     2.51   4.71      2.33  4.72        2.51      0    1.6e-05
+

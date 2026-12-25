@@ -1,0 +1,92 @@
+Latency, tails, and samples that are not finite, 48 kHz
+
+A. What the chain reports with default compressors, and what is left after each flush: 24,000 frames of
+   noise of peak 1, then the flush. The practical tail is to -120 dB re full scale: after it, what the
+   noise left and the most any input within full scale could leave, dBFS, a band's gain being at most its
+   make-up. After the exact tail, what is left and what the chain allows there, flush_residue().
+
+                               latency, frames     tail, frames    flushed  left, dBFS          left at the
+          bands   crossover   nominal deviation practical   exact  practical    noise  any input     exact   residue
+   double 2 LR2  default       15.26    15.19       138    10839        138     -169.7    -125.6   7.7e-307   1.4e-45
+   double 3 LR2  default       53.07    52.84       612    34653        612     -227.9    -184.1   2.3e-306   1.4e-45
+   double 2 LR4  default       21.58    21.48       218    15392        218     -208.9    -143.3   8.6e-307   1.4e-45
+   double 3 LR4  default       75.05    74.73       811    48824        811     -216.4    -170.2   2.1e-306   1.4e-45
+   double 3 LR8  default      138.68   138.08      2139    90860       2139     -294.7    -248.5   1.5e-306   1.4e-45
+   double 4 LR4  default      126.37   125.82      1457    72130       1457     -260.9    -210.5   3.9e-306   1.4e-45
+   double 5 LR4  default      175.67   174.89      1910    87531       1910     -269.1    -225.2   4.1e-306   1.4e-45
+   double 6 LR4  default      223.92   222.92      2496    98547       2496     -313.8    -269.6   5.2e-306   1.4e-45
+   double 2 LR4  100 Hz       216.07   216.06      2147   153645       2147     -176.5    -141.5   1.4e-306   1.4e-45
+   double 3 LR4  40, 400      594.20   594.15      6457   385522       6457     -216.7    -170.5   1.8e-305   1.4e-45
+   float  2 LR2  default       15.26    15.19       138     1353        138     -169.7    -125.6    4.0e-37   1.4e-35
+   float  3 LR2  default       53.07    52.84       612     4530        612     -227.9    -184.1    1.2e-36   2.3e-34
+   float  2 LR4  default       21.58    21.48       218     1937        218     -208.9    -143.3    1.0e-37   1.6e-34
+   float  3 LR4  default       75.05    74.73       811     6276        811     -216.5    -170.2    4.5e-38   1.2e-33
+   float  3 LR8  default      138.68   138.08      2139    12228       2139     -294.7    -248.5    6.2e-37   1.7e-32
+   float  4 LR4  default      126.37   125.82      1457     9579       1457     -260.9    -210.5    7.2e-38   1.9e-33
+   float  5 LR4  default      175.67   174.89      1910    11749       1910     -269.1    -225.2    3.3e-36   3.0e-33
+   float  6 LR4  default      223.92   222.92      2496    13521       2496     -313.8    -269.6    1.8e-36   6.2e-33
+   float  2 LR4  100 Hz       216.07   216.06      2147    19093       2147     -176.5    -141.5    6.8e-37   4.2e-33
+   float  3 LR4  40, 400      594.20   594.15      6457    49147       6457     -216.7    -170.5    1.3e-36   2.5e-32
+
+   has_exact_latency: no. A compressor adds no latency and no tail of its own.
+
+B. A flush after a loud end: the gain rises as the bands let go, so the filters' tail leaves larger than a
+   chain at a steady gain would let it. Three bands at LR4, 40 and 400 Hz, noise of peak 1, by what each
+   band does: what is left after the practical tail, and the most any input could leave, dBFS.
+
+   every band                                          left  any input
+   idle                                              -220.9     -170.5   after 6457 frames
+   4:1 above -40 dB, 480 and 4800                    -214.6     -170.5   after 6457 frames
+   4:1 above -40 dB, 480 and 480                     -220.9     -170.5   after 6457 frames
+   the same and 24 dB of make-up                     -196.9     -146.5   after 6457 frames
+
+C. How much make-up the practical tail has room for: how far under -120 dBFS any input within full scale is
+   left after it at no make-up, dB, two bands by their crossover and then the default's of 3, 4 and 6.
+
+            20 Hz   100 Hz    1 kHz    3 kHz   10 kHz     3 bands  4 bands  6 bands
+   LR2        3.4      3.7      5.6     11.0     40.3        64.1     84.6    166.1
+   LR4       21.3     21.5     23.3     23.0     45.2        50.2     90.5    149.6
+   LR8       62.7     62.7     63.3     67.8     72.8       128.5    200.5    317.8
+
+D. One sample that is not finite on the left of a stereo programme (noise of peak 0.5, 4:1 above -24 dB):
+   each of the crossover's bands on each channel at the end (x not finite), frames from it to the first
+   output that is not finite, and the right channel's level over the last half second against the same run
+   without it. The channels of a band share its compressor.
+
+   double LR4  a NaN      bands of the left xxx, of the right ---; left out not finite from frame 0, a second and a half on not finite; right 0.48 dB re undisturbed;
+                          reductions at the end 1.92 8.75 15.38; after a reset as new; behind sanitize finite;
+                          infinities at the crossover's output 0
+   double LR4  infinity   bands of the left xxx, of the right ---; left out not finite from frame 0, a second and a half on not finite; right 0.48 dB re undisturbed;
+                          reductions at the end 1.92 8.75 15.38; after a reset as new; behind sanitize finite;
+                          infinities at the crossover's output 0
+   double LR8  a NaN      bands of the left xxx, of the right ---; left out not finite from frame 0, a second and a half on not finite; right 0.47 dB re undisturbed;
+                          reductions at the end 1.44 9.98 15.61; after a reset as new; behind sanitize finite;
+                          infinities at the crossover's output 0
+   double LR8  infinity   bands of the left xxx, of the right ---; left out not finite from frame 0, a second and a half on not finite; right 0.47 dB re undisturbed;
+                          reductions at the end 1.44 9.98 15.61; after a reset as new; behind sanitize finite;
+                          infinities at the crossover's output 0
+   float  LR4  a NaN      bands of the left xxx, of the right ---; left out not finite from frame 0, a second and a half on not finite; right 0.48 dB re undisturbed;
+                          reductions at the end 1.92 8.75 15.38; after a reset as new; behind sanitize finite;
+                          infinities at the crossover's output 0
+   float  LR4  infinity   bands of the left xxx, of the right ---; left out not finite from frame 0, a second and a half on not finite; right 0.48 dB re undisturbed;
+                          reductions at the end 1.92 8.75 15.38; after a reset as new; behind sanitize finite;
+                          infinities at the crossover's output 0
+
+E. The same sample by the count of bands: a tone of 100 Hz at a peak of 0.1 on both channels, under every
+   threshold of a default chain, and one sample of the left not finite. The right channel over the second
+   half of two seconds, dB re the same without it, and its peak; the infinities the crossover puts out;
+   and each band's reduction at the end, dB.
+
+                              right, dB       its peak  infinities   reductions
+   float  2 LR2  infinity     -40.11        0.000987      1      inf 0.00
+   float  2 LR4  infinity     -80.05        9.94e-06      1      inf 0.00
+   float  2 LR8  infinity    -134.84        1.81e-08      1      inf 0.00
+   float  2 LR4  -infinity    -80.05        9.94e-06      1      inf 0.00
+   float  2 LR4  a NaN          0.00             0.1      0      0.00 0.00
+   double 2 LR4  infinity     -80.05        9.94e-06      1      inf 0.00
+   float  3 LR2  infinity       0.00             0.1      0      0.00 0.00 0.00
+   float  3 LR4  infinity       0.00             0.1      0      0.00 0.00 0.00
+   float  4 LR4  infinity       0.00             0.1      0      0.00 0.00 0.00 0.00
+   float  5 LR4  infinity       0.00             0.1      0      0.00 0.00 0.00 0.00 0.00
+   float  6 LR4  infinity       0.00             0.1      0      0.00 0.00 0.00 0.00 0.00 0.00
+

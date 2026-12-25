@@ -1,0 +1,68 @@
+Attack and release a band, 48 kHz
+
+A. Harmonics 2 to 10 of a steady tone 12 dB over the threshold, 4:1, dB re its fundamental: the gain's
+   ripple within a cycle. By the attack and release, and the tone.
+
+                                 40 Hz   100 Hz   316 Hz  1000 Hz  3160 Hz  7000 Hz
+   compressor_spec{}   480  4800    -51.5    -66.8    -86.5   -106.4   -125.9   -139.2
+   30 ms, 250 ms      1440 12000    -68.4    -84.1   -104.0   -123.9   -143.4   -156.7
+   3 ms, 50 ms         144  2400    -36.8    -50.8    -70.2    -89.9   -109.5   -122.7
+   1 ms, 100 ms         48  4800    -37.4    -48.6    -66.7    -86.4   -105.9   -119.1
+   1 ms, 20 ms          48   960    -25.8    -35.7    -53.2    -72.6    -92.1   -105.3
+
+B. A burst of a tone at each band's centre, five bands at the default crossovers, 12 dB over the threshold
+   for 24,000 frames after a tone 12 dB under it: frames until the band's reduction is within 1 dB of what
+   it holds, the same in the tone's cycles, the peak of the output over the held level in the first 4,800
+   frames, dB, and frames after the burst until the reduction is under 1 dB.
+
+                             band, Hz    in, frames  cycles   over it, dB   out, frames
+   compressor_spec{}   480  4800        63          1346     1.8         6.92         11147
+                       480  4800       316          1101     7.3         6.02         10389
+                       480  4800      1000          1016    21.2         6.72         10359
+                       480  4800      3162           996    65.6         6.70         10395
+                       480  4800     10391          1037   224.5         8.60         10967
+   30 ms, 250 ms      1440 12000        63          3456     4.5         7.99         27876
+                      1440 12000       316          3058    20.1         6.44         26151
+                      1440 12000      1000          2965    61.8         6.99         26145
+                      1440 12000      3162          2968   195.5         6.80         26250
+                      1440 12000     10391          3107   672.6         8.65         27686
+   3 ms, 50 ms         144  2400        63           605     0.8         4.70          5557
+                       144  2400       316           414     2.7         4.92          5120
+                       144  2400      1000           330     6.9         5.89          5082
+                       144  2400      3162           306    20.2         6.38          5095
+                       144  2400     10391           313    67.8         8.41          5380
+   1 ms, 100 ms         48  4800        63           424     0.6         2.41         10690
+                        48  4800       316           250     1.6         3.53          9931
+                        48  4800      1000           140     2.9         4.38          9901
+                        48  4800      3162           106     7.0         5.62          9937
+                        48  4800     10391           103    22.3         7.95         10510
+   1 ms, 20 ms          48   960        63           399     0.5         2.08          2318
+                        48   960       316           249     1.6         3.48          2075
+                        48   960      1000           141     2.9         4.37          2031
+                        48   960      3162           109     7.2         5.60          2031
+                        48   960     10391           106    22.9         7.92          2142
+
+   One time constant is one time in every band and as many cycles as the band is high.
+
+C. Pink noise of -18 dBFS RMS, ten seconds, through the default spec (-18 dB, 4:1 in every band): what each
+   band hears and does. A band hears its own band's level, which is under the whole's: a wideband threshold
+   in every band compresses less than it did over the whole.
+
+   2 bands: one compressor over the whole reduces it by 6.43 dB on average
+     band                       0       1
+       RMS, dBFS           -20.11  -22.78
+       peak, dBFS           -7.84  -11.55
+       mean reduction, dB    3.94    3.07
+
+   3 bands: one compressor over the whole reduces it by 6.43 dB on average
+     band                       0       1       2
+       RMS, dBFS           -21.18  -25.00  -24.93
+       peak, dBFS           -8.90  -11.89  -13.31
+       mean reduction, dB    2.63    2.02    1.92
+
+   5 bands: one compressor over the whole reduces it by 6.43 dB on average
+     band                       0       1       2       3       4
+       RMS, dBFS           -21.86  -28.72  -29.39  -28.79  -26.66
+       peak, dBFS          -10.56  -15.93  -16.79  -15.75  -15.31
+       mean reduction, dB    1.92    0.10    0.07    0.27    0.60
+

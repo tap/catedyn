@@ -1,0 +1,175 @@
+// Copyright 2026 Timothy Place
+
+/// @file rows_main.cpp
+/// @brief The counted rows, one a binary, chosen at compile time as catedyn's own are.
+///
+/// Throwaway (docs/sketches/multiband/count). 1000 calls of MB_FRAMES frames of MB_CH channels, from a
+/// reset, of the ratchet's noise (catenae's bench/icount/svf_main.cpp's generator and seed), and a
+/// checksum of the first and the last value of each call's output. The loop, the fill out of line and
+/// the empty `asm` that hides each design from the compiler are those of catenae's sketch
+/// (docs/sketches/multiband/bench/sketch_main.cpp), so a row here and a row there compare; under MB_CONST
+/// alone the compiler sees the chain as the constant it is. MB_KIND is count_spec.h's compressor.
+/// Nothing is designed in a count.
+
+#include <array>
+#include <cinttypes>
+#include <cstddef>
+#include <cstdint>
+#include <cstdio>
+#include <cstring>
+#include <type_traits>
+
+#include "call_marker.h"
+#include "catenae/compiler.h"
+#include "count_levels.h"
+#include "count_paths.h"
+#include "dynamics_tables.h"
+
+#define MB_HARNESS 0    // the input and nothing done to it: what a row's own loop costs
+#define MB_MULTIBAND 1  // multiband_compressor
+#define MB_SPLIT_SUM 2  // its crossover | band_sum
+#define MB_COMPRESSOR 3 // one band's compressor over the whole signal
+#define MB_AGREE 4      // catenae's sketch's row mb_comp_steps_b3
+#define MB_CONVERTS 5   // q31 into Q4.27 and out again
+#define MB_HOLDER 6     // the holder of MB_BANDS compressors over a frame of every band
+
+#define MB_STEPS 0
+#define MB_CONST 1 // steps, seen by the compiler
+#define MB_RAMPS 2 // at rest: no design is set
+
+#define MB_F32 0
+#define MB_F64 1
+#define MB_Q31 2
+#define MB_Q427 3
+
+extern "C" std::uint64_t catenae_host_counted() noexcept;
+
+
+namespace {
+
+#if MB_FORMAT == MB_F32
+    using sample = float;
+#elif MB_FORMAT == MB_F64
+    using sample = double;
+#elif MB_FORMAT == MB_Q31
+    using sample = catenae::q31;
+#else
+    using sample = catenae::q4_27;
+#endif
+    using value = catenae::storage_t<sample>;
+
+    constexpr std::uint64_t k_fnv_basis = 14695981039346656037ull;
+    constexpr std::uint64_t k_fnv_prime = 1099511628211ull;
+    constexpr int           k_calls     = 1000;
+
+    [[maybe_unused]] constexpr sketch::redesign k_form =
+        MB_FORM == MB_RAMPS ? sketch::redesign::ramps : sketch::redesign::steps;
+
+#if MB_WHAT == MB_AGREE
+    /// catenae's crossovers at three bands, 100 Hz and 8 kHz at 48 kHz, and its compressor, the bus's.
+    constexpr auto agree() noexcept {
+        using types                                    = catedyn_sketch::multiband_compressor_types<float, 2, 3>;
+        using designer                                 = catedyn_sketch::multiband_compressor_designer<float, 2, 3>;
+        constexpr designer::filter_design::gs_type k_g = {
+            {sketch::g_fit(static_cast<float>(100.0 / 48000.0)), sketch::g_fit(static_cast<float>(8000.0 / 48000.0))}};
+        const auto split = designer::filter_design::from_table(k_g, {8.0f, 8.0f, 1600, 210, 1.0e-33f});
+        const typename types::compressor::design_type bus = example::bus_design;
+        return designer::from_designs(split, {{bus, bus, bus}});
+    }
+#endif
+
+    constexpr auto path() noexcept {
+#if MB_WHAT == MB_MULTIBAND
+        return mb_count::multiband<sample, MB_CH, MB_BANDS, MB_ORDER, k_form, MB_KIND>();
+#elif MB_WHAT == MB_SPLIT_SUM
+        return mb_count::split_sum<sample, MB_CH, MB_BANDS, MB_ORDER, k_form>();
+#elif MB_WHAT == MB_COMPRESSOR
+        return catenae::chain(mb_count::compressor<sample, MB_CH, MB_KIND>());
+#elif MB_WHAT == MB_AGREE
+        return agree();
+#elif MB_WHAT == MB_CONVERTS
+        return catenae::convert<catenae::q31, catenae::q4_27, MB_CH>{}
+               | catenae::convert<catenae::q4_27, catenae::q31, MB_CH>{};
+#elif MB_WHAT == MB_HOLDER
+        return mb_count::holder<sample, MB_CH>(std::make_index_sequence<MB_BANDS>{});
+#else
+        return catenae::chain(mb_count::compressor<sample, MB_CH>()); // its ports alone: never run
+#endif
+    }
+
+    using path_t = decltype(path());
+
+    constexpr std::size_t                  k_in  = path_t::input_port::values_per_frame;
+    [[maybe_unused]] constexpr std::size_t k_out = path_t::output_port::values_per_frame;
+
+#if MB_FORM == MB_CONST
+    constexpr path_t s_path = path();
+#else
+    path_t s_path = path();
+#endif
+    std::array<value, MB_FRAMES * k_in> s_in{};
+    CATENAE_CONSTINIT catenae::state_of<path_t> s_state{};
+#if MB_WHAT != MB_HARNESS
+    std::array<value, MB_FRAMES * k_out> s_out{};
+    catenae::workspace_of<path_t>        s_workspace{};
+#endif
+
+    /// Nothing, but the compiler takes what `at` points to as read and written here.
+    template <typename T>
+    void opaque(T& at) noexcept {
+        __asm__ volatile("" : : "r"(&at) : "memory");
+    }
+
+    /// The next call's input, out of line, so every row of a shape runs the same code for it.
+    CATENAE_PROBE_NOINLINE void fill(std::uint32_t& seed) noexcept {
+        std::uint32_t at = seed;
+        for (value& v : s_in) {
+            at = at * 1664525u + 1013904223u;
+            v  = mb_count::sample_of<sample, MB_LEVEL>(at);
+        }
+        seed = at;
+    }
+
+    void fold(std::uint64_t& hash, value one) noexcept {
+        std::conditional_t<sizeof(value) == 8, std::uint64_t, std::uint32_t> bits = 0;
+        std::memcpy(&bits, &one, sizeof one);
+        hash ^= bits;
+        hash *= k_fnv_prime;
+    }
+
+} // namespace
+
+
+// The counted region: callgrind's --toggle-collect names it on the host.
+extern "C" CATENAE_PROBE_NOINLINE std::uint64_t catenae_host_counted() noexcept {
+    std::uint64_t hash = k_fnv_basis;
+    std::uint32_t seed = 1;
+#if MB_FORM != MB_CONST
+    opaque(s_path);
+#endif
+    opaque(s_state);
+    for (int call = 0; call < k_calls; ++call) {
+        fill(seed);
+        opaque(s_in);
+#if MB_WHAT == MB_HARNESS
+        fold(hash, s_in.front());
+        fold(hash, s_in.back());
+#else
+        s_path.process(s_state, s_workspace, s_in, s_out);
+        opaque(s_out);
+        fold(hash, s_out.front());
+        fold(hash, s_out.back());
+#endif
+    }
+    return hash;
+}
+
+
+int main() {
+    s_path.reset(s_state);
+    const std::uint64_t hash = catenae_host_counted();
+    const auto          high = static_cast<std::uint32_t>(hash / 4294967296ull);
+    const auto          low  = static_cast<std::uint32_t>(hash % 4294967296ull);
+    std::printf("CATENAE_ICOUNT_DONE ok=1 checksum=%08" PRIx32 "%08" PRIx32 "\n", high, low);
+    return 0;
+}
