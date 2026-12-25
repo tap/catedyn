@@ -72,12 +72,13 @@ method): `docs/design/broadcast.md`, a high-pass at 20 Hz, the leveler hearing t
 compressor whose threshold follows the target, and a true-peak form of the limiter
 (`limiter<S, Ch, Lookahead, peak::true_peak>`, reading Annex 2's points, which catenae is to publish
 as `catenae/true_peak_interpolator.h`), over the maintainer's B1 to B36 and a throwaway sketch
-(`docs/sketches/broadcast/`, measured on the host and counted on catenae's six keys). It was audited
+(`docs/sketches/broadcast/`, measured on the host and counted on catenae's six keys, gone with the
+chain's last pull request; `75c8517` holds it). It was audited
 twice on 2026-12-23 (`docs/audits/2026-12-23-broadcast-design.md`, 49 findings, 8 major;
 `docs/audits/2026-12-23-broadcast-design-second.md`, 50 findings, 7 major), the maintainer answered
 each audit's questions as recommended (B13 to B26, B27 to B36), and the design and its sketch are
-revised by each (the two `-response.md` files beside them). The sketch as each audit read it is kept
-in `as_audited/` and `as_audited2/`, and the sketch goes with the chain's last pull request. For
+revised by each (the two `-response.md` files beside them). The sketch as each audit read it was kept
+in `as_audited/` and `as_audited2/`. For
 `PLAN.md` 7.2 the maintainer chose that CDY-LIMITER-006 is amended to state each format's rule. Its
 four pull requests are the design's section 13: catenae's interpolator first, then the chain in
 float and double, fixed point, and the pages. The second is written, over catenae's pull request 167 at the pin:
@@ -102,6 +103,17 @@ its battery `tests/test_broadcast_fixed.cpp` in the same image, the form bit for
 written again from its requirements; another format refused (`broadcast_not_a_format`); and the rows
 `broadcast_q31`, `limiter_tp_q31`, `limiter_q31` and `callmax_design_q31_broadcast`, their baselines
 from the first Bench run that measures them.
+The fourth is written too: the pages. `examples/broadcast.h` and `.cpp`, a stereo programme at EBU R
+128 whose five designs are tables (`examples/broadcast_tables.h`, which `tests/test_tables.cpp` checks
+against the designer), the same type `broadcast_designer` makes, in float and in q31, the designer
+at a rate learnt at run time, and the true-peak limiter alone for content already compliant (B36). The
+C ABI's section is `capi/broadcast.cpp` (`broadcast`, `broadcast_f64`, `broadcast_q31`, each made from
+numbers with a reader of the leveler's gain, and `true_peak_ceiling`); the notebook
+`notebooks/broadcast.ipynb` runs EBU Tech 3341's loudness cases 1, 3, 4 and 5 through the chain in
+three formats and Tech 3342's case 4 in float, and reads the steady constructions through the limiter by Annex 2
+and at 64 times the rate; the guide's page, A broadcast programme, follows Ducking and de-essing. The
+probe set `broadcast` holds the programme in float and q31 and the limiter alone, with
+`link_gate.BroadcastImageHasNoSoftwareDouble`, its ceilings from the first Bench run that measures it.
 
 **The four specs have defaults** (Y15, catenae's rule CAT-STAGE-027 and the maintainer's choices of
 2026-12-18): `compressor_spec{}`, `limiter_spec{}` and `expander_spec{}` are made by their designers

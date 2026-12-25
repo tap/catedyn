@@ -6,11 +6,11 @@ peaks or crest factor. The [scope decision](PLAN.md#1-decisions) allows gain
 and phase processing. The current stages control gain. The namespace is `catedyn::`.
 
 **Status:** its first stages, `compressor`, `limiter`, `expander` and the leveler `agc` with
-their detector, came from catenae, which they have left, and the first of its roadmap, a noise
-`gate`, is written here. It builds against catenae at a pinned commit (`catenae.pin`) and is
-tested on every leg. catenae's `docs/design/breakout.md` is the plan that made it, and
-[`PLAN.md`](PLAN.md) what is decided here. After the gate: a broadcast chain, a ducker and a
-multiband compressor.
+their detector, came from catenae, which they have left, and the first two of its roadmap, a noise
+`gate` and a broadcast chain with a true-peak ceiling, are written here. It builds against catenae
+at a pinned commit (`catenae.pin`) and is tested on every leg. catenae's `docs/design/breakout.md`
+is the plan that made it, and [`PLAN.md`](PLAN.md) what is decided here. After the broadcast
+chain: a ducker and a multiband compressor.
 
 catedyn builds against a checkout of catenae, and is a library like any other written on it: it
 meets catenae's public contracts and uses nothing private to it.

@@ -10,7 +10,8 @@
 enable_language(C)
 
 set(_catenae_capi "${CATEDYN_CATENAE_ROOT}/capi")
-add_library(catedyn_c_objects OBJECT dynamics.cpp leveling.cpp ducking.cpp loudness.cpp "${_catenae_capi}/catenae_c.cpp")
+add_library(catedyn_c_objects OBJECT dynamics.cpp leveling.cpp ducking.cpp loudness.cpp broadcast.cpp
+            "${_catenae_capi}/catenae_c.cpp")
 target_include_directories(catedyn_c_objects PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}" "${_catenae_capi}"
                            PRIVATE "${PROJECT_SOURCE_DIR}/examples")
 # The numbers are the battery's: contraction off, as the compiled core and the battery are.

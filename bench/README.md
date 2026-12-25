@@ -95,10 +95,11 @@ one-sided against its ceiling, the figure as recorded plus 3 %. The sets and the
 | `agc` | the microphone's and the programme's strips of `examples/leveling.h` in float |
 | `agc_fixed` | the microphone's strip in q31 |
 | `gate` | a stereo gate of `examples/gate_tables.h`, in float and in q31 |
+| `broadcast` | the programme of `examples/broadcast.h` in float and in q31, and its true-peak limiter alone, from the tables of `examples/broadcast_tables.h` |
 | `designers` | one `from_spec()` each of the compressor, the limiter, the expander, the stereo leveler and the gate, in float |
 | `designers_fixed` | the same five in q31 |
 
-On the four Arm keys catenae's `scripts/link_gate.py` reads them too (CTest, `-L link_gate`): the five
+On the four Arm keys catenae's `scripts/link_gate.py` reads them too (CTest, `-L link_gate`): the six
 probes of a stage whose designs are tables link no software-double or double-libm routine; where
 double is software (the M4, the M4F, the M33) the `designers` probe is refused, the gate's proof on
 this tree's images; and neither library nor any probe's object references an allocator. A ceiling is
@@ -118,7 +119,10 @@ ctest --test-dir build-size -L link_gate
 The ceilings below are Bench run
 [50317648561](https://github.com/tap/catedyn/actions/runs/50317648561)'s, on `08531a2`, copied
 from its five `measured-<key>` artifacts by `ceilings.py`'s own rule; that run had no record yet, so
-its gate stopped at each figure, and the next run is the first gated.
+its gate stopped at each figure, and the next run is the first gated. The `broadcast` set's are Bench run
+[51436663539](https://github.com/tap/catedyn/actions/runs/51436663539)'s, on `d692f2b`, copied by the
+same rule (13 figures on `hexagon`, 30 on each Arm key); every other set's figures stayed within their
+ceilings in that run.
 
 <!-- ceilings:begin (scripts/ceilings.py docs; do not edit by hand) -->
 Probe `dynamics`: each cell is the recorded figure / its ceiling, in bytes (start-up functions: a count).
@@ -265,6 +269,41 @@ Probe `gate`: each cell is the recorded figure / its ceiling, in bytes (start-up
 | `code.process` | 3,674 / 3,840 | 1,750 / 1,856 | 1,742 / 1,856 | 1,034 / 1,088 |  |
 | `code.process_q31` | 652 / 704 | 648 / 704 | 648 / 704 | 652 / 704 |  |
 | `code.reset` | 56 / 64 | 56 / 64 | 56 / 64 | 56 / 64 |  |
+
+Probe `broadcast`: each cell is the recorded figure / its ceiling, in bytes (start-up functions: a count).
+
+| figure | `m4-softfp` | `m4f` | `m33` | `m55` | `hexagon` |
+|---|--:|--:|--:|--:|--:|
+| `image.bss` | 8,628 / 8,896 | 8,628 / 8,896 | 8,628 / 8,896 | 8,628 / 8,896 | 7,900 / 8,192 |
+| `image.data` | 1,372 / 1,472 | 1,372 / 1,472 | 1,372 / 1,472 | 1,372 / 1,472 | 4 / 64 |
+| `image.rodata` | 1,180 / 1,216 | 1,180 / 1,216 | 1,180 / 1,216 | 1,772 / 1,856 | 1,696 / 1,792 |
+| `image.text` | 16,984 / 17,536 | 15,064 / 15,552 | 14,752 / 15,232 | 13,988 / 14,464 | 18,516 / 19,072 |
+| `core.bss` | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
+| `core.data` | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
+| `core.rodata` | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
+| `core.text` | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
+| `unit.bss` | 7,608 / 7,872 | 7,608 / 7,872 | 7,608 / 7,872 | 7,608 / 7,872 | 7,608 / 7,872 |
+| `unit.data` | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
+| `unit.rodata` | 1,060 / 1,152 | 1,060 / 1,152 | 1,060 / 1,152 | 1,060 / 1,152 | 1,060 / 1,152 |
+| `unit.text` | 6,288 / 6,528 | 6,138 / 6,336 | 6,122 / 6,336 | 6,118 / 6,336 | 8,888 / 9,216 |
+| `sizeof.programme_q31_state` | 1,624 / 1,728 | 1,624 / 1,728 | 1,624 / 1,728 | 1,624 / 1,728 |  |
+| `sizeof.programme_q31_workspace` | 1,552 / 1,600 | 1,552 / 1,600 | 1,552 / 1,600 | 1,552 / 1,600 |  |
+| `sizeof.programme_state` | 1,476 / 1,536 | 1,476 / 1,536 | 1,476 / 1,536 | 1,476 / 1,536 |  |
+| `sizeof.programme_workspace` | 1,040 / 1,088 | 1,040 / 1,088 | 1,040 / 1,088 | 1,040 / 1,088 |  |
+| `startup.functions` | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
+| `startup.stack` | 12 / 16 | 12 / 16 | 12 / 16 | 12 / 16 |  |
+| `stack.ceiling.measured` | 288 / 304 | 216 / 224 | 220 / 232 | 224 / 232 |  |
+| `stack.ceiling.static` | 288 / 304 | 216 / 224 | 220 / 232 | 232 / 240 |  |
+| `stack.programme.measured` | 392 / 408 | 360 / 376 | 364 / 376 | 368 / 384 |  |
+| `stack.programme.static` | 424 / 440 | 360 / 376 | 364 / 376 | 376 / 392 |  |
+| `stack.programme_q31.measured` | 372 / 384 | 380 / 392 | 380 / 392 | 364 / 376 |  |
+| `stack.programme_q31.static` | 372 / 384 | 380 / 392 | 380 / 392 | 364 / 376 |  |
+| `stack.reset.measured` | 36 / 40 | 36 / 40 | 40 / 48 | 40 / 48 |  |
+| `stack.reset.static` | 36 / 40 | 36 / 40 | 40 / 48 | 40 / 48 |  |
+| `code.ceiling` | 4,576 / 4,736 | 2,666 / 2,752 | 2,510 / 2,624 | 1,814 / 1,920 |  |
+| `code.programme` | 6,506 / 6,720 | 4,388 / 4,544 | 4,218 / 4,352 | 3,512 / 3,648 |  |
+| `code.programme_q31` | 3,150 / 3,264 | 3,152 / 3,264 | 3,152 / 3,264 | 3,146 / 3,264 |  |
+| `code.reset` | 358 / 384 | 358 / 384 | 358 / 384 | 358 / 384 |  |
 
 Probe `designers`: each cell is the recorded figure / its ceiling, in bytes (start-up functions: a count).
 

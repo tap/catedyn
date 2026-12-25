@@ -12,7 +12,9 @@ sketch were revised by them and by every finding
 ten questions the same day, each as recommended (B27 to B36, section 1b), and the design and its
 sketch are revised by them and by every finding
 (`docs/audits/2026-12-23-broadcast-design-second-response.md`). He decided it the same day, choosing
-for `PLAN.md` 7.2 that CDY-LIMITER-006 is amended to state each format's rule.**
+for `PLAN.md` 7.2 that CDY-LIMITER-006 is amended to state each format's rule. Its four pull
+requests are written: catenae's interpolator, the chain in float and double, fixed point, and the
+pages, with which the sketch is gone: `75c8517` holds it.**
 
 This is the roadmap's second item (`PLAN.md` section 8, Y11), the broadcast chain of catenae's
 breakout plan (`docs/design/breakout.md` in catenae, section 8): a high-pass, the leveler, a
@@ -27,7 +29,8 @@ stop the work, and what this design has not done. Where this document and `PLAN.
 disagree, `PLAN.md` is right.
 
 It is written over catedyn's `main` at `49e479f`, catenae at the pin `8362954`. Its numbers come
-from a throwaway sketch, `docs/sketches/broadcast/`, whose `README.md` gives every command: the
+from a throwaway sketch, `docs/sketches/broadcast/` (gone with the chain's last pull request; every
+path under it here and in the audits' records is read at `75c8517`), whose `README.md` gives every command: the
 chain and a true-peak form of catedyn's limiter, measured on the host at 48 kHz (`measure`, whose
 output is `measure.txt`, over the constructions `construct.py` writes) and counted on catenae's six
 keys (`count.sh`, whose output is `counts.txt`, tabulated by `table.py`). A number below names the
