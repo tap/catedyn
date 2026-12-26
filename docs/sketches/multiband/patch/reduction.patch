@@ -71,6 +71,34 @@ index 5a2e2af..4dc5c59 100644
      /// Closed: the reduction at the range, no hold running, and a filter at its own rest.
      void reset(state& st) const noexcept {
          st.held    = m_held.design.numbers().range;
+diff --git a/include/catedyn/gate.h b/include/catedyn/gate.h
+index 694c92a..f8cbbf2 100644
+--- a/include/catedyn/gate.h
++++ b/include/catedyn/gate.h
+@@ -29,7 +29,8 @@
+ /// | Configured  | a `gate_design<S>` by value, and a filter; `set_design()`, `filter()`                         |
+ /// | Level       | the log of a frame's largest magnitude, at least 2^-32, of the input, a key or a filter's copy |
+ /// | Reduction   | the expander's at R infinite and W 0; held at 0 while open (y1 at 0) and x at or above T_c   |
+-/// | Observer    | `is_open(state)`: y1 at 0, the trigger, between calls on the chain's thread                   |
++/// | Observer    | `is_open(state)`: y1 at 0, the trigger; `reduction_db(state)`: the last frame's y, dB, one   |
++/// |             | shorter than a buffer unread; both between calls on the chain's thread                       |
+ /// | State       | the expander's: y1, y and the frames of hold left, then a filter's                            |
+ /// | Rest        | closed: y1 and y at the range, no hold, a filter at its rest (`reset`, not zero)             |
+ /// | Workspace   | none; with a filter `Chunk` frames of its output and its own, and of zeros over a key        |
+@@ -175,6 +176,13 @@ class gate : public detail::detect_rest<false, typename detail::detect_key_of<S,
+         return !(st.held > level_type{0});
+     }
+ 
++    /// The reduction applied to the last frame written, dB, 0 for none: float, and double in double. It is read
++    /// between calls, on the chain's thread, after a reset; a reduction shorter than a buffer may pass unread. It
++    /// is not the trigger: it falls at the attack from where `is_open()` turns true.
++    static constexpr auto reduction_db(const state& st) noexcept {
++        return detail::reduction_in_db(st.reduced);
++    }
++
+     /// Closed: the reduction at the range, no hold running, and a filter at its own rest.
+     void reset(state& st) const noexcept {
+         st.held    = m_held.design.numbers().expander.range;
 diff --git a/include/catedyn/limiter.h b/include/catedyn/limiter.h
 index ce9e909..4087b63 100644
 --- a/include/catedyn/limiter.h

@@ -355,16 +355,12 @@ namespace mb_measure {
             return designer::from_spec(spec).value();
         }
 
-        template <std::size_t... I>
-        static std::array<double, Bands> reductions(const catenae::state_of<chain>& st, std::index_sequence<I...>) {
-            const auto& held = chain::template stage_state<typename types::bands>(st);
-            return {{static_cast<double>(
-                catedyn_sketch::reduction_db<compressor>(types::bands::template stage_state<I>(held)))...}};
-        }
-
-        /// Each band's reduction, dB, as the observer reads it.
+        /// Each band's reduction, dB, as `reductions()` reads it.
         static std::array<double, Bands> reductions(const catenae::state_of<chain>& st) {
-            return reductions(st, std::make_index_sequence<Bands>{});
+            const auto                read = catedyn_sketch::reductions<chain>(st);
+            std::array<double, Bands> out{};
+            std::copy(read.begin(), read.end(), out.begin());
+            return out;
         }
 
         /// Band I's compressor's design, set.

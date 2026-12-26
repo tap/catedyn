@@ -1,7 +1,8 @@
 // Copyright 2026 Timothy Place
 //
-// What a host writes, exactly as it writes it: the crossover moved, a band's compressor changed, a
-// band bypassed, a band's reduction read, and a band that is something else.
+// What a host writes, exactly as it writes it: the crossover moved, a band's compressor changed, by a
+// place in the code or by a number at run time, a band bypassed, a band's reduction and every band's read,
+// and a band that is something else.
 
 #include <memory>
 
@@ -11,6 +12,7 @@
 #include "catenae/mailbox.h"
 #include "catenae/named.h"
 #include "generic.h"
+#include "three_bands_tables.h"
 
 namespace {
 
@@ -63,7 +65,7 @@ namespace {
     }
 
     // What a host that moves a crossover writes (MC4): the ramping form, its crossover's design made with
-    // the ramp's length. The same lines as the static form's but for that number.
+    // the ramp's length, which is always written. The same lines as the static form's but for that number.
     TEST(reaching, ARampingChainsCrossoverIsMovedOverItsLength) {
         using types       = multiband_compressor_types<float, 2, 3, 4, redesign::ramps>;
         using designer    = multiband_compressor_designer<float, 2, 3, 4, redesign::ramps>;
@@ -107,7 +109,7 @@ namespace {
         const auto step = under(still::from_spec(spec).value(),
                                 still::crossover_design::from_spec(moved.crossovers_in<float>()).value(),
                                 type_of<still_types::crossover>{});
-        const auto jump = under(designer::from_spec(spec).value(),
+        const auto jump = under(designer::from_spec(spec, 0).value(),
                                 designer::crossover_design::from_spec(moved.crossovers_in<float>(), 0).value(),
                                 type_of<types::crossover>{});
         const auto ramp = under(designer::from_spec(spec, 480).value(), design.value(), type_of<types::crossover>{});
@@ -139,6 +141,11 @@ namespace {
         EXPECT_EQ(high, 0.0f);
         // -6.02 dB, 11.98 above the threshold, less a quarter of it, within half a dB of a steady level's.
         EXPECT_NEAR(mid, 0.75f * (18.0f - 6.0206f), 0.5f);
+        // The three in one line, as a meter a band takes them (MC22).
+        const std::array<float, 3> every = reductions<chain_t>(memory->state);
+        EXPECT_EQ(every[0], low);
+        EXPECT_EQ(every[1], mid);
+        EXPECT_EQ(every[2], high);
         std::printf("[ tests ] three bands, a tone of 1 kHz at -6.02 dB: reductions %.3f, %.3f and %.3f dB\n",
                     static_cast<double>(low), static_cast<double>(mid), static_cast<double>(high));
     }
@@ -205,26 +212,263 @@ namespace {
                               run(designer::from_spec(idle<3>().with_band(1, busy<3>().band[1])).value(), in, 64)));
     }
 
-    /// What a host writes today for a knob whose band is a number at run time: a fold over the indices.
-    template <typename Bands, typename Design, std::size_t... I>
-    bool set_band(Bands& bands, std::size_t index, const Design& design, std::index_sequence<I...>) {
-        return ((I == index ? (catenae::apply_design<I>(bands, design), true) : false) || ...);
+    /// The setter whose place is written in the code, for a `b` of the test's loop.
+    template <typename Holder, typename Design, std::size_t... I>
+    void set_by_place(Holder& bands, std::size_t b, const Design& design, std::index_sequence<I...>) {
+        const std::array<void (*)(Holder&, const Design&), sizeof...(I)> each{
+            {[](Holder& h, const Design& d) { catenae::apply_design<I>(h, d); }...}};
+        each[b](bands, design);
     }
 
-    // A band whose number is known at run time takes a fold the host writes: neither library has one.
-    TEST(reaching, ABandByANumberAtRunTimeTakesAFold) {
-        using types       = multiband_compressor_types<float, 2, 5>;
-        const auto spec   = multiband_compressor_spec<5>{};
-        const auto design = catedyn::compressor_design<float>::from_spec(busy<5>().band[3]).value();
-        auto       chain  = multiband_compressor_designer<float, 2, 5>::from_spec(spec).value();
-        constexpr std::make_index_sequence<5> every{};
-        EXPECT_TRUE(set_band(catenae::stage<types::bands>(chain), 3, design, every));
-        EXPECT_FALSE(set_band(catenae::stage<types::bands>(chain), 5, design, every));
-        const auto in = noise<float>(500, 2);
-        EXPECT_TRUE(same_bits(
-            run(chain, in, 64),
-            run(multiband_compressor_designer<float, 2, 5>::from_spec(spec.with_band(3, busy<5>().band[3])).value(), in,
-                64)));
+    /// Every other band of `a` is `b`'s, its numbers compared byte for byte; and band `but` is not.
+    template <typename Holder, std::size_t... I>
+    void only_one_moved(const Holder& a, const Holder& b, std::size_t but, std::index_sequence<I...>) {
+        const std::array<bool, sizeof...(I)> same{
+            {std::memcmp(&catenae::stage<I>(a).design().numbers(), &catenae::stage<I>(b).design().numbers(),
+                         sizeof(catenae::stage<I>(a).design().numbers()))
+             == 0 ...}};
+        for (std::size_t i = 0; i < same.size(); ++i) {
+            EXPECT_EQ(same[i], i != but) << "band " << i << " after band " << but << " was set";
+        }
+    }
+
+    template <typename S, std::size_t Bands, std::size_t Order, redesign Form>
+    void a_number_is_the_place() {
+        using designer = multiband_compressor_designer<S, 2, Bands, Order, Form>;
+        using bands    = typename multiband_compressor_types<S, 2, Bands, Order, Form>::bands;
+        constexpr std::make_index_sequence<Bands> every{};
+        const auto                                chain = made_of<designer>(busy<Bands>()).value();
+        const auto                                next =
+            designer::band_design::from_spec(compressor_spec{}.with_threshold_db(-45.0).with_ratio(7.0)).value();
+        const auto in   = noise<S>(300, 2);
+        const auto left = run(chain, in, 64);
+        for (std::size_t b = 0; b < Bands; ++b) {
+            auto by_number = chain;
+            set_band(by_number, b, next);
+            auto by_place = chain;
+            set_by_place(catenae::stage<bands>(by_place), b, next, every);
+            const auto out = run(by_number, in, 64);
+            EXPECT_TRUE(same_bits(out, run(by_place, in, 64))) << "band " << b << " of " << Bands;
+            EXPECT_FALSE(same_bits(out, left));
+            only_one_moved(catenae::stage<bands>(by_number), catenae::stage<bands>(chain), b, every);
+        }
+        // A place past the last is the handler's, and nothing is set.
+        auto untouched = chain;
+        for (const std::size_t past : {Bands, Bands + 1, ~std::size_t{0}}) {
+            CATENAE_EXPECT_CHECK(catenae::check::argument_out_of_range, set_band(untouched, past, next));
+        }
+        only_one_moved(catenae::stage<bands>(untouched), catenae::stage<bands>(chain), Bands, every);
+        EXPECT_TRUE(same_bits(run(untouched, in, 64), left));
+    }
+
+    template <typename S, std::size_t Bands, std::size_t Order>
+    void a_number_is_the_place_in_both() {
+        a_number_is_the_place<S, Bands, Order, redesign::steps>();
+        a_number_is_the_place<S, Bands, Order, redesign::ramps>();
+    }
+
+    // A band whose number is known at run time (MC22): the bits are those of the setter whose place is in the
+    // code, that band alone moves, and a place past the last reaches the handler as the spec's with_band() does.
+    TEST(reaching, ABandIsSetByANumberAtRunTime) {
+        a_number_is_the_place_in_both<float, 2, 4>();
+        a_number_is_the_place_in_both<float, 3, 4>();
+        a_number_is_the_place_in_both<float, 4, 4>();
+        a_number_is_the_place_in_both<float, 5, 4>();
+        a_number_is_the_place_in_both<float, 6, 4>();
+        a_number_is_the_place_in_both<float, 3, 8>();
+        a_number_is_the_place_in_both<double, 2, 4>();
+        a_number_is_the_place_in_both<double, 3, 4>();
+        a_number_is_the_place_in_both<double, 4, 4>();
+        a_number_is_the_place_in_both<double, 5, 4>();
+        a_number_is_the_place_in_both<double, 6, 4>();
+        a_number_is_the_place_in_both<double, 3, 8>();
+    }
+
+    // It is a constant expression, so a preset can be written from another.
+    TEST(reaching, SettingABandIsAConstantExpression) {
+        using types          = multiband_compressor_types<float, 2, 3>;
+        using designer       = multiband_compressor_designer<float, 2, 3>;
+        constexpr auto k_one = designer::from_table(three_bands_g, three_bands_numbers, three_bands_compressors);
+        constexpr auto k_two = [](auto chain) {
+            set_band(chain, 2, designer::band_design::from_table(three_bands_compressors[0]));
+            return chain;
+        }(k_one);
+        static_assert(catenae::stage<2>(catenae::stage<types::bands>(k_two)).design().numbers().threshold
+                          <= three_bands_compressors[0].threshold,
+                      "the first band's numbers in the third");
+        constexpr catenae::state_of<types::chain> k_rest{};
+        constexpr std::array<float, 3>            k_none = reductions<types::chain>(k_rest);
+        EXPECT_EQ(k_none[0] + k_none[1] + k_none[2], 0.0f);
+        SUCCEED();
+    }
+
+    /// What `set_band` leaves is what `apply_design` leaves, on a chain given both ways, and every band's reading is
+    /// `Chain`'s own, whatever stands around the holder.
+    template <std::size_t Place, typename Chain, typename Design>
+    void reached_by_number(const char* what, const Chain& chain, const Design& next) {
+        auto by_number = chain;
+        auto by_place  = chain;
+        set_band(by_number, 1, next);
+        catenae::apply_design<1>(catenae::stage<Place>(by_place), next);
+        const auto in = noise<float>(1000, 2);
+        EXPECT_TRUE(same_bits(run(by_number, in, 64), run(by_place, in, 64))) << what;
+        EXPECT_FALSE(same_bits(run(by_number, in, 64), run(chain, in, 64))) << what;
+        auto memory = std::make_unique<catenae::memory_of<Chain>>();
+        chain.reset(memory->state);
+        std::vector<float> out(in.size());
+        EXPECT_EQ(chain.process(*memory, in, out), 1000u);
+        using holder       = std::decay_t<decltype(catenae::stage<Place>(chain))>;
+        const auto& bands  = Chain::template stage_state<Place>(memory->state);
+        const auto  every  = reductions<Chain>(memory->state);
+        const auto  within = reductions<holder>(bands);
+        static_assert(std::is_same<decltype(every), const std::array<float, 2>>::value, "a float a band");
+        EXPECT_EQ(every, within) << what;
+        EXPECT_EQ(every[0],
+                  catedyn_sketch::reduction_db<std::decay_t<decltype(catenae::stage<0>(catenae::stage<Place>(chain)))>>(
+                      holder::template stage_state<0>(bands)));
+        EXPECT_EQ(every[1],
+                  catedyn_sketch::reduction_db<std::decay_t<decltype(catenae::stage<1>(catenae::stage<Place>(chain)))>>(
+                      holder::template stage_state<1>(bands)));
+        EXPECT_GT(every[1], 0.0f) << what;
+    }
+
+    // The two functions find the holder themselves, so they serve what is no alias: a multiband written by hand of
+    // compressors, named or not, aligned by the caller, with stages around it, and in a chunk of its own. Two
+    // multibands in one chain are told apart by the holder that is given.
+    TEST(reaching, SetBandAndReductionsServeAMultibandWrittenByHand) {
+        using comp      = catedyn::compressor<float, 2>;
+        using split     = sketch::crossover<float, 2, 2, 4, redesign::steps>;
+        const auto spec = busy<2>();
+        const auto next = catedyn::compressor_design<float>::from_spec(spec.band[1].with_threshold_db(-50.0)).value();
+        const auto cut  = split::from_spec(spec.crossovers_in<float>()).value();
+        const auto low  = comp::from_spec(spec.band[0]).value();
+        const auto high = comp::from_spec(spec.band[1]).value();
+        const auto lim  = catedyn::limiter<float, 2, 48>::from_spec(catedyn::limiter_spec{}).value();
+        const auto hand = sketch::multiband_of(cut, low, high);
+        reached_by_number<1>("by hand", hand, next);
+        reached_by_number<1>("and a limiter after it", hand | lim, next);
+        reached_by_number<2>("a level ahead of it", catenae::gain<float, 2>(0.9f, 0) | hand | lim, next);
+        reached_by_number<1>(
+            "named bands",
+            sketch::multiband_of(cut, catenae::name<struct low_name>(low), catenae::name<struct high_name>(high)),
+            next);
+        reached_by_number<1>("by the caller", sketch::multiband_of<catenae::align::by_caller>(cut, low, high), next);
+        reached_by_number<1>("in a chunk of 16", catenae::with_chunk<16>(hand), next);
+        reached_by_number<1>("a chain with a name", catenae::name<struct bus_name>(hand), next);
+
+        auto twice = hand | hand;
+        set_band(catenae::stage<4>(twice), 0, next);
+        auto said = hand | hand;
+        catenae::apply_design<0>(catenae::stage<4>(said), next);
+        const auto in = noise<float>(1000, 2);
+        EXPECT_TRUE(same_bits(run(twice, in, 64), run(said, in, 64)));
+    }
+
+    /// What `reached_by_number` asks of a multiband inside another chain, `Place` its place there and the holder at 1
+    /// in it: the setter's bits, and the readings of the multiband's own chain.
+    template <std::size_t Place, typename Chain, typename Design>
+    void reached_inside(const char* what, const Chain& chain, const Design& next) {
+        auto by_number = chain;
+        auto by_place  = chain;
+        set_band(by_number, 1, next);
+        catenae::apply_design<1>(catenae::stage<1>(catenae::stage<Place>(by_place)), next);
+        const auto in = noise<float>(1000, 2);
+        EXPECT_TRUE(same_bits(run(by_number, in, 64), run(by_place, in, 64))) << what;
+        EXPECT_FALSE(same_bits(run(by_number, in, 64), run(chain, in, 64))) << what;
+        auto memory = std::make_unique<catenae::memory_of<Chain>>();
+        chain.reset(memory->state);
+        std::vector<float> out(in.size());
+        EXPECT_EQ(chain.process(*memory, in, out), 1000u);
+        using inside     = std::decay_t<decltype(catenae::stage<Place>(chain))>;
+        const auto every = reductions<Chain>(memory->state);
+        EXPECT_EQ(every, reductions<inside>(Chain::template stage_state<Place>(memory->state))) << what;
+        EXPECT_GT(every[1], 0.0f) << what;
+    }
+
+    // A multiband given a name, or a chunk of its own, and then joined to another stage is one stage of that chain,
+    // where one that is only joined lies open in it: both functions look into it, however deep. Two are told apart by
+    // their own chains.
+    TEST(reaching, AMultibandInsideAChainOfAChainIsFound) {
+        using designer  = multiband_compressor_designer<float, 2, 3>;
+        const auto spec = busy<3>();
+        const auto bus  = designer::from_spec(spec).value();
+        const auto next = designer::band_design::from_spec(spec.band[1].with_threshold_db(-50.0)).value();
+        const auto lim  = catedyn::limiter<float, 2, 48>::from_spec(catedyn::limiter_spec{}).value();
+        const auto trim = catenae::gain<float, 2>(0.9f, 0);
+        reached_inside<0>("a named one and a level", catenae::chain(catenae::name<struct bus_name>(bus)) | trim, next);
+        reached_inside<1>("a named one between two", trim | catenae::name<struct bus_name>(bus) | lim, next);
+        reached_inside<1>("one in a chunk of 16", catenae::chain(trim, catenae::with_chunk<16>(bus), lim), next);
+
+        // Two deep: the named chain in a chain with a name, in a third.
+        const auto inner = trim | catenae::name<struct bus_name>(bus);
+        const auto outer = catenae::chain(catenae::name<struct desk_name>(inner), lim);
+        auto       deep  = outer;
+        set_band(deep, 1, next);
+        auto flat = trim | bus | lim;
+        set_band(flat, 1, next);
+        const auto in = noise<float>(1000, 2);
+        EXPECT_TRUE(same_bits(run(deep, in, 64), run(flat, in, 64)));
+        EXPECT_FALSE(same_bits(run(deep, in, 64), run(outer, in, 64)));
+
+        auto two  = catenae::chain(catenae::name<struct bus_name>(bus), catenae::name<struct desk_name>(bus));
+        auto said = two;
+        set_band(catenae::stage<struct desk_name>(two), 1, next);
+        catenae::apply_design<1>(catenae::stage<1>(catenae::stage<1>(said)), next);
+        EXPECT_TRUE(same_bits(run(two, in, 64), run(said, in, 64)));
+    }
+
+#if defined(MB_STATE_NAMES_CHAIN)
+    // Over a catenae whose chain state names its chain (patch/chain_type.patch), the call is MC22's own words.
+    TEST(reaching, ReductionsTakesTheStateAlone) {
+        using types       = multiband_compressor_types<float, 2, 3>;
+        const auto bus    = multiband_compressor_designer<float, 2, 3>::from_spec(busy<3>()).value();
+        const auto trim   = catenae::gain<float, 2>(0.9f, 0);
+        const auto lim    = catedyn::limiter<float, 2, 48>::from_spec(catedyn::limiter_spec{}).value();
+        const auto in     = noise<float>(1000, 2);
+        const auto agrees = [&in](const auto& chain) {
+            using chain_t = std::decay_t<decltype(chain)>;
+            auto memory   = std::make_unique<catenae::memory_of<chain_t>>();
+            chain.reset(memory->state);
+            std::vector<float> out(in.size());
+            EXPECT_EQ(chain.process(*memory, in, out), 1000u);
+            const auto every = reductions(memory->state);
+            EXPECT_EQ(every, reductions<chain_t>(memory->state));
+            EXPECT_GT(every[1], 0.0f);
+        };
+        agrees(bus);
+        agrees(catenae::name<struct bus_name>(bus));
+        agrees(catenae::with_chunk<16>(bus));
+        agrees(trim | bus | lim);
+        agrees(trim | catenae::name<struct bus_name>(bus) | lim);
+        static_assert(std::is_aggregate<catenae::state_of<types::chain>>::value, "the state is an aggregate still");
+        static_assert(std::is_trivially_copyable<catenae::state_of<types::chain>>::value, "and trivially copyable");
+    }
+#endif
+
+    // Bands that are not all compressors are read too, each by its own reading: a gate in the low band (MC12, MC27),
+    // a limiter in the high one.
+    TEST(reaching, EveryBandsReadingIsItsOwnStages) {
+        using comp       = catedyn::compressor<float, 2>;
+        using split      = sketch::crossover<float, 2, 3, 4, redesign::steps>;
+        const auto spec  = multiband_compressor_spec<3>{}.with_crossover({200.0 / 48000.0, 4000.0 / 48000.0});
+        const auto shut  = catedyn::gate<float, 2>::from_spec(catedyn::gate_spec{}).value();
+        const auto lim   = catedyn::limiter<float, 2, 48>::from_spec(catedyn::limiter_spec{}).value();
+        const auto chain = sketch::multiband_of(split::from_spec(spec.crossovers_in<float>()).value(), shut,
+                                                comp::from_spec(spec.band[1]).value(), lim);
+        using chain_t    = std::remove_const_t<decltype(chain)>;
+        auto memory      = std::make_unique<catenae::memory_of<chain_t>>();
+        chain.reset(memory->state);
+        const auto         in = tone(1000.0, 0.5, 48000);
+        std::vector<float> out(in.size());
+        ASSERT_EQ(chain.process(*memory, in, out), 48000u);
+        const std::array<float, 3> every = reductions<chain_t>(memory->state);
+        EXPECT_NEAR(every[1], 0.75f * (18.0f - 6.0206f), 0.5f);
+        EXPECT_EQ(every[2], 0.0f);
+        // Two octaves above the crossover the tone is 56 dB down in the low band: under -56 dBFS, where the gate shuts.
+        EXPECT_NEAR(every[0], 40.0f, 0.1f);
+        std::printf("[ tests ] a gate, a compressor and a limiter in three bands, a tone of 1 kHz at -6.02 dB:"
+                    " reductions %.3f, %.3f and %.3f dB\n",
+                    static_cast<double>(every[0]), static_cast<double>(every[1]), static_cast<double>(every[2]));
     }
 
     struct low_band {};

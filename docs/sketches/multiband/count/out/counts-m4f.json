@@ -172,9 +172,25 @@
       "checksum": "cb70015b4aaa46f3",
       "insns": 52361359
     },
+    "holder3_q427_read": {
+      "checksum": "cb70015b4aaa46f3",
+      "insns": 52245366
+    },
+    "holder3_q427_twice": {
+      "checksum": "cb70015b4aaa46f3",
+      "insns": 52262366
+    },
     "holder5_q427": {
       "checksum": "ffa3fa13054c8e56",
       "insns": 84925731
+    },
+    "holder5_q427_read": {
+      "checksum": "ffa3fa13054c8e56",
+      "insns": 84950742
+    },
+    "holder5_q427_twice": {
+      "checksum": "ffa3fa13054c8e56",
+      "insns": 84975742
     },
     "mb3_bypass": {
       "checksum": "ed0ce19e144b6176",
@@ -192,7 +208,15 @@
       "checksum": "97893f1fb29e1bd2",
       "insns": 59206893
     },
+    "mb3_const_one": {
+      "checksum": "415a7cc740b840a6",
+      "insns": 55873801
+    },
     "mb3_loud": {
+      "checksum": "059491d501128d2e",
+      "insns": 56749620
+    },
+    "mb3_loud_one": {
       "checksum": "059491d501128d2e",
       "insns": 56749620
     },
@@ -204,11 +228,27 @@
       "checksum": "3a7bf94a47d6d741",
       "insns": 973455
     },
+    "mb3_n1_one": {
+      "checksum": "3a7bf94a47d6d741",
+      "insns": 973455
+    },
     "mb3_n1_ramps_rest": {
       "checksum": "3a7bf94a47d6d741",
       "insns": 992974
     },
+    "mb3_n1_ramps_rest_one": {
+      "checksum": "3a7bf94a47d6d741",
+      "insns": 992974
+    },
+    "mb3_number": {
+      "checksum": "059491d501128d2e",
+      "insns": 56768620
+    },
     "mb3_o8_loud": {
+      "checksum": "1bc438946a54799a",
+      "insns": 70993812
+    },
+    "mb3_o8_loud_one": {
       "checksum": "1bc438946a54799a",
       "insns": 70993812
     },
@@ -220,6 +260,14 @@
       "checksum": "1bc438946a54799a",
       "insns": 71153836
     },
+    "mb3_o8_ramps_rest_one": {
+      "checksum": "1bc438946a54799a",
+      "insns": 71153836
+    },
+    "mb3_place": {
+      "checksum": "059491d501128d2e",
+      "insns": 56763620
+    },
     "mb3_quiet": {
       "checksum": "d01dbf084a30c47d",
       "insns": 55785217
@@ -227,6 +275,14 @@
     "mb3_ramps_rest": {
       "checksum": "059491d501128d2e",
       "insns": 56963138
+    },
+    "mb3_ramps_rest_one": {
+      "checksum": "059491d501128d2e",
+      "insns": 56963138
+    },
+    "mb3_read": {
+      "checksum": "059491d501128d2e",
+      "insns": 56763627
     },
     "mb3_silent": {
       "checksum": "79b4da79586cdf65",
@@ -260,13 +316,29 @@
       "checksum": "e0e0adcc583e29dd",
       "insns": 112303945
     },
+    "mb5_const_one": {
+      "checksum": "da230aa71b21e026",
+      "insns": 101794027
+    },
     "mb5_loud": {
+      "checksum": "cbd01d95b5f61dee",
+      "insns": 103252161
+    },
+    "mb5_loud_one": {
       "checksum": "cbd01d95b5f61dee",
       "insns": 103252161
     },
     "mb5_mono": {
       "checksum": "1d770198b16921ae",
       "insns": 84319461
+    },
+    "mb5_number": {
+      "checksum": "cbd01d95b5f61dee",
+      "insns": 103270161
+    },
+    "mb5_place": {
+      "checksum": "cbd01d95b5f61dee",
+      "insns": 103266161
     },
     "mb5_quiet": {
       "checksum": "0d4fd19c62b08d7f",
@@ -275,6 +347,14 @@
     "mb5_ramps_rest": {
       "checksum": "cbd01d95b5f61dee",
       "insns": 103422195
+    },
+    "mb5_ramps_rest_one": {
+      "checksum": "cbd01d95b5f61dee",
+      "insns": 103422195
+    },
+    "mb5_read": {
+      "checksum": "cbd01d95b5f61dee",
+      "insns": 103272173
     },
     "mb5_steps_nofuse": {
       "checksum": "e0e0adcc583e29dd",
@@ -287,6 +367,10 @@
     "mb5_unity_quiet": {
       "checksum": "12d2330ca3e5a49b",
       "insns": 92426677
+    },
+    "sum3_const": {
+      "checksum": "ed0ce19e144b6176",
+      "insns": 11017576
     },
     "sum3_loud": {
       "checksum": "ed0ce19e144b6176",
@@ -307,6 +391,10 @@
     "sum3_quiet": {
       "checksum": "6ecbcd585a4b6176",
       "insns": 11146577
+    },
+    "sum5_const": {
+      "checksum": "6128007de9e5a49b",
+      "insns": 27184986
     },
     "sum5_loud": {
       "checksum": "6128007de9e5a49b",

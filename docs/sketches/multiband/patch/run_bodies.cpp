@@ -1,14 +1,15 @@
 // Copyright 2026 Timothy Place
 //
 // Every run() the observer's patch stands beside, in every format, so that prove.sh can compare its
-// code before and after: each stage plain, and the compressor and the expander also with a filter in
-// the detector, with a key, with a filtered key, and held.
+// code before and after: each stage plain, and the compressor, the expander and the gate also with a
+// filter in the detector, with a key, with a filtered key, and held.
 
 #include <type_traits>
 
 #include "catedyn/compressor.h"
 #include "catedyn/detect.h"
 #include "catedyn/expander.h"
+#include "catedyn/gate.h"
 #include "catedyn/limiter.h"
 #include "catenae/biquad.h"
 
@@ -92,6 +93,10 @@ namespace {
                                 catenae::span<catenae::storage_t<S>>       out) {                                            \
         return one(s, m, in, out);                                                                                     \
     }                                                                                                                  \
+    std::size_t gate_##name(const catedyn::gate<S, 2>& s, catenae::state_of<catedyn::gate<S, 2>>& m,                   \
+                            catenae::span<const catenae::storage_t<S>> in, catenae::span<catenae::storage_t<S>> out) { \
+        return one(s, m, in, out);                                                                                     \
+    }                                                                                                                  \
     std::size_t limiter_##name(const catedyn::limiter<S, 2, 48>& s, catenae::state_of<catedyn::limiter<S, 2, 48>>& m,  \
                                catenae::span<const catenae::storage_t<S>> in,                                          \
                                catenae::span<catenae::storage_t<S>>       out) {                                             \
@@ -120,3 +125,8 @@ MB_DETECTS(expander, double, double)
 MB_DETECTS(expander, q15, catenae::q15)
 MB_DETECTS(expander, q31, catenae::q31)
 MB_DETECTS(expander, q4_27, catenae::q4_27)
+MB_DETECTS(gate, float, float)
+MB_DETECTS(gate, double, double)
+MB_DETECTS(gate, q15, catenae::q15)
+MB_DETECTS(gate, q31, catenae::q31)
+MB_DETECTS(gate, q4_27, catenae::q4_27)

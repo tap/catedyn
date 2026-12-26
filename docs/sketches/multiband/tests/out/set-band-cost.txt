@@ -1,0 +1,10 @@
+host       3 bands: apply_design<1>()    6.0, set_band()   13.0, reductions()    8.0 instructions
+host       6 bands: apply_design<1>()    6.0, set_band()   13.0, reductions()   10.0 instructions
+m4-softfp  3 bands: apply_design<1>()    9.0, set_band()   17.0, reductions()   72.0 instructions
+m4-softfp  6 bands: apply_design<1>()    9.0, set_band()   16.0, reductions()  148.0 instructions
+m4f        3 bands: apply_design<1>()    9.0, set_band()   17.0, reductions()    9.0 instructions
+m4f        6 bands: apply_design<1>()    9.0, set_band()   16.0, reductions()   18.0 instructions
+m33        3 bands: apply_design<1>()    9.0, set_band()   17.0, reductions()    9.0 instructions
+m33        6 bands: apply_design<1>()    9.0, set_band()   16.0, reductions()   18.0 instructions
+m55        3 bands: apply_design<1>()    9.0, set_band()   18.0, reductions()    9.0 instructions
+m55        6 bands: apply_design<1>()    9.0, set_band()   17.0, reductions()   17.0 instructions

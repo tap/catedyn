@@ -135,7 +135,7 @@ namespace {
     void section_knob() {
         std::printf(
             "B. A knob: a design every buffer of 64 frames, the lower crossover from 200 to 3200 Hz and back, the upper\n"
-            "   at 6 kHz, LR4: in a second it moves 0.011 octaves a buffer, in a tenth 0.107.\n\n");
+            "   at 6 kHz, LR4: there and back in a second in all it moves 0.011 octaves a buffer, and in a tenth 0.107.\n\n");
         header("the knob, by");
         const hertz low{{200.0, 6000.0}};
         const hertz high{{3200.0, 6000.0}};

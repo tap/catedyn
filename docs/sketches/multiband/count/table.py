@@ -143,6 +143,16 @@ beside = [
     ("one compressor, bypassed, a constant seen", "comp_bypass_const", H),
     ("one compressor, mono", "comp_mono", "harness_mono"),
 ]
+for name in ("mb3", "mb5"):
+    for reach in ("place", "number", "read"):
+        same(f"{name}_{reach}", f"{name}_loud")
+for name in ("mb3_loud", "mb3_ramps_rest", "mb3_const", "mb5_loud", "mb5_ramps_rest", "mb5_const", "mb3_o8_loud",
+             "mb3_o8_ramps_rest", "mb3_n1", "mb3_n1_ramps_rest"):
+    same(f"{name}_one", name)
+for bands in (3, 5):
+    same(f"sum{bands}_const", f"sum{bands}_loud")
+    same(f"holder{bands}_q427_read", f"holder{bands}_q427")
+    same(f"holder{bands}_q427_twice", f"holder{bands}_q427")
 for a, b in [("mb3_const_nofuse", "mb3_steps_nofuse"), ("mb5_const_nofuse", "mb5_steps_nofuse"),
              ("mb3_ramps_rest", "mb3_loud"), ("mb5_ramps_rest", "mb5_loud"), ("mb3_o8_ramps_rest", "mb3_o8_loud"), ("mb3_n1_ramps_rest", "mb3_n1"),
              ("comp_const", "comp_loud")]:
@@ -184,6 +194,25 @@ table([
     ("5 bands LR4: a constant over it hidden", ratio("mb5_const", H, "mb5_loud", H)),
     ("one compressor: a constant over it hidden", ratio("comp_const", H, "comp_loud", H)),
 ], "a change of")
+
+
+out("   What a constant saves a frame, instructions, whose the saving is: the chain, its crossover | band_sum, and three or")
+out("   five of what a compressor alone saves")
+out()
+rows = []
+for b in (3, 5):
+    for name, hidden, seen, times in [(f"{b} bands LR4: the chain", f"mb{b}_loud", f"mb{b}_const", 1),
+                                      ("   crossover | band_sum", f"sum{b}_loud", f"sum{b}_const", 1),
+                                      (f"   {b} of one compressor's", "comp_loud", "comp_const", b)]:
+        rows.append((name, [show(times * (frame(k, hidden, H) - frame(k, seen, H))) for k in KEYS]))
+table(rows)
+out("   The crossover's resting loop: a function of each of its forms, as it is, over one function of both, as it was")
+out()
+table([(n, [show(100 * (insns(k, r) / insns(k, r + "_one") - 1), "{:+.3f}%") for k in KEYS]) for n, r in [
+    ("3 bands LR4, steps", "mb3_loud"), ("   a constant the compiler sees", "mb3_const"), ("   ramps at rest", "mb3_ramps_rest"),
+    ("5 bands LR4, steps", "mb5_loud"), ("   a constant the compiler sees", "mb5_const"), ("   ramps at rest", "mb5_ramps_rest"),
+    ("3 bands LR8, steps", "mb3_o8_loud"), ("   ramps at rest", "mb3_o8_ramps_rest"),
+    ("3 bands LR4, calls of one frame, steps", "mb3_n1"), ("   ramps at rest", "mb3_n1_ramps_rest")]], "whole rows")
 table([
     ("3 bands LR4, at the compiler's default contraction", ["the same" if counts[k]["mb3_const"]["checksum"]
                                                               == counts[k]["mb3_loud"]["checksum"] else "not" for k in KEYS]),
@@ -226,6 +255,45 @@ for name, one, whole in [("the chain", "mb3_n1", "mb3_loud"), ("the chain, redes
     rows.append((name, [show(cost[k]) for k in KEYS]))
     rows.append(("   over calls of 64", [show(cost[k] / frame(k, whole, H), "{:.2f}") for k in KEYS]))
 table(rows)
+
+out("   ramps at rest over steps, by the length of a call, and in instructions a call")
+out()
+rows = []
+for name, ramps, steps, n in [("calls of 64 frames, 3 bands LR4", "mb3_ramps_rest", "mb3_loud", 64),
+                              ("calls of 64 frames, 5 bands LR4", "mb5_ramps_rest", "mb5_loud", 64),
+                              ("calls of 64 frames, 3 bands LR8", "mb3_o8_ramps_rest", "mb3_o8_loud", 64),
+                              ("calls of one frame, 3 bands LR4", "mb3_n1_ramps_rest", "mb3_n1", 1)]:
+    h = H if n == 64 else "harness_n1"
+    rows.append((name, ratio(ramps, h, steps, h, n)))
+    rows.append(("   instructions a call", [show((insns(k, ramps) - insns(k, steps)) / CALLS, "{:+.1f}") for k in KEYS]))
+table(rows)
+
+out("   What a host does to the bands around a call, instructions a call over the chain that does nothing else: one band's")
+out("   design set, by a place in the code, apply_design<1>() of the holder, or by a number, set_band(); and every band's")
+out("   reduction read, reductions(). A call and a return is in each; in Q4.27 two readings less one")
+out()
+rows = []
+for name, row, whole in [("3 bands LR4: a band's design by its place", "mb3_place", "mb3_loud"),
+                         ("   by a number", "mb3_number", "mb3_loud"),
+                         ("   every reduction read", "mb3_read", "mb3_loud"),
+                         ("5 bands LR4: a band's design by its place", "mb5_place", "mb5_loud"),
+                         ("   by a number", "mb5_number", "mb5_loud"),
+                         ("   every reduction read", "mb5_read", "mb5_loud"),
+                         ("the holder of 3 in Q4.27: every reduction read", "holder3_q427_twice", "holder3_q427_read"),
+                         ("the holder of 5 in Q4.27", "holder5_q427_twice", "holder5_q427_read")]:
+    rows.append((name, [show((insns(k, row) - insns(k, whole)) / CALLS) for k in KEYS]))
+table(rows)
+
+
+def dearest(key):
+    """The largest part of a call of 64 frames that one of those in float is, percent."""
+    return max(100 * (insns(key, f"mb{b}_{reach}") - insns(key, f"mb{b}_loud"))
+               / (insns(key, f"mb{b}_loud") - insns(key, H)) for b in (3, 5) for reach in ("place", "number", "read"))
+
+
+out("   The dearest of those in float over its call of 64 frames: "
+    + ", ".join(f"{k} {dearest(k):.3f}%" for k in KEYS))
+out()
 
 # --- 7 -----------------------------------------------------------------------------------------------
 out("7. double, on the host alone, stereo, calls of 64 frames, less the harness")
@@ -300,6 +368,10 @@ kinds = [("one compressor, a table", "comp_table"), ("one compressor, from a spe
 for title, field in [(".text", "text_over_none"), (".text of it, the C library's and the compiler's runtime", "runtime_text"),
                      (".rodata", "rodata_over_none")]:
     table([(n, [f"{images[k][i][field]:,}" for k in BOARDS]) for n, i in kinds], title, keys=BOARDS)
+table([(n, [f"{images[k][f'mb{b}_held_{d}']['text'] - images[k][f'mb{b}_held_nothing']['text']:,}" for k in BOARDS])
+       for b in (3, 5) for n, d in [(f"{b} bands: a band's design set by its place", "place"), ("   by a number", "number"),
+                                    ("   every reduction read", "read")]],
+      ".text over a chain held in a variable, a multiple of 32 or 64", keys=BOARDS)
 table([(n, [f"{len(images[k][i]['software_double'])} refused" if images[k][i]["software_double"] else "passes"
             for k in BOARDS]) for n, i in kinds],
       "catenae's link-stage gate, the names it refuses", keys=BOARDS)

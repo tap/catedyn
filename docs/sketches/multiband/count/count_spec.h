@@ -3,8 +3,8 @@
 /// @file count_spec.h
 /// @brief What every row's chain is designed from, and at which rates a design is counted.
 ///
-/// Throwaway (docs/sketches/multiband/count). The crossovers are the spec's defaults (catenae's MB47,
-/// which awaits his answer) and every band's compressor is one: 4:1 above -40 dB with a knee of 6 dB,
+/// Throwaway (docs/sketches/multiband/count). The crossovers are the spec's defaults (catenae's MB47)
+/// and every band's compressor is one: 4:1 above -40 dB with a knee of 6 dB,
 /// an attack of 240 frames, a release of 4,800 and 6 dB of make-up. It is not `compressor_spec{}`: its
 /// threshold is lower, so that the counted noise, uniform within half of full scale, holds every band of
 /// three and of five in reduction, and the same noise 60 dB lower holds none; and it has a make-up,

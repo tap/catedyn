@@ -288,9 +288,25 @@
       "checksum": "cb70015b4aaa46f3",
       "insns": 40343980
     },
+    "holder3_q427_read": {
+      "checksum": "cb70015b4aaa46f3",
+      "insns": 40358980
+    },
+    "holder3_q427_twice": {
+      "checksum": "cb70015b4aaa46f3",
+      "insns": 40372980
+    },
     "holder5_q427": {
       "checksum": "ffa3fa13054c8e56",
       "insns": 66074221
+    },
+    "holder5_q427_read": {
+      "checksum": "ffa3fa13054c8e56",
+      "insns": 65833218
+    },
+    "holder5_q427_twice": {
+      "checksum": "ffa3fa13054c8e56",
+      "insns": 65848218
     },
     "mb3_bypass": {
       "checksum": "57070ab5d5a1dbd4",
@@ -308,11 +324,19 @@
       "checksum": "5d496fd7f9833696",
       "insns": 51050205
     },
+    "mb3_const_one": {
+      "checksum": "5d496fd7f9833696",
+      "insns": 51050205
+    },
     "mb3_f64": {
       "checksum": "b23940d47b5b89c0",
       "insns": 68900764
     },
     "mb3_loud": {
+      "checksum": "5d496fd7f9833696",
+      "insns": 55974890
+    },
+    "mb3_loud_one": {
       "checksum": "5d496fd7f9833696",
       "insns": 55974890
     },
@@ -324,11 +348,27 @@
       "checksum": "2a0eb8b479518ba1",
       "insns": 930389
     },
+    "mb3_n1_one": {
+      "checksum": "2a0eb8b479518ba1",
+      "insns": 930389
+    },
     "mb3_n1_ramps_rest": {
       "checksum": "2a0eb8b479518ba1",
       "insns": 950389
     },
+    "mb3_n1_ramps_rest_one": {
+      "checksum": "2a0eb8b479518ba1",
+      "insns": 950389
+    },
+    "mb3_number": {
+      "checksum": "5d496fd7f9833696",
+      "insns": 55991890
+    },
     "mb3_o8_loud": {
+      "checksum": "51adb4b2ad39fcf7",
+      "insns": 81982626
+    },
+    "mb3_o8_loud_one": {
       "checksum": "51adb4b2ad39fcf7",
       "insns": 81982626
     },
@@ -340,6 +380,14 @@
       "checksum": "51adb4b2ad39fcf7",
       "insns": 82250965
     },
+    "mb3_o8_ramps_rest_one": {
+      "checksum": "51adb4b2ad39fcf7",
+      "insns": 82250965
+    },
+    "mb3_place": {
+      "checksum": "5d496fd7f9833696",
+      "insns": 55984890
+    },
     "mb3_quiet": {
       "checksum": "09acbc47f55dac24",
       "insns": 56905870
@@ -347,6 +395,14 @@
     "mb3_ramps_rest": {
       "checksum": "5d496fd7f9833696",
       "insns": 56344279
+    },
+    "mb3_ramps_rest_one": {
+      "checksum": "5d496fd7f9833696",
+      "insns": 56344279
+    },
+    "mb3_read": {
+      "checksum": "5d496fd7f9833696",
+      "insns": 55988889
     },
     "mb3_silent": {
       "checksum": "79b4da79586cdf65",
@@ -380,13 +436,29 @@
       "checksum": "0c5200afb7ce27d9",
       "insns": 96586391
     },
+    "mb5_const_one": {
+      "checksum": "0c5200afb7ce27d9",
+      "insns": 96586391
+    },
     "mb5_loud": {
+      "checksum": "0c5200afb7ce27d9",
+      "insns": 104736532
+    },
+    "mb5_loud_one": {
       "checksum": "0c5200afb7ce27d9",
       "insns": 104736532
     },
     "mb5_mono": {
       "checksum": "c9ba8f2d07f5a7c0",
       "insns": 78076574
+    },
+    "mb5_number": {
+      "checksum": "0c5200afb7ce27d9",
+      "insns": 104753532
+    },
+    "mb5_place": {
+      "checksum": "0c5200afb7ce27d9",
+      "insns": 104746532
     },
     "mb5_quiet": {
       "checksum": "3fe609a609245614",
@@ -395,6 +467,14 @@
     "mb5_ramps_rest": {
       "checksum": "0c5200afb7ce27d9",
       "insns": 105213186
+    },
+    "mb5_ramps_rest_one": {
+      "checksum": "0c5200afb7ce27d9",
+      "insns": 105213186
+    },
+    "mb5_read": {
+      "checksum": "0c5200afb7ce27d9",
+      "insns": 104751531
     },
     "mb5_steps_nofuse": {
       "checksum": "0c5200afb7ce27d9",
@@ -407,6 +487,10 @@
     "mb5_unity_quiet": {
       "checksum": "80ab85ffa06815d4",
       "insns": 106314863
+    },
+    "sum3_const": {
+      "checksum": "57070ab5d5a1dbd4",
+      "insns": 22772035
     },
     "sum3_f64": {
       "checksum": "d375f65c86dd31fe",
@@ -431,6 +515,10 @@
     "sum3_quiet": {
       "checksum": "52ae13e1cba1dbd4",
       "insns": 22902036
+    },
+    "sum5_const": {
+      "checksum": "e5be4f27926815d4",
+      "insns": 49529033
     },
     "sum5_loud": {
       "checksum": "e5be4f27926815d4",

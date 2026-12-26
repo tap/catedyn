@@ -16,6 +16,7 @@
 #include <gtest/gtest.h>
 
 #include "catedyn_sketch/multiband_compressor.h"
+#include "catenae_test/check_trap.h"
 #include "catenae_test/harness.h"
 #include "multiband_support.h"
 
@@ -26,6 +27,8 @@ namespace mb_test {
     using catedyn_sketch::multiband_compressor_designer;
     using catedyn_sketch::multiband_compressor_spec;
     using catedyn_sketch::multiband_compressor_types;
+    using catedyn_sketch::reductions;
+    using catedyn_sketch::set_band;
     using holder_test::count;
     using holder_test::noise;
     using holder_test::run;
@@ -56,6 +59,28 @@ namespace mb_test {
     template <std::size_t Bands>
     constexpr multiband_compressor_spec<Bands> idle() {
         return multiband_compressor_spec<Bands>{}.with_band(compressor_spec{}.with_ratio(1.0));
+    }
+
+    /// A crossover of either form from a spec: the form that ramps is always given a length, here 0, a jump.
+    template <typename Crossover, typename Spec>
+    Crossover split_of(const Spec& spec) {
+        if constexpr (holder_test::form_of<Crossover>::value == redesign::ramps) {
+            return Crossover::from_spec(spec, 0).value();
+        }
+        else {
+            return Crossover::from_spec(spec).value();
+        }
+    }
+
+    /// A chain of either form from its spec, or its designer's status, the same way.
+    template <typename Designer>
+    auto made_of(const typename Designer::spec_type& spec) {
+        if constexpr (holder_test::form_of<typename Designer::crossover_type>::value == redesign::ramps) {
+            return Designer::from_spec(spec, 0);
+        }
+        else {
+            return Designer::from_spec(spec);
+        }
     }
 
     template <typename Chain>

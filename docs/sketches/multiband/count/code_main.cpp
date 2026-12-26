@@ -6,7 +6,9 @@
 ///
 /// Throwaway (docs/sketches/multiband/count). Each resets its state, runs one buffer of 64 stereo frames
 /// and leaves a sum in a volatile. A *table* image's chain is a constant; a *spec* image's is made in
-/// main() from a rate read at run time, so it holds the designers.
+/// main() from a rate read at run time, so it holds the designers. A *held* image's is a variable, as a
+/// host holds one, and MB_DOES is what else the image does to its bands: one band's design set by a place
+/// in the code or by a number, or every band's reduction read.
 
 #include <array>
 #include <cstddef>
@@ -21,6 +23,12 @@
 #define MB_SUM_TABLE 3
 #define MB_MB_TABLE 4
 #define MB_MB_SPEC 5
+#define MB_MB_HELD 6
+
+#define MB_NOTHING 0
+#define MB_PLACE 1
+#define MB_NUMBER 2
+#define MB_READ 3
 
 #ifndef MB_BANDS
 #define MB_BANDS 3
@@ -29,13 +37,18 @@
 namespace {
 
 #ifdef MB_RAMPS
+#define MB_LENGTH , mb_count::ramp_frames
     [[maybe_unused]] constexpr sketch::redesign k_form = sketch::redesign::ramps;
 #else
+#define MB_LENGTH
     [[maybe_unused]] constexpr sketch::redesign k_form = sketch::redesign::steps;
 #endif
 
     [[maybe_unused]] volatile float s_rate = 48000.0f;
     volatile float                  s_sum  = 0.0f;
+#if defined(MB_DOES) && MB_DOES == MB_NUMBER
+    volatile std::size_t s_band = 1;
+#endif
 
     std::array<float, 64 * 2> s_in{};
     std::array<float, 64 * 2> s_out{};
@@ -46,6 +59,11 @@ namespace {
         static catenae::workspace_of<Path> workspace{};
         path.reset(state);
         static_cast<void>(path.process(state, workspace, s_in, s_out));
+#if defined(MB_DOES) && MB_DOES == MB_READ
+        for (const float one : catedyn_sketch::reductions<Path>(state)) {
+            s_sum = one;
+        }
+#endif
     }
 
 } // namespace
@@ -73,11 +91,23 @@ int main() {
     run(path);
 #elif MB_IMAGE == MB_MB_SPEC
     const auto spec = mb_count::at_rate<MB_BANDS>(static_cast<double>(s_rate));
-    const auto made = catedyn_sketch::multiband_compressor_designer<float, 2, MB_BANDS, 4, k_form>::from_spec(spec);
+    const auto made =
+        catedyn_sketch::multiband_compressor_designer<float, 2, MB_BANDS, 4, k_form>::from_spec(spec MB_LENGTH);
     if (!made) {
         return 1;
     }
     run(*made);
+#elif MB_IMAGE == MB_MB_HELD
+    using types      = catedyn_sketch::multiband_compressor_types<float, 2, MB_BANDS>;
+    static auto path = mb_count::multiband<float, 2, MB_BANDS, 4, k_form>();
+    static auto next = mb_count::compressor<float, 2>().design();
+    __asm__ volatile("" : : "r"(&path), "r"(&next) : "memory");
+#if MB_DOES == MB_PLACE
+    catenae::apply_design<1>(catenae::stage<types::bands>(path), next);
+#elif MB_DOES == MB_NUMBER
+    catedyn_sketch::set_band(path, s_band, next);
+#endif
+    run<types::chain>(path);
 #endif
     float sum = 0.0f;
     for (const float v : s_out) {

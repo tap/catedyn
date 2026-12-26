@@ -22,15 +22,17 @@ B. A gate's look-ahead: a burst of 1 kHz at -6 dB after silence, a gate at -40 d
 
 C. A gate in the low band, gate_spec{} (opens at -50 dB, closes 6 below, 40 dB of range), the other two
    idle compressors, 250 Hz and 4 kHz: a hum of 50 Hz at -60 dB and a tone of 1 kHz of the level named,
-   and from frame 72,000 a kick's 60 Hz at -12 dB. Each against the same chain with no gate, dB.
+   and from frame 72,000 a kick's 60 Hz at -12 dB. Each against the same chain with no gate, dB; `reads` is
+   the band's reduction, reductions()[0], positive a cut.
 
-           the tone   before the kick: the hum  the tone      in it: the hum  the kick  the tone
-   LR4     -30 dB   shut    -38.73   -0.0333      open      0.00    0.0000    0.0000
-   LR4     -12 dB   open      0.00    0.0000      open      0.00    0.0000    0.0000
-   LR8     -12 dB   shut    -40.00   -0.0001      open      0.00    0.0000    0.0000
+           the tone   before the kick:  reads  the hum  the tone     in it:  reads  the hum  the kick  the tone
+   LR4     -30 dB   shut    40.00  -38.73   -0.0333      open     0.00    0.00    0.0000    0.0000
+   LR4     -12 dB   open     0.00    0.00    0.0000      open     0.00    0.00    0.0000    0.0000
+   LR8     -12 dB   shut    40.00  -40.00   -0.0001      open     0.00    0.00    0.0000    0.0000
 
    At LR4 the tone two octaves above the crossover is 48 dB down in the low band, and at -12 dB it and the
-   hum hold open a gate that the tone's start opened: a gate in a band hears its neighbours' skirts.
+   hum hold open a gate that the tone's start opened: a gate in a band hears its neighbours' skirts. The
+   reading is of the gate's band; the hum loses less at LR4, since the middle band's skirt holds some of it.
 
 D. A band as `compressor | gain`, three bands, 4:1 above -24 dB: the middle one muted at frame 24,000 under
    a tone of 1 kHz at -6 dB, over the ramp its gain has: the largest step between two frames from there,
@@ -54,4 +56,23 @@ E. A band's channels. 1 kHz at -6 dB on the left and 1.3 kHz at -30 dB on the ri
    Mid and side, `mix | multiband | mix`, each band parallel{the mid's, the side's}: every compressor idle, it
    is the crossover's sum within -306.5 dB of its peak; the side alone compressed, 4:1 above -24 dB, a mid and a
    side of -6 dB leave at gains of -0.00 and -13.05 dB.
+
+F. The reading of each stage that has one, in the chain, reductions(), against the gain its band's output
+   shows: four bands, 200, 1,000 and 5,000 Hz, noise that swells from -80 dB to full scale and back every
+   24,000 frames, read after every call of 64. The furthest apart, dB: of the frame the band wrote last, and
+   of the frame the chain wrote last.
+
+                               calls   the readings       its last, float and double   the chain's
+   a gate, 40 dB                1452     0.00 to 40.00    3.8e-06    7.1e-15      0.0000
+   a compressor, 3 dB made up   1473     0.00 to 14.02    2.4e-06    3.6e-15      0.0000
+   an expander                  1491     0.00 to 40.00    3.8e-06    7.1e-15      0.0000
+   a compressor, the same       1498     0.00 to 23.61    3.0e-06    5.3e-15      0.0000
+
+   a gate, 40 dB                1409     0.00 to 40.00    3.8e-06    7.1e-15     20.9619
+   a compressor, 3 dB made up   1457     0.00 to 14.02    2.4e-06    3.6e-15      0.4625
+   an expander                  1480     0.00 to 40.00    3.8e-06    7.1e-15      2.8527
+   a limiter, 48 ahead          1491     0.00 to 26.94    2.5e-06    3.6e-15      0.0000
+
+   With a band that looks ahead the holder keeps the others back by 48 frames, so their readings are of a
+   frame the chain writes 48 frames later, and the limiter's of the one it wrote.
 

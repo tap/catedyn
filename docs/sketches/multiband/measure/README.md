@@ -22,7 +22,7 @@ is no Hexagon toolchain here and no figure for it.
 | `gains.cpp` | The whole's response with the bands at unlike gains |
 | `ceiling.cpp` | Bands each held to a level: by how much their sum passes it (MC9) |
 | `dry.cpp` | A dry path beside the chain, and a dry gain inside each band (MC11) |
-| `bands.cpp` | A look-ahead limiter, a gate, a level, mono compressors, mid and side (MC5, MC6, MC10, MC12) |
+| `bands.cpp` | A look-ahead limiter, a gate, a level, mono compressors, mid and side (MC5, MC6, MC10, MC12), and each stage's reading beside the gain its band shows (MC13, MC22, MC27; `reading.h`) |
 | `motion.cpp` | A crossover moved, a band bypassed, a make-up changed, under a signal (MC4) |
 | `times.cpp` | One attack and release in every band, and what a wideband threshold does in a band |
 | `tails.cpp` | Latency, tails, flush, and a sample that is not finite |
@@ -83,6 +83,20 @@ open, which LR8 did not. `compressor | gain` mutes and solos (MC5), over a ramp 
 `parallel{compressor<S, 1>, compressor<S, 1>}` in a band unlinks its channels, and mid and side is a `mix`
 either side of the multiband, flat when idle (MC6).
 
+**What a band's reading says** (the same file, F; MC22, MC27). `reductions()` of a chain whose four bands hold a
+gate, a compressor, an expander and another compressor, read after each of 1,500 calls of 64 frames of noise that
+swells from -80 dB to full scale, is each band's gain on the frame it wrote last within 3.8e-06 dB in `float` and
+7.1e-15 in `double`: the gate's over its whole range, 0 to 40 dB, make-up left out. The gate's reading is of its band
+and not of the whole: shut, it reads 40.00 dB while a hum of 50 Hz loses 38.73 of the chain at LR4, since the band
+above holds that much of it in its skirt, and 40.00 at LR8 (C).
+
+**Beside a band that looks ahead the readings are not of one frame.** The holder keeps the other bands' output back
+by the limiter's 48 frames, and a state holds what its band wrote last: so the limiter's reading is of the frame the
+chain wrote last, and the others' of one that leaves the chain 48 frames later. Against the chain's last frame the
+gate's was then up to 20.96 dB off, as it opened, the expander's 2.85 and the compressor's 0.46. The alias is
+compressors alone, none of which looks ahead, and has none of this; a multiband written by hand with a look-ahead
+limiter in a band does, and a meter drawn from it leads the sound by the holder's wait.
+
 **A crossover moved** (`out/motion.txt`, MC4). Two things add. The filters' own part is what a ramp cures:
 from 100 Hz and 1 kHz to 2 and 12 kHz, idle, at LR4, a step's largest jump is 0.5 dB under the tone's peak
 and a ramp of 480 frames' 26.9 dB under. The bands' part is not: the band a tone enters has not heard it, so
@@ -117,8 +131,9 @@ tone's settled one, dB, the worst of 25 tones and four phases, every band 4:1 ab
 
   So at LR4 twenty attacks are enough, under the 4.51 that is there at rest; at LR8 a hundred are not quite.
 
-So a host that moves a crossover writes the form that ramps (MC4), for the jump. A knob turned over a tenth of
-a second and back, or a second, a design ahead of each buffer (B), dB of the tone's settled peak. The jump is the
+So a host that moves a crossover writes the form that ramps (MC4), for the jump, and with each design the length of
+its ramp, which that form always takes (MC40). A knob turned four octaves
+up and back in a tenth of a second in all, or in a second, a design ahead of each buffer (B), dB of the tone's settled peak. The jump is the
 largest between two frames over the tone's own slope at its settled level, so while the bands compress it holds the
 slope of a tone that passes louder too; the click has the tone taken out whatever its level, y[n] -
 2 cos(w) y[n-1] + y[n-2], less what it is at rest:
@@ -137,7 +152,8 @@ the step's, the bands' part being the larger. And:
 - it makes a far move as many small ones, a twelfth of an octave or less a buffer, over twenty attacks or more
   at LR4 and longer at LR8;
 - it does not make one far step: the filters' overshoot is there idle too, 9.9 dB at LR4 downward here, and
-  up to 6.68 times a tone's peak in catenae's design (its 10.1);
+  catenae's design has met 6.68 times a tone's peak, in `double`, at two bands of LR8 sent from 15,000 to 100 Hz
+  (its 10.1), and claims no bound;
 - the static form with a design ahead of each buffer is the alternative, for a host that can hear the
   jumps above and accept them.
 
@@ -185,8 +201,8 @@ has left there:
 | LR8, a port | 4.06 | 5.18 | 6.01 | 6.58 | 7.07 |
 | LR8, the sum, and dB left | 4.82, 10.4 | 6.53, 7.8 | 8.05, 6.0 | 9.41, 4.6 | 10.58, 3.6 |
 
-More bands and a higher order leave less, and at LR8 from 14 bands the sum passes 16 at rest, with no make-up at
-all (A). The largest over those of the six layouts whose top crossover is not past 20 kHz:
+More bands and a higher order leave less, and at LR8, over these layouts, from 14 bands the sum passes 16 at rest, with no make-up at
+all (A); catenae's audit of 2026-12-25 finds a layout that does at ten (its finding 31). The largest over those of the six layouts whose top crossover is not past 20 kHz:
 
 | The sum, full scales, and dB left | 8 bands | 10 | 12 | 14 | 16 |
 |---|---|---|---|---|---|
@@ -215,6 +231,7 @@ Each test is `Limits.<name>` in `test_limits.cpp`, in `float` and `double`, but 
 | A crossover moved while the bands compress lets a tone through until the band it enters has attacked, by as much as the reduction it had and the filters' overshoot: in a far step at LR4, 13 dB over its settled peak up and 16 down with 13.5 dB of reduction, 23 and 24 with 25.5. A ramp cures the jump, and the peak only in part, and at LR8 a short one can raise it; moving slowly cures both. | `MovedCrossoverOvershootsAsTheBandsAttack` (4:1 above -24 dB, both ways, and the click of a step against 480 frames of ramp; the rest `out/motion.txt`, C to E) |
 | A band's make-up changes at once with its design, so by a step of 1 - 10^(-dM/20) of the band. | `MakeUpStepsAtOnce` |
 | A stage in a band hears its neighbours' skirts: at LR4 a tone two octaves past a crossover is 48 dB down and can hold a gate open. | `GateInABandHearsItsNeighbours` (the skirt's level too) |
+| Each band's reading is its last frame's gain; beside a band that looks ahead the others' are of a frame the chain has not written yet, that many frames early. | `AReadingIsOfTheFrameItsBandWroteLast` |
 | A band hears its band's level, under the whole's: a wideband threshold in every band reduces a programme less. | `WidebandThresholdReducesLessInABand` |
 | The latency is a nominal of the crossover's with a deviation about as large; the practical tail counts the make-up at 0 dB, and has room for some 3 dB at LR2, 21 at LR4 and 62 at LR8. | `PracticalFlushIsLongEnough` (no exact latency, the deviation as a part of the nominal, the flush, and 18 dB of make-up at two bands LR2 heard at -114.2 dBFS after it; the room at each order is `out/tails.txt`, C) |
 | A sample that is not finite makes every band of its channel NaN until a reset, and the channels that share its bands lose the reduction it gave them. | `NotFiniteReachesEveryBandOfItsChannel` (the first half) |
@@ -227,10 +244,11 @@ gains (`UnlikeBandsStayBetweenTheirGains`); a band of two mono compressors reduc
 (`UnlinkedChannelsAreReducedApart`); and a `mix` either side of the multiband compresses the side and leaves the
 mid (`MidAndSideIsFlatWhenIdleAndReducesItsOwn`).
 
-## What rests on catenae's open numbers
+## What rests on catenae's sketch
 
-The ramped form and its second argument, the bands in phase at even orders alone, and the holder's
-alignment are catenae's sketch as it stands, under the numbers of its design still awaiting the
-maintainer (MB26 to MB71; MB42 for the static form that a constant design does not become, MB46 for how near two
-crossovers can be). MC4's reason does not hold as worded (MB42): the static form is cheaper, and a constant
-design does not fold into it.
+The crossover's two forms, a ramp's length always written, the bands in phase at even orders alone, and the holder's
+alignment by type, as its design of 2026-12-25 has them, all answered (its 1.2). Its change since these were first
+recorded, a resting loop in each form (MB42), moved no figure here: every program prints what it printed, but for what
+`bands.cpp` was given to say of the readings. They are built with contraction off, where the two forms at rest
+are the same bits. That the static form is the cheaper is its state, its code and a comparison a run, and not
+that a constant folds into it: in a chain a constant crossover counts what a hidden one does (`../count/README.md`).

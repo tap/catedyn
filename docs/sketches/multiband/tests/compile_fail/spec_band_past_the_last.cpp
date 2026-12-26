@@ -14,6 +14,7 @@ constexpr std::size_t band = 3;
 
 constexpr auto spec = catedyn_sketch::multiband_compressor_spec<3>{}.with_band(band, catedyn::compressor_spec{});
 
+
 int main() {
     return spec.band[0].ratio > 1.0 ? 0 : 1;
 }

@@ -46,12 +46,12 @@ namespace {
         using split                   = sketch::crossover<S, Ch, Bands, Order, Form>;
         using comp                    = catedyn::compressor<S, Ch>;
         const auto               spec = busy<Bands>().with_crossover(corners<Bands>());
-        const auto               made = designer::from_spec(spec).value();
+        const auto               made = made_of<designer>(spec).value();
         std::array<S, Bands - 1> at{};
         for (std::size_t s = 0; s + 1 < Bands; ++s) {
             at[s] = static_cast<S>(corners<Bands>()[s]);
         }
-        const auto written = split::from_spec(sketch::crossover_spec<S, Bands>{}.with_frequency(at)).value()
+        const auto written = split_of<split>(sketch::crossover_spec<S, Bands>{}.with_frequency(at))
                              | sketch::each_band{comp::from_spec(spec.band[I]).value()...}
                              | sketch::band_sum<S, Ch, Bands>{};
         const auto in = noise<S>(3000, Ch);
@@ -82,10 +82,9 @@ namespace {
     template <typename S, std::size_t Ch, std::size_t Bands, std::size_t Order, redesign Form>
     void idle_is_the_sum() {
         const auto spec = idle<Bands>();
-        const auto made = multiband_compressor_designer<S, Ch, Bands, Order, Form>::from_spec(spec).value();
-        const auto sum =
-            sketch::crossover<S, Ch, Bands, Order, Form>::from_spec(spec.template crossovers_in<S>()).value()
-            | sketch::band_sum<S, Ch, Bands>{};
+        const auto made = made_of<multiband_compressor_designer<S, Ch, Bands, Order, Form>>(spec).value();
+        const auto sum  = split_of<sketch::crossover<S, Ch, Bands, Order, Form>>(spec.template crossovers_in<S>())
+                         | sketch::band_sum<S, Ch, Bands>{};
         const auto in = noise<S>(3000, Ch);
         EXPECT_TRUE(same_bits(run_to_the_end(made, in, 3, 300), run_to_the_end(sum, in, 5, 64)))
             << Bands << " bands of " << Ch << " at order " << Order;
@@ -169,6 +168,16 @@ namespace {
         const auto& held = chain_t::template stage_state<bands>(memory->state);
         EXPECT_GT(catedyn_sketch::reduction_db<comp>(bands::template stage_state<1>(held)),
                   catedyn_sketch::reduction_db<comp>(bands::template stage_state<0>(held)));
+
+        // And by a number at run time, through the converts: the same setter, the same readings (MC22).
+        auto        numbered = chain;
+        std::size_t knob     = 1; // a host's, and no constant
+        set_band(numbered, knob, next);
+        EXPECT_TRUE(same_bits(run(numbered, in, 64), run(set, in, 64)));
+        const std::array<float, 3> every = reductions<chain_t>(memory->state);
+        EXPECT_EQ(every[0], catedyn_sketch::reduction_db<comp>(bands::template stage_state<0>(held)));
+        EXPECT_EQ(every[1], catedyn_sketch::reduction_db<comp>(bands::template stage_state<1>(held)));
+        EXPECT_EQ(every[2], catedyn_sketch::reduction_db<comp>(bands::template stage_state<2>(held)));
     }
 
     // MC14's shape: the holder and the compressors run in Q4.27 between two converts today; the

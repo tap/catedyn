@@ -1,0 +1,19 @@
+The counts and the images here beside 0427320's (moved.py).
+
+host: 111 rows in both, 22 new, 0 gone; every checksum the same; 111 counts the same
+
+m4-softfp: 80 rows in both, 22 new, 0 gone; every checksum the same; 80 counts the same
+   images: 13 of 13 the same in every size and at the gate, 8 new
+
+m4f: 80 rows in both, 22 new, 0 gone; every checksum the same; 80 counts the same
+   images: 13 of 13 the same in every size and at the gate, 8 new
+
+m33: 80 rows in both, 22 new, 0 gone; every checksum the same; 80 counts the same
+   images: 11 of 13 the same in every size and at the gate, 8 new
+      mb3_ramps_spec: text 26984 to 27008; text_over_none 19676 to 19700
+      mb5_ramps_spec: text 29536 to 29560; text_over_none 22228 to 22252
+
+m55: 80 rows in both, 22 new, 0 gone; every checksum the same; 80 counts the same
+   images: 11 of 13 the same in every size and at the gate, 8 new
+      mb3_ramps_spec: text 22476 to 22500; text_over_none 15164 to 15188
+      mb5_ramps_spec: text 25116 to 25140; text_over_none 17804 to 17828

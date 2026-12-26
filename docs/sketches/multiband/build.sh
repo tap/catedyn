@@ -5,6 +5,7 @@
 #
 #   ./build.sh [-B DIR] PART...        PART is tests, or any other directory here that holds a
 #                                      CMakeLists.txt, or all
+#   ./build.sh [-B DIR] -r PART...     builds the parts' counted workloads alone (mb_rows_PART)
 #   ./build.sh [-B DIR] -t             prints the tree these settings name, and builds nothing
 #
 # It configures one tree for each compiler, check level and key, under DIR: catedyn's library, the
@@ -31,6 +32,7 @@ set -eu
 here=$(cd "$(dirname "$0")" && pwd)
 build=${MB_BUILD:-${TMPDIR:-/tmp}/catedyn-sketch-multiband}
 print_tree=0
+rows=0
 while [ $# -gt 0 ]; do
     case "$1" in
     -B)
@@ -39,6 +41,10 @@ while [ $# -gt 0 ]; do
         ;;
     -t)
         print_tree=1
+        shift
+        ;;
+    -r)
+        rows=1
         shift
         ;;
     -h | --help)
@@ -129,6 +135,10 @@ grep "mb: " "$tree.configure.log" || true
 
 status=0
 for part in $parts; do
+    if [ "$rows" = 1 ]; then
+        cmake --build "$tree" -j "$jobs" --target "mb_rows_$part" || exit 1
+        continue
+    fi
     cmake --build "$tree" -j "$jobs" --target "mb_part_$part" || exit 1
     [ "${TESTS:-1}" != 0 ] || continue
     [ -x "$tree/$part/mb_${part}_tests" ] || [ -f "$tree/$part/CTestTestfile.cmake" ] || continue

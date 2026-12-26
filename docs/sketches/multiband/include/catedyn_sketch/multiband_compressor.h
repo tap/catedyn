@@ -2,7 +2,8 @@
 
 /// @file multiband_compressor.h
 /// @brief `multiband_compressor<S, Ch, Bands, Order, Redesign>`: a crossover, a compressor a band and
-/// the bands' sum, the type of a chain; its parts' types; and what makes one.
+/// the bands' sum, the type of a chain; its parts' types; what makes one; and what sets a band and
+/// reads every band by a number known at run time.
 ///
 /// Throwaway (docs/sketches/multiband). The type is an alias (MC2), as `catedyn::broadcast_chain`'s
 /// is, over catenae's sketch:
@@ -15,7 +16,19 @@
 /// so every contract of the chain is its own. `multiband_compressor_types<...>` names the parts by
 /// which a chain's stages are found: `crossover`, `bands` (the holder), `compressor` (each band's) and
 /// `chain`. `multiband_compressor_designer<...>` makes one: from a spec, with the first status where a
-/// part refuses; from designs; or from tables, a constant expression in either form.
+/// part refuses; from designs; or from tables, a constant expression in either form. The form that
+/// ramps takes the length of its ramps in each, always written, 0 for a jump, and what leaves it out
+/// does not compile (MC40, MC21); the form that steps takes none, and what gives it one does not
+/// compile.
+///
+/// `set_band(chain, b, design)` gives band b a compressor's design, and `reductions<Chain>(state)`
+/// reads every band's reduction, dB, the lowest band first (MC22). Both find the chain's one holder
+/// of bands themselves, so they serve the alias, a multiband written by hand, and either with stages
+/// before or after it: a limiter, or a convert at each end, the multiband among them under a name or
+/// in a chunk of its own too. A chain's state is a type inside it that does not say which chain, and
+/// C++ deduces none, so `reductions` is told the chain's type, as `reduction_db<Stage>()` is the
+/// stage's. `reductions(state)`, as MC22 words it, is here too, and compiles where catenae's chain state
+/// names its chain, a line of catenae's (`patch/chain_type.patch`).
 ///
 /// The order is even: an odd order's bands are not in phase, so a band's gain would turn the sum's
 /// phase (MC3). `float` and `double`. The shape in q31 and q15, Q4.27 between two converts (MC14), is
@@ -25,13 +38,18 @@
 #ifndef CATEDYN_SKETCH_MULTIBAND_COMPRESSOR_H
 #define CATEDYN_SKETCH_MULTIBAND_COMPRESSOR_H
 
+#include <array>
+#include <cstddef>
 #include <cstdint>
+#include <tuple>
 #include <type_traits>
 #include <utility>
 
 #include "catedyn/compressor.h"
 #include "catedyn_sketch/multiband_design.h"
+#include "catedyn_sketch/reduction.h"
 #include "catenae/convert.h"
+#include "catenae/named.h"
 #include "catenae/stage.h"
 #include "sketch/multiband.h"
 
@@ -176,29 +194,40 @@ namespace catedyn_sketch {
         using band_numbers     = std::array<typename band_design::numbers_type, formed::bands>; ///< a table's
 
         /// The chain for `spec`, or the first status: the crossover's designer's, then each band's
-        /// compressor's designer's from the lowest band. The ramping form's takes the length of its
-        /// ramps, in frames, whose refusal comes before either; at 0, when none is written, it jumps.
-        /// Outside the audio path.
+        /// compressor's designer's from the lowest band. The static form's: the form that ramps is asked
+        /// for with its length. Outside the audio path.
         static catenae::expected<chain_type, catenae::status> from_spec(const spec_type& spec) noexcept {
-            return with_crossover(crossover_design::from_spec(spec.template crossovers_in<work>()), spec);
+            static_assert(!k_ramps, "catedyn: a multiband compressor that ramps takes its ramps' length: write "
+                                    "from_spec(spec, ramp_frames); 0 jumps");
+            if constexpr (k_ramps) {
+                static_cast<void>(spec);
+                return catenae::unexpected(catenae::status::unsupported);
+            }
+            else {
+                return with_crossover(crossover_design::from_spec(spec.template crossovers_in<work>()), spec);
+            }
         }
 
-        template <bool R = k_ramps, std::enable_if_t<R, int> = 0>
+        /// The same of the form that ramps, over `ramp_frames` frames, 0 a jump: a length that is refused
+        /// comes before the crossovers and the bands.
         static catenae::expected<chain_type, catenae::status> from_spec(const spec_type& spec,
                                                                         std::uint32_t    ramp_frames) noexcept {
-            return with_crossover(crossover_design::from_spec(spec.template crossovers_in<work>(), ramp_frames), spec);
+            static_assert(k_ramps, "catedyn: a multiband compressor that steps takes no ramp: one that ramps is "
+                                   "redesign::ramps");
+            if constexpr (k_ramps) {
+                return with_crossover(crossover_design::from_spec(spec.template crossovers_in<work>(), ramp_frames),
+                                      spec);
+            }
+            else {
+                static_cast<void>(spec);
+                static_cast<void>(ramp_frames);
+                return catenae::unexpected(catenae::status::unsupported);
+            }
         }
 
-        template <typename Frames, bool R = k_ramps, std::enable_if_t<!R, int> = 0>
-        static catenae::expected<chain_type, catenae::status> from_spec(const spec_type&, Frames) noexcept {
-            static_assert(
-                sizeof(Frames) == 0,
-                "catedyn: a multiband compressor that steps takes no ramp: one that ramps is redesign::ramps");
-            return catenae::unexpected(catenae::status::unsupported);
-        }
-
-        /// The lowest band whose compressor `spec` is refused for, and `Bands` where none is: which band
-        /// a status of `from_spec()` is about, or that it is the crossover's. It designs the bands again
+        /// The lowest band whose compressor `spec` is refused for, and `Bands` where none is, whatever
+        /// `from_spec()` returned: its status is that band's only where the ramp's length and the
+        /// crossovers are taken, which `crossover_design::from_spec()` says. It designs the bands again
         /// and keeps none. Outside the audio path.
         static std::size_t refused_band(const spec_type& spec) noexcept {
             for (std::size_t b = 0; b < formed::bands; ++b) {
@@ -209,24 +238,60 @@ namespace catedyn_sketch {
             return formed::bands;
         }
 
-        /// The chain of a crossover's design and a compressor's a band.
+        /// The chain of a crossover's design and a compressor's a band. The ramping form's crossover's
+        /// design is `{filter, ramp_frames}`, so its length is written there.
         static constexpr chain_type from_designs(const crossover_design& split, const band_designs& band) noexcept {
             return assembled(split, band, std::make_index_sequence<formed::bands>{});
         }
 
+        /// A filter with no length, given to the form that ramps: this overload exists to refuse it.
+        template <bool R = k_ramps, std::enable_if_t<R, int> = 0>
+        static constexpr chain_type from_designs(const filter_design& split, const band_designs& band) noexcept {
+            static_assert(!R, "catedyn: a multiband compressor that ramps takes its ramps' length: write "
+                              "from_designs({filter, ramp_frames}, bands); 0 jumps");
+            return from_designs(crossover_design{split, 0}, band);
+        }
+
+        /// A ramp's length, given to the form that steps: this overload exists to refuse it.
+        template <bool R = k_ramps, std::enable_if_t<!R, int> = 0>
+        static constexpr chain_type
+        from_designs(const sketch::ramped_crossover_design<work, formed::bands, formed::order>& split,
+                     const band_designs&                                                        band) noexcept {
+            static_assert(R, "catedyn: a multiband compressor that steps takes no ramp: one that ramps is "
+                             "redesign::ramps");
+            return from_designs(split.filter, band);
+        }
+
         /// The chain of a table: each crossover's `g`, the crossover's numbers and each compressor's,
         /// checked as each design's own `from_table()` checks them. A table that fails is no constant. The
-        /// ramping form's jumps, its ramps 0 frames long: one with a length is from_designs() of
-        /// `crossover_design{words, frames}`.
+        /// static form's: the form that ramps is asked for with its length.
         static constexpr chain_type from_table(const typename filter_design::gs_type& g,
                                                const catenae::svf_numbers& numbers, const band_numbers& band) noexcept {
-            const filter_design words = filter_design::from_table(g, numbers);
+            static_assert(!k_ramps, "catedyn: a multiband compressor that ramps takes its ramps' length: write "
+                                    "from_table(g, numbers, bands, ramp_frames); 0 jumps");
             if constexpr (k_ramps) {
-                return from_designs(crossover_design{words, 0},
+                return from_table(g, numbers, band, 0);
+            }
+            else {
+                return from_designs(crossover_design::from_table(g, numbers),
+                                    designs_of(band, std::make_index_sequence<formed::bands>{}));
+            }
+        }
+
+        /// The same of the form that ramps, over `ramp_frames` frames, 0 a jump. A length its designer
+        /// refuses is a table that fails.
+        static constexpr chain_type from_table(const typename filter_design::gs_type& g,
+                                               const catenae::svf_numbers& numbers, const band_numbers& band,
+                                               std::uint32_t ramp_frames) noexcept {
+            static_assert(k_ramps, "catedyn: a multiband compressor that steps takes no ramp: one that ramps is "
+                                   "redesign::ramps");
+            if constexpr (k_ramps) {
+                return from_designs(crossover_design::from_table(g, numbers, ramp_frames),
                                     designs_of(band, std::make_index_sequence<formed::bands>{}));
             }
             else {
-                return from_designs(words, designs_of(band, std::make_index_sequence<formed::bands>{}));
+                static_cast<void>(ramp_frames);
+                return from_table(g, numbers, band);
             }
         }
 
@@ -266,6 +331,200 @@ namespace catedyn_sketch {
                                                       std::remove_const_t<decltype(stages)>>::around(stages);
         }
     };
+
+
+    namespace detail {
+
+        /// Whether `Band` is set by a `Design`, its `design_type`.
+        template <typename Band, typename Design, typename = void>
+        struct takes_design : std::false_type {};
+
+        template <typename Band, typename Design>
+        struct takes_design<Band, Design, std::void_t<typename Band::design_type>>
+        : std::is_same<typename Band::design_type, Design> {};
+
+        /// Whether `T` is catenae's holder of bands, aligned either way and named or not, and its bands.
+        template <typename T>
+        struct holder_facts {
+            static constexpr bool is_holder = false;
+        };
+
+        template <typename... Bands>
+        struct holder_facts<sketch::each_band<Bands...>> {
+            static constexpr bool        is_holder = true;
+            static constexpr std::size_t bands     = sizeof...(Bands);
+
+            template <std::size_t I>
+            using band_t = std::tuple_element_t<I, std::tuple<Bands...>>;
+
+            /// Whether every band is set by a `Design`.
+            template <typename Design>
+            static constexpr bool take = (takes_design<Bands, Design>::value && ...);
+
+            /// Whether every band has a reading.
+            static constexpr bool read = (has_reduction<Bands>::value && ...);
+        };
+
+        template <typename... Bands>
+        struct holder_facts<sketch::each_band_by_caller<Bands...>> : holder_facts<sketch::each_band<Bands...>> {};
+
+        template <typename Name, typename Stage>
+        struct holder_facts<catenae::named<Name, Stage>> : holder_facts<Stage> {};
+
+        /// Where the bands of `T` are: how many holders it has, and what finds the one. This is what is no
+        /// chain, which is a holder itself or has none.
+        template <typename T>
+        struct holder_in {
+            static constexpr bool        is_chain = false;
+            static constexpr std::size_t holders  = holder_facts<T>::is_holder ? 1 : 0;
+            using holder                          = T;
+        };
+
+        /// The same of a chain of `Stages`: the holders among them and in the chains among them, and the
+        /// first stage that is one or has one.
+        template <typename... Stages>
+        struct holder_among {
+            static constexpr bool        is_chain = true;
+            static constexpr std::size_t holders  = (holder_in<Stages>::holders + ...);
+
+            static constexpr std::size_t first() noexcept {
+                constexpr std::array<bool, sizeof...(Stages)> has{{(holder_in<Stages>::holders != 0)...}};
+                for (std::size_t i = 0; i < has.size(); ++i) {
+                    if (has[i]) {
+                        return i;
+                    }
+                }
+                return 0;
+            }
+
+            static constexpr std::size_t place = first();
+            using inside                       = std::tuple_element_t<place, std::tuple<Stages...>>;
+            using holder                       = typename holder_in<inside>::holder;
+        };
+
+        template <typename... Stages>
+        struct holder_in<catenae::chain<Stages...>> : holder_among<Stages...> {};
+
+        template <std::size_t Chunk, typename... Stages>
+        struct holder_in<catenae::chunked_chain<Chunk, Stages...>> : holder_among<Stages...> {};
+
+        /// The chain a chain's state names, where it does.
+        template <std::size_t Chunk, typename... Stages>
+        struct holder_in<catenae::chain_body<Chunk, Stages...>> : holder_among<Stages...> {};
+
+        template <typename Name, typename Stage>
+        struct holder_in<catenae::named<Name, Stage>> : holder_in<Stage> {};
+
+        /// That there is one holder, said once for both functions.
+        template <std::size_t Holders>
+        constexpr bool one_holder() noexcept {
+            static_assert(Holders != 0,
+                          "catedyn: set_band() and reductions() are of a chain that holds a multiband, or "
+                          "of its holder of bands: there is none among these stages or in a chain among "
+                          "them; one inside another stage, a parallel, is passed itself");
+            static_assert(Holders < 2, "catedyn: a chain of two multibands: set_band() and reductions() take the one "
+                                       "that is meant, its holder or a chain of its own, catenae::stage<I>(chain)");
+            return Holders == 1;
+        }
+
+        template <typename Holder, typename Design, std::size_t... I>
+        constexpr void set_band_in(Holder& holder, std::size_t band, const Design& design,
+                                   std::index_sequence<I...>) noexcept {
+            ((I == band ? catenae::apply_design<I>(holder, design) : static_cast<void>(0)), ...);
+        }
+
+        /// The same through whatever chains stand around the holder.
+        template <typename T, typename Design>
+        constexpr void set_band_through(T& at, std::size_t band, const Design& design) noexcept {
+            using found = holder_in<T>;
+            if constexpr (found::is_chain) {
+                set_band_through(catenae::stage<found::place>(at), band, design);
+            }
+            else {
+                set_band_in(at, band, design, std::make_index_sequence<holder_facts<T>::bands>{});
+            }
+        }
+
+        template <typename Holder, std::size_t... I>
+        constexpr auto reductions_in(const catenae::state_of<Holder>& state, std::index_sequence<I...>) noexcept {
+            using facts = holder_facts<Holder>;
+            using reading =
+                decltype(reduction_db<typename facts::template band_t<0>>(Holder::template stage_state<0>(state)));
+            return std::array<reading, sizeof...(I)>{
+                {reduction_db<typename facts::template band_t<I>>(Holder::template stage_state<I>(state))...}};
+        }
+
+        template <typename T>
+        constexpr auto reductions_through(const catenae::state_of<T>& state) noexcept {
+            using found = holder_in<T>;
+            if constexpr (found::is_chain) {
+                return reductions_through<typename found::inside>(T::template stage_state<found::place>(state));
+            }
+            else {
+                return reductions_in<T>(state, std::make_index_sequence<holder_facts<T>::bands>{});
+            }
+        }
+
+    } // namespace detail
+
+
+    /// Gives band `band` of a multiband, the lowest 0, a design, between calls: the number is a run-time
+    /// one, as a knob's is. `chain` holds one multiband, itself or in a chain among its stages, or is the holder
+    /// of its bands. It is the
+    /// band's own `set_design()` and changes that band alone; the design is of the format the bands run in. A
+    /// band past the last reaches the handler, nothing set, and is no constant expression.
+    template <typename Chain, typename Design>
+    constexpr void set_band(Chain& chain, std::size_t band, const Design& design) noexcept {
+        constexpr bool k_moves = !std::is_const<Chain>::value;
+        static_assert(k_moves, "catedyn: set_band() changes the chain it is given, and this one is const");
+        if constexpr (k_moves) {
+            using found = detail::holder_in<Chain>;
+            if constexpr (detail::one_holder<found::holders>()) {
+                using facts           = detail::holder_facts<typename found::holder>;
+                constexpr bool k_take = facts::template take<Design>;
+                static_assert(k_take,
+                              "catedyn: set_band() sets whichever band its number says, so every band is set by "
+                              "this type of design: a multiband compressor's by compressor_design<W>, W the "
+                              "format its bands run in");
+                if constexpr (k_take) {
+                    catenae::check_always(band < facts::bands, catenae::check::argument_out_of_range);
+                    detail::set_band_through(chain, band, design);
+                }
+            }
+        }
+    }
+
+
+    /// Every band's `reduction_db()`, the lowest band first, from the state of a `Chain` that holds one
+    /// multiband, or from its holder's: what each band applied to the last frame of the last call, dB, 0 for
+    /// none, in `double` for bands in `double` and in `float` for every other. Between calls, on the chain's
+    /// thread, after a reset; a reduction shorter than a buffer may pass unread.
+    template <typename Chain>
+    constexpr auto reductions(const catenae::state_of<Chain>& state) noexcept {
+        using found = detail::holder_in<std::remove_const_t<Chain>>;
+        if constexpr (detail::one_holder<found::holders>()) {
+            using facts = detail::holder_facts<typename found::holder>;
+            static_assert(facts::read, "catedyn: reductions() reads bands that are each a compressor, a limiter, an "
+                                       "expander or a gate");
+            if constexpr (facts::read) {
+                return detail::reductions_through<std::remove_const_t<Chain>>(state);
+            }
+            else {
+                return std::array<float, sketch::crossover_max_bands>{}; // refused: nothing more is said
+            }
+        }
+        else {
+            return std::array<float, sketch::crossover_max_bands>{}; // refused: nothing more is said
+        }
+    }
+
+
+    /// The same from the state alone, where it names the chain it is of as `chain_type`: with catenae's chain as it
+    /// stands none does, and this takes no call (`patch/chain_type.patch`).
+    template <typename State, typename Chain = typename State::chain_type>
+    constexpr auto reductions(const State& state) noexcept {
+        return reductions<Chain>(state);
+    }
 
 
 } // namespace catedyn_sketch

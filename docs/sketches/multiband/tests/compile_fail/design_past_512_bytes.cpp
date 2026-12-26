@@ -15,6 +15,7 @@ constexpr std::size_t order = 14;
 
 using designer = catedyn_sketch::multiband_compressor_designer<float, 2, 16, order>;
 
+
 int main() {
     return designer::from_spec(designer::spec_type{}).has_value() ? 0 : 1;
 }

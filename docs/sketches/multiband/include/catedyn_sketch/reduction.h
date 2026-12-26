@@ -1,16 +1,18 @@
 // Copyright 2026 Timothy Place
 
 /// @file reduction.h
-/// @brief `reduction_db<Stage>(state)`: the gain reduction a compressor, a limiter or an expander
-/// applied to the last frame it wrote, in dB (MC13).
+/// @brief `reduction_db<Stage>(state)`: the gain reduction a compressor, a limiter, an expander or a
+/// gate applied to the last frame it wrote, in dB (MC13, MC23, MC27).
 ///
 /// Throwaway (docs/sketches/multiband). It is what `Stage::reduction_db(state)` of
 /// `patch/reduction.patch` returns, for a tree without the patch. Each stage's state holds the number
 /// at the end of a call already: y, what the frame's gain was taken from, exp(M - y) in the
 /// compressor and exp(-y) in the others, floating in nepers and in fixed point in bits as Q7.24.
 ///
-/// - The compressor's and the expander's `reduced`, the detector's second one-pole. The compressor's
-///   make-up M is left out: it is the design's and not a reduction.
+/// - The compressor's, the expander's and the gate's `reduced`, the detector's second one-pole. The
+///   compressor's make-up M is left out: it is the design's and not a reduction. The gate's is what its
+///   frame was cut by and not whether it is open: `is_open()` turns true at the first loud frame and
+///   this falls from there at the attack.
 /// - The limiter's `released`, the larger of the look-ahead's mean and the release. It is of the frame
 ///   the stage wrote, which came in its latency earlier; a peak in the line is not in it yet. What
 ///   the last hold takes at the ceiling is left out: a few last bits under one design, and after a
@@ -18,12 +20,14 @@
 ///   frames levelled for the old one leave the line.
 ///
 /// Positive is a cut and 0 is none. After a reset it is 0 for a compressor and a limiter, and the
-/// range for an expander, which rests closed. A call of no frame and a new design leave it. It is read
-/// between calls on the chain's thread, and a reduction shorter than a buffer may pass unread (MC13).
+/// range for an expander and a gate, which rest closed. A call of no frame and a new design leave it. It
+/// is read between calls on the chain's thread, and a reduction shorter than a buffer may pass unread
+/// (MC13).
 ///
 /// An infinite sample is held as the detector holds it: a compressor's number is infinite until a
-/// reset and a limiter's falls from above 1,000 dB at its release. A detector takes a NaN as silence, so
-/// the number then says nothing of an output that is not one. `sanitize` ahead of the chain prevents both.
+/// reset, a limiter's falls from above 1,000 dB at its release, and an expander and a gate open on it.
+/// A detector takes a NaN as silence, so the number then says nothing of an output that is not one.
+/// `sanitize` ahead of the chain prevents both.
 ///
 /// `double` for a stage in `double` and `float` for every other, so reading one links no software
 /// `double`; on a core with no FPU it is a software `float` multiply.
@@ -48,6 +52,17 @@ namespace catedyn_sketch {
 
         template <typename State>
         struct has_released<State, std::void_t<decltype(std::declval<const State&>().released)>> : std::true_type {};
+
+        template <typename State, typename = void>
+        struct has_reduced : std::false_type {};
+
+        template <typename State>
+        struct has_reduced<State, std::void_t<decltype(std::declval<const State&>().reduced)>> : std::true_type {};
+
+        /// Whether `reduction_db<Stage>()` reads `Stage`: whether the library's would have the member.
+        template <typename Stage>
+        struct has_reduction : std::integral_constant<bool, has_reduced<catenae::state_of<Stage>>::value
+                                                                || has_released<catenae::state_of<Stage>>::value> {};
 
         /// dB a neper, 20 / ln 10; and dB a bit, 20 log10 2.
         template <typename T>

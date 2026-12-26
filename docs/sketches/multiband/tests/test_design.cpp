@@ -54,7 +54,8 @@ namespace {
     void default_is_made() {
         constexpr multiband_compressor_spec<Bands> spec{};
         EXPECT_TRUE((multiband_compressor_designer<S, 2, Bands, Order>::from_spec(spec).has_value()));
-        EXPECT_TRUE((multiband_compressor_designer<S, 2, Bands, Order, redesign::ramps>::from_spec(spec).has_value()));
+        EXPECT_TRUE(
+            (multiband_compressor_designer<S, 2, Bands, Order, redesign::ramps>::from_spec(spec, 480).has_value()));
         EXPECT_EQ((multiband_compressor_designer<S, 2, Bands, Order>::refused_band(spec)), Bands);
     }
 
@@ -126,6 +127,14 @@ namespace {
         EXPECT_EQ(steps::from_spec(good.with_crossover(0, k_nan)).error(), status::invalid_argument);
         EXPECT_EQ(steps::refused_band(good.with_crossover(0, k_nan)), 3u) << "no band's: the crossover's";
 
+        // It says which band is bad, whatever the status is of: here a crossover is refused before band 0.
+        const auto crossover_first = good.with_crossover(1, 0.6).with_band(0, bad_knee);
+        EXPECT_EQ(steps::from_spec(crossover_first).error(), status::out_of_range) << "the crossover's";
+        EXPECT_EQ(steps::refused_band(crossover_first), 0u);
+        EXPECT_EQ(steps::crossover_design::from_spec(crossover_first.crossovers_in<float>()).error(),
+                  status::out_of_range)
+            << "which is how the two are told apart";
+
         // The ramp's length before the crossovers.
         EXPECT_EQ(ramps::from_spec(both.with_crossover(0, k_nan), (1u << 24) + 1).error(), status::out_of_range);
         EXPECT_EQ(ramps::from_spec(both.with_crossover(0, k_nan), 1u << 24).error(), status::invalid_argument);
@@ -136,36 +145,49 @@ namespace {
         EXPECT_TRUE((multiband_compressor_designer<double, 2, 3>::from_spec(near).has_value()));
     }
 
-    // A ramping form takes its length beside the spec, holds it in its crossover's design, and jumps
-    // where none is written.
+    // The form that ramps takes its length beside the spec and holds it in its crossover's design. 0 may be
+    // written, a jump; nothing without one compiles (compile_fail/ramps_*.cpp, MC40, MC21), and no such chain is
+    // made with nothing written at all.
     TEST(design, TheRampsLengthIsTheCrossoversDesigns) {
         using ramps       = multiband_compressor_designer<float, 2, 3, 4, redesign::ramps>;
         using types       = multiband_compressor_types<float, 2, 3, 4, redesign::ramps>;
         const auto spec   = multiband_compressor_spec<3>{};
         const auto ten_ms = ramps::from_spec(spec, 480).value();
-        const auto jumps  = ramps::from_spec(spec).value();
+        const auto jumps  = ramps::from_spec(spec, 0).value();
+        static_assert(!std::is_default_constructible<types::chain>::value, "no chain of no design");
+        static_assert(!std::is_default_constructible<ramps::crossover_design>::value, "and no design of no length");
         EXPECT_EQ(catenae::stage<types::crossover>(ten_ms).design().ramp_frames, 480u);
         EXPECT_EQ(catenae::stage<types::crossover>(jumps).design().ramp_frames, 0u);
+
+        // Empty braces in the length's place are a written 0, and a filter changed keeps the length its design has.
+        const auto split  = catenae::stage<types::crossover>(ten_ms).design();
+        const auto braces = ramps::from_spec(spec, {}).value();
+        EXPECT_EQ(catenae::stage<types::crossover>(braces).design().ramp_frames, 0u);
+        EXPECT_EQ((ramps::crossover_design{split.filter, {}}.ramp_frames), 0u);
+        EXPECT_EQ(split.with_filter(split.filter).ramp_frames, 480u);
     }
 
     constexpr auto k_steps = multiband_compressor_designer<float, 2, 3>::from_table(
         mb_test::three_bands_g, mb_test::three_bands_numbers, mb_test::three_bands_compressors);
+    constexpr auto k_jumps = multiband_compressor_designer<float, 2, 3, 4, redesign::ramps>::from_table(
+        mb_test::three_bands_g, mb_test::three_bands_numbers, mb_test::three_bands_compressors, 0);
     constexpr auto k_ramps = multiband_compressor_designer<float, 2, 3, 4, redesign::ramps>::from_table(
-        mb_test::three_bands_g, mb_test::three_bands_numbers, mb_test::three_bands_compressors);
+        mb_test::three_bands_g, mb_test::three_bands_numbers, mb_test::three_bands_compressors, 480);
     static_assert(std::is_same<decltype(k_steps), const multiband_compressor<float, 2, 3>>::value,
                   "the chain, constant");
 
-    // The ramping form of a table jumps; one with a length is made from the two designs, a constant too.
+    // The form that ramps is a constant of a table and a length (MC40), and of the parts' designs, the length in
+    // the crossover's.
     using ramping_types     = multiband_compressor_types<float, 2, 3, 4, redesign::ramps>;
     using ramping_designer  = multiband_compressor_designer<float, 2, 3, 4, redesign::ramps>;
     constexpr auto k_ten_ms = ramping_designer::from_designs(
-        ramping_designer::crossover_design{
-            ramping_designer::filter_design::from_table(mb_test::three_bands_g, mb_test::three_bands_numbers), 480},
+        {ramping_designer::filter_design::from_table(mb_test::three_bands_g, mb_test::three_bands_numbers), 480},
         {{ramping_designer::band_design::from_table(mb_test::three_bands_compressors[0]),
           ramping_designer::band_design::from_table(mb_test::three_bands_compressors[1]),
           ramping_designer::band_design::from_table(mb_test::three_bands_compressors[2])}});
-    static_assert(catenae::stage<ramping_types::crossover>(k_ramps).design().ramp_frames == 0, "a table's jumps");
-    static_assert(catenae::stage<ramping_types::crossover>(k_ten_ms).design().ramp_frames == 480, "and this ramps");
+    static_assert(catenae::stage<ramping_types::crossover>(k_jumps).design().ramp_frames == 0, "a jump, written");
+    static_assert(catenae::stage<ramping_types::crossover>(k_ramps).design().ramp_frames == 480, "a table's ramps");
+    static_assert(catenae::stage<ramping_types::crossover>(k_ten_ms).design().ramp_frames == 480, "a design's");
 
     /// Whether two numbers are one, or on a target whose maths library rounds apart, within two last bits.
     bool alike(float a, float b) {
@@ -197,7 +219,18 @@ namespace {
 #if !defined(CATENAE_TEST_EMULATED)
         EXPECT_TRUE(same_bits(run(k_steps, in, 64), run(made, in, 64)));
 #endif
+        EXPECT_TRUE(same_bits(run(k_steps, in, 64), run(k_jumps, in, 64)));
         EXPECT_TRUE(same_bits(run(k_steps, in, 64), run(k_ramps, in, 64)));
+        EXPECT_TRUE(same_bits(run(k_steps, in, 64), run(k_ten_ms, in, 64)));
+    }
+
+    // A length its designer refuses is a table that fails, at run time the handler's.
+    TEST(design, ATablesLengthIsCheckedAsItsWordsAre) {
+        CATENAE_EXPECT_CHECK(catenae::check::table_rejected, static_cast<void>(ramping_designer::from_table(
+                                                                 mb_test::three_bands_g, mb_test::three_bands_numbers,
+                                                                 mb_test::three_bands_compressors, (1u << 24) + 1)));
+        CATENAE_EXPECT_NO_CHECK(static_cast<void>(ramping_designer::from_table(
+            mb_test::three_bands_g, mb_test::three_bands_numbers, mb_test::three_bands_compressors, 1u << 24)));
     }
 
 } // namespace

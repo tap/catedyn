@@ -3,16 +3,16 @@
 /// @file bands.cpp
 /// @brief Another stage in a band: a look-ahead limiter the holder aligns, a gate's look-ahead that
 /// cannot be written there, a gate in the low band, a level after a compressor to mute and solo by,
-/// channels detected apart, and mid and side.
+/// channels detected apart, and mid and side; and what each stage that has a reading says of its band
+/// beside the gain that band's output shows.
 ///
 /// Throwaway (docs/sketches/multiband). Each is catenae's multiband over catedyn's stages.
 
-#include "catedyn/gate.h"
-#include "catedyn/limiter.h"
 #include "catenae/delay.h"
 #include "catenae/gain.h"
 #include "catenae/mix.h"
 #include "catenae/parallel.h"
+#include "reading.h"
 #include "support.h"
 
 namespace {
@@ -168,20 +168,22 @@ namespace {
         using chain = std::remove_const_t<decltype(c)>;
         player<chain> p(c);
         bool          was_open[2] = {false, false};
+        double        read[2]     = {0.0, 0.0};
         const auto    out         = p.run(in, 64, [&](std::size_t at) {
             const auto& low = std::decay_t<decltype(c.template stage<1>())>::template stage_state<0>(
                 chain::template stage_state<1>(p.state()));
             if (at == 71936 || at == 119936) {
                 was_open[at == 71936 ? 0 : 1] = decltype(gate)::is_open(low);
+                read[at == 71936 ? 0 : 1]     = catedyn_sketch::reductions<chain>(p.state())[0];
             }
         });
         const auto    flat        = player<std::remove_const_t<decltype(open)>>(open).run(in);
         const auto    at          = [&](double hz, std::size_t from, std::size_t to) {
             return db(std::abs(tone_in(out, hz, from, to)) / std::abs(tone_in(flat, hz, from, to)));
         };
-        std::printf("   LR%lu   %5.0f dB   %-6s %7.2f  %8.4f      %-6s %7.2f  %8.4f  %8.4f\n", count(Order), voice_db,
-                    was_open[0] ? "open" : "shut", at(50.0, 48000, 72000), at(1000.0, 48000, 72000),
-                    was_open[1] ? "open" : "shut", at(50.0, 96000, 120000), at(60.0, 96000, 120000),
+        std::printf("   LR%lu   %5.0f dB   %-6s %6.2f %7.2f  %8.4f      %-6s %6.2f %7.2f  %8.4f  %8.4f\n", count(Order),
+                    voice_db, was_open[0] ? "open" : "shut", read[0], at(50.0, 48000, 72000), at(1000.0, 48000, 72000),
+                    was_open[1] ? "open" : "shut", read[1], at(50.0, 96000, 120000), at(60.0, 96000, 120000),
                     at(1000.0, 96000, 120000));
     }
 
@@ -189,14 +191,16 @@ namespace {
         std::printf(
             "C. A gate in the low band, gate_spec{} (opens at -50 dB, closes 6 below, 40 dB of range), the other two\n"
             "   idle compressors, 250 Hz and 4 kHz: a hum of 50 Hz at -60 dB and a tone of 1 kHz of the level named,\n"
-            "   and from frame 72,000 a kick's 60 Hz at -12 dB. Each against the same chain with no gate, dB.\n\n"
-            "           the tone   before the kick: the hum  the tone      in it: the hum  the kick  the tone\n");
+            "   and from frame 72,000 a kick's 60 Hz at -12 dB. Each against the same chain with no gate, dB; `reads` is\n"
+            "   the band's reduction, reductions()[0], positive a cut.\n\n"
+            "           the tone   before the kick:  reads  the hum  the tone     in it:  reads  the hum  the kick  the tone\n");
         gated<4>(-30.0);
         gated<4>(-12.0);
         gated<8>(-12.0);
         std::printf(
             "\n   At LR4 the tone two octaves above the crossover is 48 dB down in the low band, and at -12 dB it and the\n"
-            "   hum hold open a gate that the tone's start opened: a gate in a band hears its neighbours' skirts.\n\n");
+            "   hum hold open a gate that the tone's start opened: a gate in a band hears its neighbours' skirts. The\n"
+            "   reading is of the gate's band; the hum loses less at LR4, since the middle band's skirt holds some of it.\n\n");
     }
 
     void section_mute() {
@@ -319,6 +323,33 @@ namespace {
             db(off / peak(q)), got[0] + 6.0, got[1] + 6.0);
     }
 
+    template <std::size_t Ahead>
+    void readings() {
+        constexpr const char* k_stage[] = {"a gate, 40 dB", "a compressor, 3 dB made up", "an expander",
+                                           Ahead == 0 ? "a compressor, the same" : "a limiter, 48 ahead"};
+        const auto            single    = readings_beside<float, Ahead>(96000);
+        const auto            twice     = readings_beside<double, Ahead>(96000);
+        for (std::size_t b = 0; b < 4; ++b) {
+            std::printf("   %-27s %5lu   %6.2f to %5.2f   %8.1e   %8.1e   %9.4f\n", k_stage[b], count(single[b].calls),
+                        single[b].least, single[b].most, single[b].own, twice[b].own, twice[b].now);
+        }
+        std::printf("\n");
+    }
+
+    void section_readings() {
+        std::printf(
+            "F. The reading of each stage that has one, in the chain, reductions(), against the gain its band's output\n"
+            "   shows: four bands, 200, 1,000 and 5,000 Hz, noise that swells from -80 dB to full scale and back every\n"
+            "   24,000 frames, read after every call of 64. The furthest apart, dB: of the frame the band wrote last, and\n"
+            "   of the frame the chain wrote last.\n\n"
+            "                               calls   the readings       its last, float and double   the chain's\n");
+        readings<0>();
+        readings<48>();
+        std::printf(
+            "   With a band that looks ahead the holder keeps the others back by 48 frames, so their readings are of a\n"
+            "   frame the chain writes 48 frames later, and the limiter's of the one it wrote.\n\n");
+    }
+
 } // namespace
 
 int main() {
@@ -329,5 +360,6 @@ int main() {
     section_gate();
     section_mute();
     section_channels();
+    section_readings();
     return 0;
 }

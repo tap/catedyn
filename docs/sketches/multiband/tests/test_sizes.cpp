@@ -39,10 +39,14 @@ namespace {
                     count(sizeof(multiband_compressor_spec<5>)));
     }
 
-    /// The bytes of a crossover's design, which catenae's sketch refuses past a stage's 512.
-    template <typename S, std::size_t Order, std::size_t... I>
-    std::size_t refused_at(const char* format, std::index_sequence<I...>) {
-        constexpr std::array<std::size_t, sizeof...(I)> bytes{{sizeof(sketch::crossover_design<S, I + 2, Order>)...}};
+    /// The design a chain's crossover holds in its form, whose bytes catenae's sketch refuses past a stage's 512.
+    template <typename S, std::size_t Bands, std::size_t Order, redesign Redesign>
+    using design_of = std::conditional_t<Redesign == redesign::ramps, sketch::ramped_crossover_design<S, Bands, Order>,
+                                         sketch::crossover_design<S, Bands, Order>>;
+
+    template <typename S, redesign Redesign, std::size_t Order, std::size_t... I>
+    std::size_t refused_at(const char* format, const char* form, std::index_sequence<I...>) {
+        constexpr std::array<std::size_t, sizeof...(I)> bytes{{sizeof(design_of<S, I + 2, Order, Redesign>)...}};
         std::size_t                                     refused = 0;
         std::size_t                                     first   = 0;
         for (std::size_t i = 0; i < bytes.size(); ++i) {
@@ -50,27 +54,31 @@ namespace {
             first = first == 0 && bytes[i] > 512 ? i + 2 : first;
         }
         if (refused == 0) {
-            std::printf("[ tests ] a design past 512 bytes, %-6s order %2lu: none, to 16 bands\n", format,
+            std::printf("[ tests ] a design past 512 bytes, %-6s %s, order %2lu: none, to 16 bands\n", format, form,
                         count(Order));
         }
         else {
             EXPECT_EQ(refused, 17 - first) << "from a count of bands up";
-            std::printf("[ tests ] a design past 512 bytes, %-6s order %2lu: from %lu bands, of %lu bytes\n", format,
-                        count(Order), count(first), count(bytes[first - 2]));
+            std::printf("[ tests ] a design past 512 bytes, %-6s %s, order %2lu: from %lu bands, of %lu bytes\n",
+                        format, form, count(Order), count(first), count(bytes[first - 2]));
         }
         return refused;
     }
 
-    template <typename S, std::size_t... I>
-    void refused_shapes(const char* format, std::index_sequence<I...>) {
-        const std::size_t all = (refused_at<S, 2 * I + 2>(format, std::make_index_sequence<15>{}) + ...);
-        std::printf("[ tests ] a design past 512 bytes, %-6s: %lu shapes of 120\n", format, count(all));
+    template <typename S, redesign Redesign, std::size_t... I>
+    void refused_shapes(const char* format, const char* form, std::index_sequence<I...>) {
+        const std::size_t all =
+            (refused_at<S, Redesign, 2 * I + 2>(format, form, std::make_index_sequence<15>{}) + ...);
+        std::printf("[ tests ] a design past 512 bytes, %-6s %s: %lu shapes of 120\n", format, form, count(all));
     }
 
-    // Which even orders and counts of bands the alias takes and catenae's crossover does not.
+    // Which even orders and counts of bands the alias takes and catenae's crossover does not, in each form: the
+    // one that ramps holds its length beside the filter.
     TEST(sizes, TheShapesPast512BytesArePrinted) {
-        refused_shapes<float>("float", std::make_index_sequence<8>{});
-        refused_shapes<double>("double", std::make_index_sequence<8>{});
+        refused_shapes<float, redesign::steps>("float", "steps", std::make_index_sequence<8>{});
+        refused_shapes<float, redesign::ramps>("float", "ramps", std::make_index_sequence<8>{});
+        refused_shapes<double, redesign::steps>("double", "steps", std::make_index_sequence<8>{});
+        refused_shapes<double, redesign::ramps>("double", "ramps", std::make_index_sequence<8>{});
     }
 
     /// The configurations of each shape at 16 bands form: a chain's size is not a stage's budget.

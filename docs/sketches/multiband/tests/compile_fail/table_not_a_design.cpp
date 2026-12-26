@@ -17,6 +17,7 @@ constexpr catedyn::compressor_numbers<float> idle = {0.0f, 0.0f, 0.0f, 0.0f, 0.0
 constexpr auto chain = catedyn_sketch::multiband_compressor_designer<float, 2, 2>::from_table(
     g, {4.0f, 0.5f, 100, 50, 0.0f}, {{idle, idle}});
 
+
 int main() {
     return sizeof chain == 0;
 }

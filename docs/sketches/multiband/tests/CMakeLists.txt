@@ -16,3 +16,11 @@ if(NOT CMAKE_CROSSCOMPILING)
     set_tests_properties(tests.compile_fail PROPERTIES LABELS tests
         ENVIRONMENT "CATENAE_ROOT=${CATENAE_ROOT};CATEDYN_ROOT=${CATEDYN_ROOT};GENERATED=${CMAKE_BINARY_DIR}/catedyn/catenae/generated/include")
 endif()
+
+# What setting a band by a number costs (set_band_cost.sh): counted from a Release tree.
+foreach(_bands IN ITEMS 3 6)
+    foreach(_does IN ITEMS nothing place number read)
+        string(TOUPPER ${_does} _DOES)
+        mb_add_workload(tests ${_does}_b${_bands} SOURCES set_band_main.cpp DEFINITIONS MB_BANDS=${_bands} MB_DOES=MB_${_DOES})
+    endforeach()
+endforeach()

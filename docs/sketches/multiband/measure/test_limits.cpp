@@ -17,6 +17,7 @@
 #include "catenae/mix.h"
 #include "catenae/parallel.h"
 #include "dry_path.h"
+#include "reading.h"
 #include "support.h"
 
 namespace {
@@ -265,6 +266,27 @@ namespace {
         EXPECT_FALSE(open(split_of<S, 1, 3, 4>(k_wide), -30.0));
         EXPECT_TRUE(open(split_of<S, 1, 3, 4>(k_wide), -12.0));
         EXPECT_FALSE(open(split_of<S, 1, 3, 8>(k_wide), -12.0));
+    }
+
+    // Each band's reading is the gain of the frame it wrote last, a gate's among them; beside a band that looks
+    // ahead the others' is of a frame the holder has not let out yet.
+    TYPED_TEST(Limits, AReadingIsOfTheFrameItsBandWroteLast) {
+        using S            = TypeParam;
+        const double bound = std::is_same<S, float>::value ? 2e-5 : 1e-11;
+        const auto   level = readings_beside<S, 0>(24000);
+        const auto   ahead = readings_beside<S, 48>(24000);
+        for (std::size_t b = 0; b < 4; ++b) {
+            EXPECT_GT(level[b].calls, 300u);
+            EXPECT_GT(level[b].most, 10.0) << "band " << b << " reduces";
+            EXPECT_LT(level[b].own, bound) << "band " << b;
+            EXPECT_EQ(level[b].own, level[b].now);
+            EXPECT_LT(ahead[b].own, bound) << "band " << b << " beside a look-ahead";
+        }
+        EXPECT_GT(ahead[0].now, 1.0) << "the gate's reading is ahead of what the chain wrote";
+        EXPECT_LT(ahead[3].now, bound) << "the limiter's is of what it wrote";
+        report("the_gate_s_reading_in_its_band_at_most_dB", level[0].most);
+        report("and_its_furthest_from_the_last_frame_s_gain_dB", level[0].own);
+        report("beside_a_limiter_48_ahead_from_the_frame_the_chain_wrote_dB", ahead[0].now);
     }
 
     // A band hears its own band's level: one wideband threshold in every band reduces less.

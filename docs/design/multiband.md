@@ -2,48 +2,50 @@
 
 # The multiband compressor: a crossover, a compressor a band, and their sum
 
-**Status: a first draft of 2026-12-25, over the maintainer's answers of 2026-12-23 (MC1 to MC16) and
-a throwaway sketch. It has not been audited and it awaits him; nothing in the library has changed
-for it. Section 12 lists the choices it made that no answer covers, MC17 to MC43.** It is one
-decision, numbered when it lands (Y18 is the next free number today).
+**Status: a draft of 2026-12-25, over the maintainer's answers of 2026-12-23 (MC1 to MC16) and a
+throwaway sketch, answered by him the same day (MC17 to MC43) and revised by his answers. It has not
+been audited, and it awaits his decision; nothing in the library has changed for it. Section 12 has
+one choice the revision raised, MC44.** It is one decision, numbered when it lands (Y18 is the next
+free number today).
 
 This is the last of the roadmap's four (`PLAN.md` section 8, Y11), brought forward by catenae's
 MB19. It stands on a crossover, a holder of bands and a band sum that catenae does not have yet:
-they are designed in catenae's `docs/design/multiband.md`, a first draft of 2026-12-24 whose own
-choices MB26 to MB71 await him too. What is catenae's is said there and referred to here; "catenae's
-5.7" is that document's section 5.7. Where this design rests on a choice that awaits him, it names
-it.
+they are designed in catenae's `docs/design/multiband.md`, revised by his answers of the same day,
+whose rows are MB1 to MB73. What is catenae's is said there and referred to here; "catenae's 5.7" is
+that document's section 5.7.
 
 Section 1 is what the maintainer settled. Sections 2 to 11 are the design, each choice he made
 marked with its row, as (MC3). Section 12 is what awaits him, and sections 13 to 15 are the pull
 requests, what would stop the work, and what this design has not done. Where this document and
 `PLAN.md` disagree, `PLAN.md` is right.
 
-It is written over catedyn's `main` at `5325b65`, whose pin is catenae's `44caed9`. Its numbers come
+It is written over catedyn's `main` at `834fdea`, whose pin is catenae's `44caed9`. Its numbers come
 from `docs/sketches/multiband/`, which builds over catenae's own sketch by path, at catenae's
-`ab42a87`: one commit past its `main` of that day, `41e22bc`, holding catenae's design and its
-sketch. A later change to that sketch can move these numbers, so they are of that commit; the sketch
-goes with this work's last pull request, as `PLAN.md` section 2 has it. A number below names the
-record that holds it, a file under that directory. Its tests are built with contraction off, its
-measurements are at 48 kHz, and it was run on the host and on the four Cortex-M keys. There is no
-Hexagon toolchain where it was written, and no figure for Hexagon anywhere below.
+`4df664a`: its revised design and sketch, over its `main` at `1cad190`. A later change to that
+sketch can move these numbers, so they are of that commit; the sketch goes with this work's last
+pull request, as `PLAN.md` section 2 has it. A number below names the record that holds it, a file
+under that directory. Its tests are built with contraction off, its measurements are at 48 kHz, and
+it was run on the host and on the four Cortex-M keys. There is no Hexagon toolchain where it was
+written, and no figure for Hexagon anywhere below.
 
 | Record | The command, from `docs/sketches/multiband` |
 |---|---|
 | `tests/out/tests-*.txt`, `compile-fail.txt` | `RECORD=1 ./build.sh tests`, with `CXX=clang++-18`, `LEVEL=audit` or `KEY=m4f` and the other keys; `RECORD=1 tests/compile_fail.sh` |
-| `patch/out/observer.txt` | `BATTERY=1 patch/prove.sh` |
+| `patch/out/observer.txt`, `chain-type.txt` | `BATTERY=1 patch/prove.sh`; `BATTERY=1 patch/prove_chain_type.sh` |
 | `measure/out/curve.txt` and its siblings | `measure/run.sh`, or `measure/run.sh curve` for one |
 | `measure/out/measure-*.txt`, `compile-fail.txt` | `RECORD=1 ./build.sh measure`; `measure/compile_fail.sh` |
-| `count/out/tables.txt` | `count/run.sh` for each key, then `python3 -B count/table.py`; section 2 of it is `tables 2` |
+| `count/out/tables.txt` | `count/run.sh` for each key, then `python3 -B count/table.py`; section 2 of it is `tables 2`. `moved.txt`: `python3 -B count/moved.py 0427320` |
 
-## 1. What was settled on 2026-12-23
+## 1. What was settled
+
+### 1.1 On 2026-12-23
 
 | Row | What was settled |
 |---|---|
 | MC1 | **Which processor**: a mix and mastering compressor, N independent bands, a compressor each, and their sum. Nothing ahead of the split and nothing after the sum is part of it. |
 | MC2 | **How it ships**: an alias template over the chain's type (`crossover \| each_band \| band_sum`) and one spec, `multiband_compressor_spec<Bands>`, the crossovers and a `compressor_spec` a band, with a maker that returns the chain or a status. A band is reached through catenae's holder. |
 | MC3 | **Counts and orders**: any count and any even order catenae's crossover has. The battery at 2 bands (against `tests/test_multiband.cpp`), 3, 4, 5 and 6 in LR4 and at 3 in LR8; the ratchet's rows and the probe at 3 and 5; the example, the notebook and the C ABI's entries at 3. Odd orders refused in the alias. |
-| MC4 | **The crossover's form by default is steps**, his own choice over the recommendation, which was ramps. The short spelling is the cheap form, as `biquad` is to `ramped_biquad`; a constant design folds into it; a host that moves a crossover writes `redesign::ramps` or hears the step. |
+| MC4 | **The crossover's form by default is steps**, his own choice over the recommendation, which was ramps. The short spelling is the cheap form, as `biquad` is to `ramped_biquad`; a constant design folds into it (but see section 1.3); a host that moves a crossover writes `redesign::ramps` or hears the step. |
 | MC5 | **A band is its compressor alone.** Bypass is a design that does nothing, a ratio of 1 and no make-up. Mute and solo are not shipped; the page shows a band written as `compressor \| gain`. Whether the make-up should ramp is a question of its own (catedyn issue 15). |
 | MC6 | **Channels are linked within a band**, as in every catedyn stage. Channels detected apart, or mid and side, are a composition the page shows. |
 | MC7 | **No detection across bands**: each band hears itself alone. Coupling is recorded as a later question. |
@@ -57,23 +59,49 @@ Hexagon toolchain where it was written, and no figure for Hexagon anywhere below
 | MC15 | **Presets are tables in `examples/`**, a three-band and a five-band chain as constants, each checked against `from_spec()` by a test. The library's headers hold none. |
 | MC16 | **Where it stands**: its design now, its implementation after catenae's holder lands (MB19). C9 waits for catedyn's first pull request on the holder, in `float` and `double`. Left out, each with its home: a linear-phase split (catenae's, on its roadmap after CQ, **his addition**); coupling; a key (the ducker's design); look-ahead and a ramped make-up (the compressor's own); an upward form; a dynamic equaliser; a band count chosen at run time (refused, MB11). |
 
-**Two facts MC4 did not have.** He chose steps before either sketch existed. Neither fact reopens
-his choice; he should have both in front of him.
+### 1.2 On 2026-12-25
 
-- **A constant design does not fold into the static form.** catenae's sketch runs both forms'
-  resting frames through one function held out of line, and a constant crossover costs there what a
-  hidden one does, to 0.0 % on all five keys (catenae's 5.7 and MB42). In this chain a constant is
-  still seen by the *compressors*: a constant chain of three bands counts 9.0 % less than a hidden
-  one on the host and 1.4 to 2.2 % less on the boards (`tables 4`). The static form is still the
-  cheaper one: at three stereo bands `ramps` at rest counts at most 0.7 % more in calls of 64 frames
-  and up to 4.3 % more in calls of one, has 28 bytes more state, and at `-Os` on the M4F 4,480 bytes
-  of code against 3,200 (`tables 4`, `6`, `10` and `11`).
-- **A step between distant designs is worse than a click.** It can put 6.68 times a tone's peak at
-  the crossover's sum: two bands of LR8 sent from 15,000 to 100 Hz (catenae's 10.1). In Q4.27 it can
-  pass a band port's 16 full scales: at four bands 24.99 at LR8 and 13.97 at LR4
-  (`measure/out/fixed.txt`, C), and at ten 40.49 and 23.31, with 45.25 and 26.25 at the sum
-  (catenae's 11). So LR4 passes 16 too, at ten bands and not at four. Section 5.3 says what the
-  compressors add to it.
+He answered every choice the draft had left. Three are his choice over the draft, MC22, MC27 and
+MC40; the rest are as drafted.
+
+| Row | What was settled |
+|---|---|
+| MC17 | The page tells a host that moves a crossover to write `ramps`, with a length near the time between its designs, and to make a far move of small ones, over twenty attacks or more at LR4 and longer at LR8. |
+| MC18, MC19 | The default is `compressor_spec{}` in every band, one pair of times among it, at the crossovers of catenae's default. |
+| MC20 | A bypass's design writes short times too, on the page. No function makes one. |
+| MC21, MC40 | **MC40 his choice over the draft, in both libraries.** On the ramping form a ramp's length is always written, the last argument of `from_spec()` and of `from_table()`; without it nothing compiles, and 0 may be written. On the static form a length does not compile. One spec serves both. |
+| MC22 | **His choice over the draft.** catedyn provides `set_band(chain, b, design)`, which sets band b's compressor design with b known at run time, and `reductions(state)`, an array of `Bands` readings. |
+| MC23 | The reading is `reduction_db(state)`, positive for a cut, the make-up left out, in `float` but for a stage in `double`. |
+| MC24 | The page shows no leveler ahead of the split. |
+| MC25, MC26 | That the practical tail does not count a make-up, and that the limiter's reading leaves out its last hold, are Limits. |
+| MC27 | **His choice over the draft.** The gate has the reading too: four stages, `compressor`, `limiter`, `expander` and `gate`. |
+| MC28, MC29 | LR4 is the order by default. Crossovers close together are made, and the card gives the bound. |
+| MC30, MC42 | The presets come with the pages, their values chosen on programmes and put to him. The first pull request on the holder holds the rows' tables alone, so C9 waits for no listening. |
+| MC31, MC32 | The two rows compress, with a make-up, and hold their chain as a constant; a third is the designer's worst call. The probe holds the rows' tables, and `from_spec()` is in `designers`. |
+| MC33, MC41 | `tests/test_multiband.cpp` stays, in the new image. The names are kept: `multiband_compressor`, `multiband_compressor_spec`, `multiband_compressor_types`, `multiband_compressor_designer` with `from_designs()`, `from_table()` and `refused_band()`; the headers `multiband_design.h` and `multiband_compressor.h`, and the document `multiband.sdoc`; and the example, the C ABI's section, the notebook and the page of section 10.4. |
+| MC34 | Until catenae's sixth pull request the alias refuses an order it does not have, in catedyn's words. A crossover's design past 512 bytes is refused in catenae's. |
+| MC35 | The crossovers are `double` in the spec and are rounded to the format before they are checked. The refusals run ramp, crossovers, bands from the lowest. A place past the last goes to the handler. |
+| MC36 | The reading lands first, a pull request of its own. |
+| MC37 | An attorney reads US 9,768,751, 9,749,741 and 10,755,722 before catedyn ships in a product, beside the four of the broadcast chain's (`broadcast.md`, B26 and B35). |
+| MC38, MC39 | In fixed point the default form stays `steps`, one spelling for every format, with a Limit, and the card and the page tell a fixed-point host that moves a crossover to write `ramps`. A sum that can saturate at rest is a Limit too, the shape made. |
+| MC43 | The tables' printer is a program beside the battery, checked by CTest on the hosted Linux leg. |
+
+### 1.3 Of MC4's two reasons, one holds
+
+- **A constant does not fold into the static form in a chain.** `crossover | band_sum` as a constant
+  counts there what a hidden one does, to a tenth of an instruction a frame on all five keys, so none
+  of what a constant chain of this type saves is their own. With every band compressing the chain
+  saves 9.0 % at three bands on the host and 1.4 to 2.2 % on the boards. On the boards that is within a
+  third of what three compressors alone save; on the host it is 4.7 times as much, the rest being in
+  the holder around them, for a reason that was not looked into (`tables 4`; catenae's 5.7).
+- **The static form is the cheap one.** At three stereo bands `ramps` at rest counts at most 0.7 %
+  more in calls of 64 frames and up to 4.3 % more in calls of one, has 28 bytes more state, and at
+  `-Os` on the M4F 4,480 bytes of code against 3,200 (`tables 6`, `10` and `11`).
+
+What a step can do is in sections 5.3 and 7. A tone has met 6.68 times its own peak at the crossover's
+sum, in `double`, at two bands of LR8 sent from 15,000 to 100 Hz (catenae's 10.1), and no bound is
+claimed: from higher up it is more, by catenae's audit (section 15). In Q4.27 a step can put a band's
+port past its 16 full scales.
 
 ## 2. Scope, sources, and what the work changes
 
@@ -84,8 +112,9 @@ his choice; he should have both in front of him.
 through an all-pass, flat in magnitude. It is the second chain catedyn ships, after the broadcast
 chain, and the first that puts its stages in a holder of catenae's.
 
-It ships with the reading of MC13, a change to three stages that stands without it. What it leaves
-out is MC16's list, of which only a key would change this chain's type (MC8).
+It ships with the reading of MC13 and MC27, a change to four stages that stands without it, and with
+two functions that reach its bands by number (MC22). What it leaves out is MC16's list, of which
+only a key would change this chain's type (MC8).
 
 ### 2.2 Sources
 
@@ -155,18 +184,19 @@ search (MC37).
 
 ### 2.4 What the work changes
 
-- **Three stages gain a static member**, `reduction_db(state)` (section 6). No bit of any output and
+- **Four stages gain a static member**, `reduction_db(state)` (section 6). No bit of any output and
   no instruction of any `run()` moves.
 - **The pin moves** past catenae's holder, and with it four lines of catedyn's own: `compressor`,
   `expander`, `gate` and `agc` say which of their stages is exempt from D54's 512 bytes, and need a
-  second line beside each (catenae's 7.6 and MB68).
-- **New**: a header for the spec, one for the alias and its designer, a requirement document and a
-  test image. The designer is a template over two compiled designers, catenae's crossover's and
-  catedyn's compressor's, so nothing new is compiled.
+  second line beside each (catenae's 7.6, MB68).
+- **New**: `include/catedyn/multiband_design.h`, the spec; `include/catedyn/multiband_compressor.h`,
+  the parts' types, the alias, the designer, `set_band()` and `reductions()`;
+  `requirements/multiband.sdoc`; and a test image. The designer is a template over two compiled
+  designers, catenae's crossover's and catedyn's compressor's, so nothing new is compiled.
 - **The records** of section 10.5, the roadmap's order among them.
 
-The sketch uses no `catenae/detail/` header and no `catenae::detail` name, so nothing is asked of
-catenae's public surface but the new stages.
+The sketch uses no `catenae/detail/` header and no `catenae::detail` name. It asks one thing of
+catenae beside the new stages, a line in a chain's state (MC44).
 
 ## 3. The chain
 
@@ -183,26 +213,35 @@ band_sum<S, Ch, Bands>>`, with no wrapper (MC2). A chain written out by hand is 
 the same bits, and with every band idle it is `crossover | band_sum` bit for bit
 (`tests/out/tests-host-g++-boundary.txt`, `test_chain.cpp`). `multiband_compressor_types` names what
 a stage is found by, `crossover`, `compressor` and `bands`, the holder, as `broadcast_types` does.
-The names in `catenae::` are its design's (MB21, MB70), which the sketch spells `sketch::`.
+The names in `catenae::` are its design's (MB70), which the sketch spells `sketch::`.
 
 **What is refused**, in catedyn's words, each message alone: a format that is not `float` or
 `double` until section 7's part lands, no channel, bands outside 2 to 16, and an order that is not
-even (MC3). Sixteen is catenae's MB50, which awaits him. catenae's second pull request has orders 4
-and 8 alone and its sixth the rest, so until the pin moves past that the alias takes those two
-(MC34). A shape within these can still be refused in catenae's words, its crossover's design being
-past 512 bytes (`tests/out/compile-fail.txt`). It is 5 of the 120 shapes in `float` and 41 in
-`double`, from these counts of bands up (`tests/out/tests-host-g++-boundary.txt`):
+even (MC3). Sixteen is catenae's (MB50). catenae's second pull request has orders 4 and 8 alone and
+its sixth the rest, so until the pin moves past that the alias takes those two (MC34). A shape
+within these can still be refused in catenae's words, its crossover's design being past 512 bytes
+(`tests/out/compile-fail.txt`). On the static form it is 5 of the 120 shapes in `float` and 41 in
+`double`. The ramping form's design holds its length too, 8 bytes more on the host, and there it is 7
+and 45. They are refused on the host from these counts of bands up
+(`tests/out/tests-host-g++-boundary.txt`):
 
-| Order | 2, 4 | 6 | 8 | 10 | 12 | 14 | 16 |
-|---|---:|---:|---:|---:|---:|---:|---:|
-| `float` | none | none | none | none | none | 14 | 15 |
-| `double` | none | 12 | 14 | 9 | 10 | 8 | 8 |
+| Order | 2 | 4 | 6 | 8 | 10 | 12 | 14 | 16 |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| `float`, `steps` | none | none | none | none | none | none | 14 | 15 |
+| `float`, `ramps` | none | none | none | none | 16 | none | 13 | 15 |
+| `double`, `steps` | none | none | 12 | 14 | 9 | 10 | 8 | 8 |
+| `double`, `ramps` | 16 | none | 11 | 13 | 9 | 10 | 7 | 8 |
+
+On the four boards, whose designs are smaller, both forms have the rows of `steps`
+(`tests/out/tests-m4f-boundary.txt`). So six shapes that ramp, 13 bands of LR8 in `double` among them,
+compile for a board and not for the host. The card gives the host's rows.
 
 ### 3.2 Its size, latency, tail and rest
 
-Bytes, stereo (`tests/out/tests-host-g++-boundary.txt`; the boards' configurations are 12 bytes
-smaller in `float` at three and five bands and 20 at two, four and six, and 8 smaller in `double`,
-`tests/out/tests-m4f-boundary.txt`):
+Bytes, stereo, the static form (`tests/out/tests-host-g++-boundary.txt`). The boards' configurations
+are 12 bytes smaller in `float` at three and five bands and 20 at two, four and six, and 8 smaller in
+`double` (`tests/out/tests-m4f-boundary.txt`). The ramping form's are 8 bytes larger than the table's
+on the host, where the boards' are 16, 24 and 8 smaller:
 
 | | Configuration | State | Workspace |
 |---|---:|---:|---:|
@@ -247,7 +286,8 @@ struct multiband_compressor_spec {
 It is an aggregate with catenae's setters, which here take a place too: `with_crossover()` takes
 every crossover, one by its place, or a list of catenae's bands, whose crossovers are the geometric
 means of neighbours; `with_band()` takes every band's spec, one spec for every band, or one band's
-by its place. A place past the last reaches the handler, and is no constant expression.
+by its place. A place past the last reaches the handler with `argument_out_of_range`, and is no
+constant expression.
 
 ```cpp
 const auto spec = catedyn::multiband_compressor_spec<3>{}
@@ -258,8 +298,8 @@ const auto spec = catedyn::multiband_compressor_spec<3>{}
 **Its default** (CAT-STAGE-027) is a `compressor_spec{}` in every band, 4:1 above -18 dB at 480 and
 4,800 frames with no make-up, between the crossovers of catenae's `crossover_spec{}`, log-even
 between 100 Hz and 10 kHz at 48 kHz: 316 and 3,162 Hz at three bands and 178, 562, 1,778 and 5,623
-at five (`tests/out/tests-host-g++-boundary.txt`). The crossovers are catenae's MB47, which awaits
-him; the rest is MC18. A spec is 160 bytes at three bands and is not a stage's configuration.
+at five (`tests/out/tests-host-g++-boundary.txt`). The crossovers are catenae's MB47, the rest MC18.
+A spec is 160 bytes at three bands and is not a stage's configuration.
 
 ### 4.2 The designer
 
@@ -269,11 +309,17 @@ template <typename S, std::size_t Ch, std::size_t Bands, std::size_t Order = 4,
 class multiband_compressor_designer {
   public:
     using made = catenae::expected<chain_type, catenae::status>;
+    // redesign::steps, and a length does not compile
     static made from_spec(const spec_type&) noexcept;
-    static made from_spec(const spec_type&, std::uint32_t ramp_frames) noexcept; // the ramping form's alone
-    static std::size_t refused_band(const spec_type&) noexcept; // Bands where none is
-    static constexpr chain_type from_designs(const crossover_design&, const band_designs&) noexcept;
     static constexpr chain_type from_table(const gs_type&, const catenae::svf_numbers&, const band_numbers&) noexcept;
+
+    // redesign::ramps, and without the length nothing compiles
+    static made from_spec(const spec_type&, std::uint32_t ramp_frames) noexcept;
+    static constexpr chain_type from_table(const gs_type&, const catenae::svf_numbers&, const band_numbers&,
+                                           std::uint32_t ramp_frames) noexcept;
+
+    static constexpr chain_type from_designs(const crossover_design&, const band_designs&) noexcept;
+    static std::size_t refused_band(const spec_type&) noexcept; // Bands where none is
 };
 ```
 
@@ -283,7 +329,7 @@ to write in place of a part's own name, since between converts the parts are not
 | Type | What |
 |---|---|
 | `band_design` | A band's design, `compressor_design<types::work>`, with its `from_spec()` |
-| `crossover_design` | The crossover's, in the form the chain has, with its `from_spec()`, whose second argument is a ramp's length and does not compile on the static form |
+| `crossover_design` | The crossover's, in the form the chain has, with its `from_spec()`; on the ramping form it is `{filter, ramp_frames}` |
 | `band_designs`, `band_numbers` | An array of `Bands` of `band_design`, and of its numbers, the lowest band first |
 | `gs_type` | The crossovers' words a table holds |
 | `chain_type`, `spec_type`, `crossover_type` | What it returns, what it takes, and the crossover's stage |
@@ -294,18 +340,25 @@ Bands>` that the crossover's designer takes.
 
 `from_spec()` makes each part by that part's own designer and returns the chain or the first status:
 a ramp's length, then the crossovers in catenae's order, then each band's compressor from the
-lowest. A status names no band, so `refused_band(spec)` does. A ramp's length does not compile on
-the static form. Where none is written it is 0 and the ramping form jumps, by catenae's MB41, which
-awaits him.
+lowest. The crossovers are rounded to S first, so two that differ in `double` and are one `float`
+are refused as not ascending (MC35). A status names no band, so `refused_band(spec)` names the lowest
+that is refused, designing the bands a second time. It says so whatever `from_spec()` returned: the
+status is that band's only where the length and the crossovers are taken, which
+`crossover_design::from_spec()` says (`tests/test_design.cpp`).
 
-`from_designs()` and `from_table()` are constant expressions, so a chain is a `constexpr` constant,
-as MC15's tables will be. `from_table()` takes no length, so on the ramping form it gives ramps of
-no frames, which jump; a constant chain that ramps is made by `from_designs()`, the length in its
-crossover's design (MC40). An image that holds a chain from a table passes the link-stage gate on
-all four boards, and one that calls `from_spec()` is refused on all four, for software `double`
-where double is software and for `exp` and `expm1` on the M55 (`tables 10`). The `double` is the
-compressor's designer's, the spec's own and one function's of catenae's sketch, which a patch there
-mends (`count/README.md`).
+**A ramp's length is always written** (MC40, MC21, and catenae's MB41). On the ramping form
+`from_spec()` and `from_table()` without one do not compile, nor does `from_designs()` given a
+filter alone, each refused in catedyn's words with what to write; 0 may be written, and jumps. Empty
+braces in the length's place are a written 0, and `with_filter()` keeps the length its design has.
+On the static form a length does not compile in any of the three (`tests/out/compile-fail.txt`). One
+past 2^24 frames is a status from `from_spec()` and a table that fails in `from_table()`.
+
+`from_designs()` and `from_table()` are constant expressions in either form, so a chain is a
+`constexpr` constant, as MC15's tables will be. An image that holds a chain from a table passes the
+link-stage gate on all four boards, and one that calls `from_spec()` is refused on all four, for
+software `double` where double is software and for `exp` and `expm1` on the M55 (`tables 10`). The
+`double` is the compressor's designer's, the spec's own and one function's of catenae's sketch,
+which a patch there mends (`count/README.md`).
 
 ## 5. What it does, and what a host writes
 
@@ -342,8 +395,8 @@ same, A and B). So the default is safe in the lowest band and slow in the highes
 
 ### 5.2 Reaching a band, and a bypass
 
-A band is found in two hops, the holder in the chain and the band in the holder (catenae's MB30,
-which awaits him). Every band here is one type, so a band is found by its place:
+A band is found in two hops, the holder in the chain and the band in the holder (catenae's MB30).
+Every band here is one type, so a band is found by its place, or by its number at run time:
 
 ```cpp
 using types    = catedyn::multiband_compressor_types<float, 2, 3>;
@@ -351,13 +404,25 @@ using designer = catedyn::multiband_compressor_designer<float, 2, 3>;
 auto chain     = designer::from_spec(spec).value();
 
 const auto mid = designer::band_design::from_spec(spec.band[1].with_threshold_db(-20.0));
-catenae::apply_design<1>(catenae::stage<types::bands>(chain), mid.value());
+catenae::apply_design<1>(catenae::stage<types::bands>(chain), mid.value()); // a place in the code
+catedyn::set_band(chain, knob, mid.value());                                // or a number, a knob's (MC22)
 ```
 
 It ends as the chain made afresh from that spec does (`tests/test_reaching.cpp`, which runs every
 line of this section). The whole chain, or one band's design, goes to the audio thread through a
-`catenae::mailbox`: both are trivially copyable and hold no view. The place is a constant, so a knob
-whose band is a number at run time writes a fold over the indices, one line of body (MC22).
+`catenae::mailbox`: both are trivially copyable and hold no view.
+
+**`set_band(chain, b, design)`** is a free function beside the alias, which is a type of catenae's
+and can have no member of catedyn's. It is the setter by place bit for bit, in `float` and `double`,
+in both forms and at every band of the shapes run, and leaves the other bands' designs as they were.
+A number past the last goes to the handler with `argument_out_of_range`, nothing set, and is no
+constant expression. It finds the chain's one holder itself, so it serves also a multiband of
+compressors written by hand, one with stages before or after it or inside another chain, and section
+7's shape, where the design is the work format's. Refused in words, each alone: a chain of no
+multiband; one of two, where the holder or the chain that is meant is passed; a multiband inside a
+`parallel`, passed itself; a chain that is const; and bands not all set by that type of design,
+since which one is meant is known at run time only (`tests/test_reaching.cpp`, `test_chain.cpp`,
+`tests/out/compile-fail.txt`).
 
 **A bypass** is a design of ratio 1 and no make-up (MC5). Its reduction fades through the detector's
 two one-poles at the times of the design set, the release and then the attack, and how long that is
@@ -375,7 +440,8 @@ itself there is no step (`measure/out/dry.txt`, D).
 ### 5.3 A moved crossover: steps, and when to write ramps
 
 `steps` is the default (MC4). A design set between calls is then a step at the next call's first
-frame. A host that moves a crossover writes the last argument and a length:
+frame. A host that moves a crossover writes the last argument, and with each design the length of
+its ramp, without which neither `from_spec()` below compiles (MC40):
 
 ```cpp
 using designer = catedyn::multiband_compressor_designer<float, 2, 3, 4, catenae::redesign::ramps>;
@@ -417,11 +483,11 @@ attacks of 480 frames, and at LR8 is a little above it after a hundred (E):
 | 9,600, twenty | 4.36 | 5.76 | 4.46 | 6.03 |
 | 48,000, a hundred | 3.82 | 4.69 | 3.83 | 4.72 |
 
-What a ramp is for is the filters' break. A knob turned over a tenth of a second and back, a design
-every 64 frames, at LR4 (B), dB of the tone's settled peak: the jump is the largest between two
-frames less the tone's own, and while the bands compress it holds the slope of a tone that passes
-louder, so it hardly falls; the click has the tone taken out at whatever level it is, and falls by
-30 dB:
+What a ramp is for is the filters' break. A knob turned four octaves up and back in a tenth of a
+second in all, a design every 64 frames, at LR4 (B), dB of the tone's settled peak: the jump is the
+largest between two frames less the tone's own, and while the bands compress it holds the slope of a
+tone that passes louder, so it hardly falls; the click has the tone taken out at whatever level it
+is, and over the 64 frames falls by 25 dB idle and by 30 while the bands compress:
 
 | | Jump, idle | Jump, compressing | Click, idle | Click, compressing |
 |---|---:|---:|---:|---:|
@@ -439,7 +505,8 @@ The peak is the same within 0.1 dB in the three while the bands compress. What t
   more at LR4 and longer at LR8;
 - `steps` with a design ahead of each buffer is there for a host that accepts those clicks;
 - in fixed point a host that moves a crossover writes `ramps`, since a far step can saturate a
-  band's port, which 64 frames of ramp did not in any row of catenae's 11 (section 7; MC38).
+  band's port, which 64 frames of ramp did not in any row of catenae's 11, whose corners stop at 20
+  kHz (sections 7 and 15; MC38).
 
 ### 5.4 The ceiling, the dry path, and the compositions
 
@@ -465,7 +532,9 @@ compiled and tested before it is shown (sections 10.2 and 10.4):
 - `parallel{compressor<S, 1>, compressor<S, 1>}` unlinks a band's channels, and `mix | multiband |
   mix` is mid and side, flat when idle (E; MC6);
 - a gate in the low band shuts on a hum and opens to a kick (C; MC12), and hears its neighbours'
-  skirts: a tone two octaves above the crossover, at -12 dB, held it open at LR4 and not at LR8;
+  skirts: a tone two octaves above the crossover, at -12 dB, held it open at LR4 and not at LR8.
+  Shut, its reading is 40.00 dB, and the hum falls by 38.73 at LR4, where the next band's skirt
+  holds some;
 - a limiter 48 frames ahead in one band is aligned by the holder: under its ceiling the chain is the
   crossover's sum 48 frames later, 0 of 47,952 values different, where unaligned it would dip 12.33
   dB (A; MC10).
@@ -477,41 +546,62 @@ ahead at nothing: a burst loses 3.56 dB of its first 48 frames with it and witho
 
 ## 6. The reading
 
-`Stage::reduction_db(state)` is a static member of `compressor`, `limiter` and `expander` (MC13), in
-every format and `detect` form each has: the reduction applied to the last frame of the last call,
-in dB, positive for a cut and 0 for none. It returns `double` for a stage in `double` and `float`
-otherwise (MC23).
+`Stage::reduction_db(state)` is a static member of `compressor`, `limiter`, `expander` and `gate`
+(MC13, MC27), in every format and `detect` form each has: the reduction applied to the last frame of
+the last call, in dB, positive for a cut and 0 for none. It returns `double` for a stage in `double`
+and `float` otherwise (MC23). `reductions()` gives every band's, a `std::array` with the lowest band
+first (MC22):
 
 ```cpp
-const auto& bands = types::chain::stage_state<types::bands>(memory.state);
+const std::array<float, 3> every = catedyn::reductions(memory.state);
+
+const auto& bands = types::chain::stage_state<types::bands>(memory.state); // or one band's alone
 const float db    = types::compressor::reduction_db(types::bands::stage_state<1>(bands));
 ```
 
-It reads what each state holds already: the detector's second one-pole in the compressor and the
-expander, and in the limiter the larger of its look-ahead's mean and its release. So no state is
-added, and the code of all 70 `run()`s of the three stages, filtered, keyed and held ones among
-them, is the same before and after, under two compilers on the host and for the M4 with and without
-its FPU (`patch/out/observer.txt`). It is the last frame's gain within 2.7e-06 dB in `float`,
-3.6e-15 in `double` and 1.9e-06 past the last bit in fixed point
-(`tests/out/tests-host-g++-boundary.txt`). The copy's battery passes, 545 of 545.
+The state alone does not say which chain it is of, so the first line needs one of catenae's (MC44);
+without it the call is told the chain, `catedyn::reductions<types::chain>(memory.state)`, which is
+what the sketch's programs write. It finds the holder as `set_band()` does, reads each band by its
+own stage's reading, a gate or a limiter among them, and is refused where a band has none, as
+`compressor | gain`.
+
+The reading is what each state holds already: the detector's second one-pole in the compressor, the
+expander and the gate, and in the limiter the larger of its look-ahead's mean and its release. So no
+state is added, and the code of all 100 `run()`s of the four stages, filtered, keyed and held ones
+among them, is the same before and after, under two compilers on the host and for the M4 with and
+without its FPU (`patch/out/observer.txt`). Over 0 to 40 dB of reduction it is the last frame's gain
+within 3.8e-06 dB in `float` and 7.1e-15 in `double` (`measure/out/bands.txt`, F), and in the tests'
+runs, of at most 22.8 dB, within 2.0e-06 past the last bit in fixed point
+(`tests/out/tests-host-g++-boundary.txt`), but for a limiter just after its ceiling is lowered,
+below. The copy's battery passes, 547 of 547.
 
 The cards say of it:
 
 - it is read between calls on the chain's thread, so a reduction shorter than a buffer may pass
   unread: 200 frames of one inside a call of 4,800 read 0.000 dB after it, where a call cut at its
-  end read 17.706 in the compressor, 11.086 in the limiter and 12.000 in the expander
+  end read 17.706 in the compressor, 11.086 in the limiter and 12.000 in the expander and the gate
   (`tests/out/tests-host-g++-boundary.txt`);
-- a compressor's make-up is not in it, and an expander reads its range after a reset, since it rests
-  closed;
+- a compressor's make-up is not in it, and an expander and a gate read their range after a reset,
+  since they rest closed;
+- a gate's is what the gain does and not the trigger, which `is_open(state)` is: at 20 dB of range
+  it reads 19.588 at its first loud frame, where the gate is open already, 7.206 after 49 frames at
+  an attack of 48, and 0 through the hold (the same);
 - a limiter's is of the frame written last, so a peak still in its line is not in it. A ceiling
   lowered under a signal is read short until the stage's latency has passed, by up to 11.05 dB for a
   ceiling 12 dB lower at 48 frames and 7.51 at true peak, since the last hold cuts frames levelled
   for the old one (MC26);
-- after an infinite sample in `float` or `double` a compressor reads infinite until a reset, as its
-  gain is 0, and a limiter falls from 1,110 dB at its release. In this chain it is the low band of
-  two that reads so, and that band is shut on every channel (section 3.2).
+- after an infinite sample in `float` or `double` an expander and a gate read as on any loud frame,
+  a limiter falls from 1,110 dB at its release, and a compressor reads infinite until a reset, as
+  its gain is 0. In this chain the last is the low band of two, which is then shut on every channel
+  (section 3.2).
 
-It needs nothing of catenae, so it can land first (MC36).
+**Beside a band that looks ahead the readings are not of one frame.** The holder keeps the other
+bands' output back, and each state holds what its own band wrote last. In four bands, one a limiter
+48 frames ahead, each reading is its band's last gain within 3.8e-06 dB in `float`, and against the
+chain's last frame the gate's was up to 20.96 dB off, the expander's 2.85 and the compressor's 0.46
+(`measure/out/bands.txt`, F). MC13 adds no state, so it is a Limit. The alias has no such band.
+
+`reduction_db()` needs nothing of catenae, so it lands first (MC36).
 
 ## 7. Formats and fixed point
 
@@ -521,20 +611,20 @@ and the sum in Q4.27, and in q15 and q31 that chain between `convert<S, q4_27, C
 converse, as the broadcast chain has it.
 
 **Of the host's lines, the bands' are the same and the crossover's are not yet known.** Written as
-section 5.2 has them, through `designer::band_design` and `types::bands`, a band's design is set and
-its reading taken in the q31 and q15 shapes with converts around them (`tests/test_chain.cpp`);
-written with `compressor_design<S>` they would not be, the bands running in Q4.27. The crossover's
-need a Q4.27 crossover, which catenae's sketch does not have: `crossovers_in<q4_27>()` does not
-compile, and whether such a crossover's spec holds a frequency in `double`, in `float` or in 32 bits
-is catenae's fifth pull request's to decide. 5.3's lines are written through
-`designer::crossover_design` and `types::work` so that they can stand, and nothing here shows that
-they will.
+sections 5.2 and 6 have them, through `designer::band_design`, `types::bands`, `set_band()` and
+`reductions()`, a band's design is set and the readings taken in the q31 and q15 shapes with
+converts around them (`tests/test_chain.cpp`); written with `compressor_design<S>` they would not
+be, the bands running in Q4.27. The crossover's need a Q4.27 crossover, which catenae's sketch does
+not have: `crossovers_in<q4_27>()` does not compile, and whether such a crossover's spec holds a
+frequency in `double`, in `float` or in 32 bits is catenae's fifth pull request's to decide. 5.3's
+lines are written through `designer::crossover_design` and `types::work` so that they can stand, and
+nothing here shows that they will.
 
-**It waits for catenae's fifth pull request**, a crossover and a band sum in Q4.27, written after a
-model of their own (catenae's 11). The rest exists: catedyn's compressor runs in Q4.27, the holder
-and the converts in every format, and the sketch forms the q15 and q31 shapes and runs them with two
-matrices standing for the missing pair (`tests/test_chain.cpp`). Until then the alias refuses a
-fixed format and says that it waits.
+**It waits for catenae's fifth pull request**, a crossover and a band sum in Q4.27, which come first
+of the fixed formats and are written after a model of their own (catenae's 11, MB66). The rest
+exists: catedyn's compressor runs in Q4.27, the holder and the converts in every format, and the
+sketch forms the q15 and q31 shapes and runs them with two matrices standing for the missing pair
+(`tests/test_chain.cpp`). Until then the alias refuses a fixed format and says that it waits.
 
 What a first look says (`measure/out/fixed.txt`), over `double` bands rounded to Q4.27 and the real
 compressors:
@@ -552,10 +642,11 @@ compressors:
 | the sum | 4.82 | 6.53 | 8.05 | 9.41 | 10.58 |
 | make-up left, dB | 10.4 | 7.8 | 6.0 | 4.6 | 3.6 |
 
-More bands leave less, and **at LR8 from 14 bands the sum can saturate at rest**, with every band
-idle and no make-up (the same; the layouts whose top crossover would pass 20 kHz left out).
-catenae's own table has 10.01 and 13.93 at its ten bands (its 11). At order 16 three bands leave 4.8
-dB and six 0.8. Whether that is a Limit or a refusal is MC39.
+More bands leave less, and **at LR8 the sum can saturate at rest, over these layouts from 14 bands**,
+with every band idle and no make-up (the same; the layouts whose top crossover would pass 20 kHz left
+out). catenae's own table has 10.01 and 13.93 at its ten bands (its 11), and a search over wider
+layouts in its audit passes 16 from ten (section 15). At order 16 three bands leave 4.8 dB and six
+0.8. Such a shape is made, with a Limit (MC39).
 
 | | 8 bands | 10 | 12 | 14 | 16 |
 |---|---:|---:|---:|---:|---:|
@@ -565,12 +656,12 @@ dB and six 0.8. Whether that is a Limit or a refusal is MC39.
 | make-up left, dB | 2.0 | 1.2 | 0.5 | -0.2 | -0.9 |
 
 - **A far step does not hold.** From 2 to 20 kHz down to 30 to 300 Hz a step puts 13.97 full scales
-  at a port at four bands LR4 and 24.99 at LR8, which saturates and errs by 3.1 full scales; at ten
-  bands LR4 passes 16 too, 23.31, and LR8 reaches 40.49. Over 64 frames of ramp the most at a port
-  is 4.54 (C). At the sum such a ramp reaches 9.40 at four bands LR8 where rest has 8.64, so 4.6 dB
-  are left there, and 15.73 at ten, which leaves 0.1 (catenae's 11). So in fixed point the default
-  form carries a Limit that `float`'s does not, and what the default should be there is put to him
-  (MC38).
+  at a port at four bands LR4 and 24.99 at LR8, which saturates and errs by 3.1 full scales; over 64
+  frames of ramp the most at a port is 4.54 (C). By catenae's 11, ten bands reach 23.31 at LR4 and
+  40.49 at LR8 in a step, and 6.32 at most over that ramp; at the sum the ramp reaches 9.40 at four
+  bands LR8 where rest has 8.64, so 4.6 dB are left there, and 15.73 at ten, which leaves 0.1. So in
+  fixed point the default form, `steps` there too (MC38), carries a Limit that `float`'s does not,
+  and the card and the page tell a host that moves a crossover to write `ramps`.
 - **The format costs little in accuracy**: within 2.7 of Q4.27's last bits idle, and an error of
   -98.5 dBFS compressing with 12 dB of make-up, the integer log domain's (B).
 
@@ -610,9 +701,15 @@ instruction is not a cycle.
   estimate (`tables 8`).
 - **Making one**: `from_spec()`'s worst of five specs is 56,726 instructions at three bands on the
   M4F, as much as 1.02 buffers of the chain, and 122,221 at five, 1.20; one band's design is 10,689
-  there (`tables 9`). On the host and the M55 the crossover's designer is most of it, 20,709 of
-  22,256 on the host, nearly all of it the latency and the tails it reports (catenae's 5.8). A host
-  makes its designs off the audio thread.
+  there (`tables 9`). The crossover's designer is most of it, 20,709 of 22,256 on the host and 92 % at
+  three bands on the M4 without an FPU, but on the M4F and the M33 at three bands of LR4, where the
+  three compressors' are 57 %. Nearly all of the crossover's is the latency and the tails it reports
+  (catenae's 5.8). A host makes its designs off the audio thread.
+- **Reaching the bands**, instructions a call at three bands, a call and a return in each: a design
+  set by its place 10 on the host and 14 on the boards, by its number 17 and 19, and `reductions()`
+  14, or 115 without an FPU. The dearest is 0.052 % of a call of 64 frames (`tables 6`). At `-Os` on
+  the M4F `set_band()` and `reductions()` add 64 bytes each at three bands to a chain held in a
+  variable, and 64 and 128 at five, in steps of 64 (`tables 10`).
 - Code at `-Os` on the M4F, over an image with no chain: 3,200 bytes from a table at three bands and
   4,800 at five, 18,496 and 20,352 from a spec (`tables 10`).
 
@@ -625,7 +722,7 @@ and not at the compilers' default on the three keys that fuse (`tables 4`).
 ## 9. Limits
 
 Each is a requirement of kind Limit, on the card in one sentence and pinned by a test of the name
-given, which the sketch has (`measure/test_limits.cpp`; 29 tests pass,
+given, which the sketch has (`measure/test_limits.cpp`; 31 tests pass,
 `measure/out/measure-host-g++-boundary.txt`).
 
 | Limit | Pinned by |
@@ -636,19 +733,21 @@ given, which the sketch has (`measure/test_limits.cpp`; 29 tests pass,
 | **A dry path.** The input beside the chain nulls near the crossovers (MC11). | `DryPathBesideNullsAndInsideDoesNot` |
 | **A moved crossover.** A tone passes with less than its reduction until the band it enters has attacked, by as much as that reduction and the filters' overshoot: 13 dB up and 16 down in a far step at LR4 at 13.5 dB of reduction. A ramp of 480 frames cures the click and the peak only in part. No figure is a bound. | `MovedCrossoverOvershootsAsTheBandsAttack`, the peak both ways and the click of a step against the ramp's |
 | **A neighbour's skirts.** A band hears its neighbours through their skirts, a tone two octaves past an LR4 crossover 48 dB down. | `GateInABandHearsItsNeighbours`, the level and a gate held open by it |
+| **Readings beside a look-ahead.** Beside a band that looks ahead, the other bands' readings are of a frame that leaves the chain that many frames later. | `AReadingIsOfTheFrameItsBandWroteLast`: 48 frames ahead, the gate's up to 20.96 dB from the chain's last frame |
 | **A wideband threshold** in every band reduces a programme less than one compressor does. | `WidebandThresholdReducesLessInABand` |
 | **Latency and tail.** The latency is a nominal with a deviation about as large, never exact, and the practical tail does not count a make-up. | `PracticalFlushIsLongEnough`: the deviation over 0.9 of the nominal, and 18 dB of make-up at two bands LR2 heard at -114.2 dBFS after it |
 | **Not finite.** One such sample makes every band of its channel not a number until a reset, and from three bands the channels beside it only lose its share of the reduction. | `NotFiniteReachesEveryBandOfItsChannel` |
 | **Two bands and an infinity.** An infinite sample shuts the low band on every channel until a reset, that band's reading infinite. `sanitize` goes ahead. | `AnInfinityHoldsTwoBandsLowOneShutOnEveryChannel` |
 | **Q4.27.** A step between distant designs can pass a band port's 16 full scales. With fixed point. | `AStepBetweenFarDesignsCanPassQ4_27`, in `double` on the filter today |
-| **Q4.27 at rest.** At LR8 from 14 bands the sum can pass 16 full scales with every band idle, unless such shapes are refused (MC39). With fixed point. | Its test comes with the format; `measure/out/fixed.txt`, A, today |
+| **Q4.27 at rest.** At LR8 the sum can pass 16 full scales with every band idle, over the layouts run from 14 bands (MC39; section 15). With fixed point. | Its test comes with the format; `measure/out/fixed.txt`, A, today |
 
-The three stages' cards gain Limits of the reading: in each that a reduction shorter than a buffer
-passes unread, and what is read after an infinite sample, and in the limiter's what is read after a
-lowered ceiling (section 6). A make-up that steps with its design is pinned by the sketch too,
-`MakeUpStepsAtOnce`, and is not a requirement here: it is the compressor's, a Limit or a ramp as
-issue 15 is answered. What the crossover does alone, its click and its overshoot, its low corners in
-`float` and its rise of a peak, are catenae's Limits, which the card refers to.
+The four stages' cards gain Limits of the reading: in each that a reduction shorter than a buffer
+passes unread, in the compressor's and the limiter's what is read after an infinite sample, and in
+the limiter's what is read after a lowered ceiling (section 6). A make-up that steps with its design
+is pinned by the sketch too, `MakeUpStepsAtOnce`, and is not a requirement here: it is the
+compressor's, a Limit or a ramp as issue 15 is answered. What the crossover does alone, its click
+and its overshoot, its low corners in `float` and its rise of a peak, are catenae's Limits, which
+the card refers to.
 
 ## 10. Requirements, the battery, the harness and the records
 
@@ -656,26 +755,33 @@ issue 15 is answered. What the crossover does alone, its click and its overshoot
 
 `requirements/multiband.sdoc`, `CDY-MULTIBAND-nnn`: the type, and its identity with the chain
 written out; the shapes it takes and what it refuses; the spec's members, setters and default; each
-part made by its own designer, the refusals and their order, and `refused_band()`; the two constant
-makers, which give the chain `from_spec()` gives where they are handed the same designs or numbers,
-bit for bit; a ramp's length; the latency, the tails and the rest; that idle it is `crossover |
-band_sum` bit for bit; that a design set in a band or a crossover ends as the chain made afresh;
-that at an even order the magnitude never leaves the bands' gains
-(`UnlikeBandsStayBetweenTheirGains`); and section 9's Limits. The reading is a requirement of each
-stage's document, after CDY-COMPRESSOR-017, CDY-LIMITER-018 and CDY-EXPANDER-017, and two Limits of
-each: that a reduction shorter than a buffer passes unread, pinned by a burst inside one call that
-reads as nothing after it and is there after a call cut where it stood
-(`AReductionShorterThanABufferPassesUnread`); and the reading after an infinite sample in `float`
-and `double` (`ReadsWhatTheDetectorHoldsAfterAnInfiniteSample`). The limiter's has a third, the
-reading after a lowered ceiling (`LeavesOutWhatTheLastHoldTakesAfterALowerCeiling`).
+part made by its own designer, the refusals and their order, and that `refused_band()` is the lowest
+band refused, whatever the status is of; the two constant makers, which give the chain `from_spec()`
+gives where they are handed the same designs or numbers, bit for bit; a ramp's length, always
+written on the ramping form and never on the static one; the latency, the tails and the rest; that
+idle it is `crossover | band_sum` bit for bit; that a design set in a band or a crossover ends as
+the chain made afresh; that `set_band()` is the setter by place, bit for bit, and what it refuses;
+that `reductions()` is each band's reading; that at an even order the magnitude never leaves the
+bands' gains (`UnlikeBandsStayBetweenTheirGains`); and section 9's Limits.
+
+The reading is a requirement of each stage's document, after CDY-COMPRESSOR-017, CDY-LIMITER-018,
+CDY-EXPANDER-017 and CDY-GATE-026, with these Limits: in all four, that a reduction shorter than a
+buffer passes unread, pinned by a burst inside one call that reads as nothing after it and is there
+after a call cut where it stood (`AReductionShorterThanABufferPassesUnread`); in the compressor's
+and the limiter's, the reading after an infinite sample in `float` and `double`
+(`ReadsWhatTheDetectorHoldsAfterAnInfiniteSample`); and in the limiter's, the reading after a
+lowered ceiling (`LeavesOutWhatTheLastHoldTakesAfterALowerCeiling`). The gate's has one more
+requirement, its reading through opening, hold, closing and closed
+(`FollowsAGateOpenHeldClosingAndClosed`).
 
 ### 10.2 The battery
 
-An image of its own, `catedyn_tests_multiband`, over what the sketch's 60 and 29 tests have:
+An image of its own, `catedyn_tests_multiband`, over what the sketch's 79 and 31 tests have:
 
 - catenae's generic harness, one channel and two, at MC3's counts and orders, both forms, both
   formats;
-- the identities of 10.1, and section 5's lines as a host writes them;
+- the identities of 10.1, and section 5's lines as a host writes them, `set_band()` and
+  `reductions()` among them, over the alias and over the chains it is not;
 - two bands against the composition of `tests/test_multiband.cpp`, which moves from
   `catedyn_tests_dynamics` to this image and stays, the reference written by hand from the
   cookbook's sections (MC33). They differ by rounding: with the bands compressing by -122.3 dB of
@@ -683,7 +789,8 @@ An image of its own, `catedyn_tests_multiband`, over what the sketch's 60 and 29
   -283.5;
 - the two tests catenae's 10.2 leaves to catedyn, a tone at a crossover and each band acting alone;
 - the look-ahead limiter in a band, bit for bit;
-- **every composition the page shows**, each on the type the example declares: channels apart
+- **every composition the page shows**, each on a type written in the battery until the pages bring the
+  example's own, which then take their places (section 13): channels apart
   (`UnlinkedChannelsAreReducedApart`) and mid and side (`MidAndSideIsFlatWhenIdleAndReducesItsOwn`),
   each flat when idle and reducing its own; the gate in the low band and `compressor | gain` through
   the generic harness (`AnotherBandIsCatenaesMultiband`), the first with its neighbours' skirts and
@@ -695,10 +802,11 @@ An image of its own, `catedyn_tests_multiband`, over what the sketch's 60 and 29
   otherwise, each number within the tolerance the dynamics' tables have and each tail within a
   frame.
 
-Compile-fail: the sketch's eighteen, a shape, a format, a place past the last, a ramp's length on
-the static form and a table that is no design among them, and the keyed look-ahead gate in a band,
-each with its control. The reading's tests go beside the three stages'. No link case is added,
-nothing new being compiled.
+Compile-fail: the sketch's thirty-two, and the keyed look-ahead gate in a band, each with its
+control. Among them are a shape, a format, a place past the last, a table that is no design, a
+ramp's length missing on the ramping form and given to the static one by each maker, and what
+`set_band()` and `reductions()` refuse. The reading's tests go beside the four stages'. No link case
+is added, nothing new being compiled.
 
 ### 10.3 The harness
 
@@ -716,7 +824,8 @@ both (MC31). The constants are in `examples/multiband_tables.h`, as the gate's r
 
 (`tables 12`.) These are the sketch's; the baselines are the first Bench run's, on the six keys. The
 last is the worst `from_spec()` over three and five bands of five specs. `ramps`, LR8 and mono have
-no row here: the first two are the crossover's, whose rows are catenae's.
+no row here: the first two are the crossover's, whose rows are catenae's, and `ramps` at rest is at
+most 4.3 % from `steps` (section 1.3).
 
 The probe set is `multiband`, the three-band and the five-band chain from the rows' tables, its
 calls `reset`, `process_3` and `process_5`, with `link_gate.MultibandImageHasNoSoftwareDouble`; the
@@ -728,9 +837,9 @@ chain's `from_spec()` joins the set `designers`, which is where software `double
 | | What |
 |---|---|
 | Rows' tables | `examples/multiband_tables.h`, the counted chains of section 10.3 at three and five bands, no presets, with the first pull request on the holder |
-| Presets | `examples/multiband_presets.h`, MC15's two chains, with the pages. Their values are chosen on programmes and are his (MC30, MC42) |
-| Example | `examples/multiband.h` and `.cpp`: the three-band chain with `\| limiter` after it, a threshold moved and a band bypassed between calls, each band's reading printed; and, each under an anchor the page includes, as `guide/src/dynamics.md` includes `examples/dynamics.cpp:unlinked`, the page's compositions: channels apart, mid and side, `compressor \| gain`, a gate in the low band, the dry gain inside each band |
-| C ABI | `capi/multiband.cpp`, `CATEDYN_C_MULTIBAND`: the three-band chain with its limiter and alone, an `X` row each, an `M` row that makes the second from numbers and an `R` row of its three reductions; and what the notebook draws beside it: the ramping chain, whose `M` row takes a ramp's length; the chain with the input mixed beside it and the chain with a dry `gain` inside each band, an `X` row each; and one compressor of the same curve, with an `M` row. No new kind of row |
+| Presets | `examples/multiband_presets.h`, MC15's two chains, with the pages. Their values are chosen on programmes and put to him (MC30, MC42) |
+| Example | `examples/multiband.h` and `.cpp`: the three-band chain with `\| limiter` after it, a threshold moved by the band's number and a band bypassed between calls, the three readings printed by `reductions()`; and, each under an anchor the page includes, as `guide/src/dynamics.md` includes `examples/dynamics.cpp:unlinked`, the page's compositions: channels apart, mid and side, `compressor \| gain`, a gate in the low band, the dry gain inside each band |
+| C ABI | `capi/multiband.cpp`, `CATEDYN_C_MULTIBAND`: the three-band chain with its limiter and alone, an `X` row each, an `M` row that makes the second from numbers and an `R` row of its three readings; and what the notebook draws beside it: the ramping chain, whose `M` row takes its ramp's length; the chain with the input mixed beside it and the chain with a dry `gain` inside each band, an `X` row each; and one compressor of the same curve, with an `M` row. No new kind of row |
 | Notebook | `notebooks/multiband.ipynb`: a tone swept across the crossovers against the one compressor, section 5.1 drawn; the three reductions under a programme; the sum over a ceiling and the limiter after it; the null and the way that works; a moved crossover, a step against ramps |
 | Page | `guide/src/multiband.md`, "A multiband compressor", after Dynamics. It is written by catenae's D53, in the change that brings its code |
 
@@ -745,7 +854,7 @@ Each keeps its words until the pull request that changes what it describes.
 | `PLAN.md` section 1 | Y17 the last row | The decision's row, Y18 if none lands before it |
 | `PLAN.md` Y11 | The gate, the broadcast chain, the ducker, the multiband compressor | The multiband compressor third and the ducker fourth, amended by the decision (MB19, MC16); catenae's E34 is catenae's to reword |
 | `PLAN.md` section 8 | "4. A multiband compressor: a band split, a compressor a band, and their sum, which `tests/test_multiband.cpp` composes at two bands today." | Item 3: a chain on catenae's crossover and holder; and the ducker's item, which gains the key into a band (MC8). After the list, what this design was asked and left out, each with its home: detection coupled across bands and a dynamic equaliser, catedyn's, each a design of its own if it is wanted; an upward form, not on the roadmap (MC12); look-ahead and a ramped make-up, the compressor's (the second is issue 15) |
-| `include/catedyn/gate.h`'s card | Look-ahead is a key ahead of the audio, a composition | One sentence more: it stops at a band's edge, where a keyed gate does not compile (MC10; section 5.4). `gate.md`'s G4 is a settled answer and stays as it is |
+| `include/catedyn/gate.h`'s card | Its observer is `is_open(state)`. Of look-ahead it says nothing; that it is a composition is `gate.md`'s G4 | `reduction_db(state)` beside the observer (MC27), with the first pull request. A new sentence, with the second, since it is true once the holder is there: a gate in a band has no look-ahead, since a keyed gate does not compile there (MC10; section 5.4). G4 is a settled answer and stays as it is |
 | `tests/test_multiband.cpp` | "nothing new", composed from catenae's holders, in the dynamics' image | The reference the shipped chain is held to, in the new image; `NOTICE.md`'s row for it follows |
 | `CLAUDE.md`, `README.md`, `PLAN.md` sections 2 and 7 | The seed composes two bands; a multiband compressor to come; five images | A paragraph and a milestone for this work; the chain listed as there; six images |
 | `docs/glossary.md` | | *reduction* and *multiband compressor*; *band*, *crossover* and *redesign* are catenae's |
@@ -755,108 +864,99 @@ Each keeps its words until the pull request that changes what it describes.
 ## 11. What it asks of catenae
 
 catedyn needs catenae's first three pull requests for `float` and `double`, and its fifth for fixed
-point. The sketch asked nothing that catenae's sketch did not have. Of the choices that await him in
-catenae's section 14, these are the ones this design rests on, and what catedyn would prefer where
-its own sketch shows a reason.
+point. His answers there, as they bear on this chain:
 
-| Row | What catedyn rests on | What it prefers |
-|---|---|---|
-| MB26 | `multiband_of()`, which the designer makes its chain by, and the chain's own type | As chosen. Another name is a line of the designer; a class in the chain's place would be a wrapper, against MC2 |
-| MB28 | Bands aligned by type unless written otherwise | As chosen: a look-ahead limiter in a band is right without a word (section 5.4) |
-| MB30 | A band in two hops | As chosen: a band's lines are the same with converts around the chain (section 7) |
-| MB31, MB32, MB34 | The wait on a band's output, the size trait, one message a refusal | As chosen; catedyn's four lines follow (MB68) |
-| MB35 | The list `with_crossover(list)` takes, its unit in its type | As chosen. Another form of a list changes that one setter |
-| MB41 | A ramp's length is 0 where none is written | As chosen, if the page writes the length each time, which 5.3 does |
-| MB42 | One resting function, so a constant crossover does not fold | Either. MC4's reason is not met as sketched, and the static form is still the cheaper |
-| MB46 | Crossovers are too close only when they are one word | As chosen; the card states what close ones do (MC29) |
-| MB47 | The default crossovers | As chosen: catedyn's default takes them, at every count |
-| MB50 | 2 to 16 bands | At least 6, which MC3's battery needs |
-| MB51 | A design holds its derived words; `from_table()` takes the `g` words alone | Either: with `g` alone in the design the configurations of section 3.2 shrink and its counts move, and no line a host writes changes |
-| MB66 | Q4.27 first | As chosen |
-| MB71 | `from_spec()` works out latency and tails each time | A cheaper maker for a design that moves would serve a knob: a crossover's is 24,258 instructions on the M4F at three bands (`tables 9`). Nothing waits on it |
+- `multiband_of()` makes the alias's own type (MB26), and bands are aligned by type unless written
+  otherwise, so a look-ahead limiter in a band is right without a word (MB28, MB31; section 5.4).
+- A band is two hops away, so a band's lines are the same with converts around the chain (MB30;
+  section 7), and the size rule's trait brings catedyn's four lines (MB32, MB68).
+- A list of bands has its unit in its type, and `with_crossover(list)` takes one (MB35). The default
+  crossovers are catenae's at every count (MB47); two are too close only when they are one word of
+  the format (MB46), and the card says what close ones do (MC29).
+- A ramp's length is always written (MB41), in catenae's design and in this chain's makers alike.
+- The crossover's resting loop is a function of each form, out of line, which a compiler may copy
+  (MB42). It moved no count here: each of the 111 rows on the host and the 80 on each board counts
+  what it did with one function of both (`count/out/moved.txt`).
+- `from_table()` takes the crossovers' `g` words alone (MB51), and `from_spec()` works out its
+  latency and tails each time (MB71), 24,258 instructions on the M4F at three bands (`tables 9`), so
+  a host that turns a knob makes its designs off the audio thread.
+- Q4.27 comes first, and q15 and q31 there say to convert to it (MB66), which is this chain's shape.
 
-MB27's `each_band_by_caller` serves the page's compositions and not the alias, and `multiband_of()`
-serves both. `refused_band()` takes its name from MB57. Nothing here waits on the odd orders and the
-one-pole ones (MB44, MB45).
+The two that await him there, MB72 and MB73, are the filter bank's and touch nothing here. The one
+thing neither catenae's sketch nor its design has is the line of MC44, and the second pull request
+needs it for `reductions(state)` (sections 13 and 14).
 
-**The tables are catedyn's own to write.** MB61's generator, `tools/tablegen/band_tables.cpp`,
-is to write catenae's two examples and knows no compressor. catedyn's tables come from a printer beside
+**The tables are catedyn's own to write.** MB61's generator, `tools/tablegen/band_tables.cpp`, is to
+write catenae's two examples and knows no compressor. catedyn's tables come from a printer beside
 the battery, `tests/print_multiband_tables.cpp`, as the sketch's `tests/print_tables.cpp` is: it
 calls `from_spec()` and prints each part's numbers in hexadecimal, and on the hosted Linux leg CTest
 runs it and compares its output with the two headers (MC43).
 
 ## 12. What awaits the maintainer
 
-No answer covers these. MC17 to MC30, MC33, MC35 and MC38 to MC42 change what a user writes, reads
-or hears, or when; MC31, MC32, MC34, MC36, MC37 and MC43 do not, and can be confirmed in one answer.
+One choice, which the revision raised.
 
 | Row | Chosen | The alternative | What was measured |
 |---|---|---|---|
-| MC17 | **The page tells a host that moves a crossover** to write `ramps` with a length near the time between its designs, and to make a far move of small ones over twenty attacks or more at LR4 and longer at LR8 | To keep `steps` and set a small design ahead of each buffer | On a fast knob, ramps against steps: idle jumps of -51.4 against -32.2 dB, compressing ones of -9.2 against -8.2, which hold the louder tone's slope; with the tone taken out, compressing, -43.6 against -13.7; the peaks within 0.1 dB. A far move over ten attacks 5.04 to 7.74 dB and over twenty 4.36 to 6.03 (section 5.3) |
-| MC18 | **The default is `compressor_spec{}` in every band** at catenae's crossovers | Lower thresholds in the bands, so that the default does to a programme what one compressor does | 0.07 to 1.92 dB of reduction in five default bands on pink noise where one gives 6.43 |
-| MC19 | **One pair of times in every band** by default | Times that shorten upward | Short times cost the low bands alone: -25.8 dB of distortion at 40 Hz and -105.3 at 7 kHz at 48 and 960 frames |
-| MC20 | **A bypass's design writes short times too**, on the page; no helper | A function that makes the bypass of a design; or a `gain` in every band, against MC5 | From 13.4 dB of reduction 24,027 frames to 0.1 dB at the default's times and 335 at 48 and 48; from 8.85, 22,024 at the default's |
-| MC21 | **A ramp's length is `from_spec()`'s second argument**, refused of the static form | A member of the spec, which the static form would have to ignore or refuse at run time | Nothing: a spelling. One spec serves both forms this way |
-| MC22 | **No helper takes a band's number at run time**, for a design or a reading | `set_band(chain, b, design)` and `reductions(state)`, an array of `Bands` | The test's fold is one line. A host with a knob a band, or a meter a band, writes it |
-| MC23 | **The reading is `reduction_db(state)`**, positive for a cut, the make-up left out, `float` but in `double` | `gain_db()`, negative for a cut; or the make-up in it, which is then no reduction | Section 6 |
-| MC24 | **The page shows no leveler ahead of the split** | `agc \| multiband_compressor` shown | Nothing. US 9,768,751 has a level controller ahead of the filters (section 2.3) |
-| MC25 | **The practical tail does not count a make-up**, a Limit | A tail made longer by the largest make-up, which the chain's tail, a sum over stages, has no way to say today | Room for 3.4, 21.3 and 62.7 dB at LR2, LR4 and LR8 at the least |
-| MC26 | **The limiter's reading leaves out its last hold**, a Limit | The hold's gain kept in the state, which MC13 rules out | Up to 11.05 dB short for 48 frames after a ceiling 12 dB lower |
-| MC27 | **The gate gets no reading**, MC13 naming three stages | The fourth, for the page's gate in a band; `is_open()` says the rest | The gate runs on the expander's detector, so its state should hold the same number; not built |
-| MC28 | **LR4 is the order written by default** | LR8, whose bands stand nearer their own curves | 3.17 against 0.42 dB less reduced at a middle band's centre, 1.66 octaves wide; 1.26 to 1.51 times the instructions at three bands over the five keys |
-| MC29 | **Crossovers close together are made**, and the card gives the bound | A refusal below a spacing, as an octave | 6.84 dB less reduced at 700 and 1,400 Hz, 10.56 at six bands a third of an octave apart |
-| MC30 | **The two presets' values are chosen in their pull request**, on programmes, and put to him, as the gate's defaults and the broadcast chain's were | The magazine's figures of section 2.2 taken as they are | Nothing. The sketch's table is no preset |
-| MC31 | The two rows compress, with a make-up, and hold their chain as a constant; one more is the designer's worst call | The chain made by `from_spec()` at run time, as the broadcast chain's rows are; rows for a chain at rest and for `ramps` | A constant is 1.1 to 9.0 % less than one the compiler does not see, which is what a made one is; `ramps` at rest at most 0.7 % more than `steps` in calls of 64 frames and 4.3 % in calls of one; and rest with no make-up between 21.2 % less and 1.5 % more |
-| MC32 | The probe holds the rows' tables, and `from_spec()` is in `designers` | The chain's maker in the probe, exempt from the gate | 43 names refused on three boards from a spec, none from a table |
-| MC33 | `tests/test_multiband.cpp` stays, in the new image; and the names: `multiband_compressor_types`, `multiband_compressor_designer`, `from_designs()`, `from_table()`, `refused_band()`, the headers `multiband_design.h` and `multiband_compressor.h`, the document `multiband.sdoc` | The file removed, its tests repeated on the chain; names after the broadcast chain's `broadcast.h` | The composition by hand agrees at -283.5 dB of the peak in `double` and -116.2 in `float`, idle, the most of the two |
-| MC34 | Until catenae's sixth pull request the alias refuses an order it does not have, in catedyn's words; a crossover's design past 512 bytes is refused in catenae's | catenae's refusal for both, or catedyn's | The first is not built: the sketch's crossover has every order |
-| MC35 | The crossovers are `double` in the spec and rounded to the format before they are checked; the refusals run ramp, crossovers, bands from the lowest; a place past the last goes to the handler | Checked in `double` first; a status that names a band | Two that differ in `double` and are one `float` are refused as not ascending. `refused_band()` designs the bands a second time |
-| MC36 | The reading lands first, a pull request of its own | With the chain | It needs nothing of catenae |
-| MC37 | An attorney reads US 9,768,751, 9,749,741 and 10,755,722 before catedyn ships in a product, beside the four of the broadcast chain's (B26, B35) | All twelve of section 2.3, or none | Read here, no opinion |
-| MC38 | **In fixed point the default form stays `steps`**, one spelling for every format, with the Limit of section 9, and the card and the page tell a fixed-point host that moves a crossover to write `ramps` | `ramps` the default in q15, q31 and Q4.27, so the short spelling is another form by its format | A far step puts 24.99 full scales at a port at four bands LR8 and 23.31 at ten of LR4, past 16; 64 frames of ramp at most 6.32 at a port and 15.73 at a sum, at ten of LR8 |
-| MC39 | **A Q4.27 sum that can saturate at rest is a Limit**, the shape made and the card saying which | Such shapes refused in fixed point, at LR8 from 14 bands | 16.44 full scales at 14 bands LR8 and 17.85 at 16 over the layouts run; 15.13 at 12. Up to 12 bands and in LR4 the sum stays under 16 with 0.5 dB or more left, and a make-up spends it at any shape |
-| MC40 | **`from_table()` takes no ramp's length**, so on the ramping form a constant from it jumps, and one that ramps is made by `from_designs()` | A last argument, `ramp_frames`, on the ramping form, as `from_spec()` has | Nothing: a spelling. `k_ten_ms` in `tests/test_design.cpp` is a constant chain of 480 frames by `from_designs()` |
-| MC41 | **The names a reader meets**: the example `examples/multiband.h`, the C ABI's section `capi/multiband.cpp` as `CATEDYN_C_MULTIBAND`, the notebook `notebooks/multiband.ipynb`, and the page "A multiband compressor", `guide/src/multiband.md`, after Dynamics | *multiband* kept for catenae's holder, and these `multiband_compressor`; the page after Ducking and de-essing | Nothing |
-| MC42 | **The presets come with the pages**, and the first pull request on the holder holds the rows' tables alone, so C9 waits for no listening | The presets in that pull request, C9 waiting for their values to be chosen on programmes | Nothing. The rows' tables are no presets |
-| MC43 | The tables' printer is a program beside the battery, checked by CTest on the hosted Linux leg | A `tools/` directory as catenae's; or numbers printed once by hand, as `leveling_tables.h`'s were | The sketch's own printer wrote `tests/three_bands_tables.h` |
+| MC44 | **A chain's state names its chain**, so that a host writes `reductions(state)` as MC22 has it: `using chain_type = chain_body;` in each of the state's two forms in catenae's `chain.h`, with its third pull request, whose design does not have it yet. The name is public, so it is a requirement of catenae's `chain.sdoc` and a line of its chain contract page. A state is a type nested in its chain, and C++ deduces no chain from it | No line in catenae, whose `chain.h` is a contract header, and one of three other calls: `reductions<types::chain>(memory.state)`, told its chain as `reduction_db()` is its stage, which the sketch's programs write; `types::reductions(memory.state)`, which serves the alias alone and no chain with a limiter after it; or `reductions(chain, memory.state)`, an argument that is not read | With the line the sketch's 79 tests, and one more that calls `reductions(state)`, pass under two compilers at both levels, no state's size moves, the code of catenae's chain tests is the same, and its main and control images and compile-fail cases pass at both levels with g++ (`patch/out/chain-type.txt`). Told its chain, the call is built and costs 14 instructions at three bands, 115 without an FPU (`tables 6`); the other two were not built |
 
 ## 13. Pull requests
 
 | | What | Waits for |
 |---|---|---|
-| 1 | **The reading**: `reduction_db(state)` on `compressor`, `limiter` and `expander`, their requirements, cards and tests. | Nothing |
-| 2 | **The chain in `float` and `double`**: the pin, the size rule's four lines, the spec, the alias, the designer, the rows' tables and their printer, the battery with its compile-fail cases, the rows, the probe set, and the records. **C9 waits for this one** (MB23, MC16), and it holds nothing that waits for listening (MC42). | catenae's third pull request, the holder; its first two come before it |
-| 3 | **The pages**: MC15's presets, their values put to him (MC30), the example, the C ABI's section, the notebook, the guide's page. | 2; catenae's fourth is not needed |
+| 1 | **The reading**: `reduction_db(state)` on `compressor`, `limiter`, `expander` and `gate`, their requirements, cards and tests. | Nothing |
+| 2 | **The chain in `float` and `double`**: the pin, the size rule's four lines, the spec, the alias, the designer, `set_band()` and `reductions()`, the rows' tables and their printer, the battery with its compile-fail cases, each of the page's compositions on a type written there, the rows, the probe set, and the records. **C9 waits for this one** (MB23, MC16), and it holds nothing that waits for listening (MC42). | catenae's third pull request, the holder, with MC44's line in it if he takes it; its first two come before it |
+| 3 | **The pages**: MC15's presets, their values put to him (MC30) and their check against `from_spec()`, the example, whose types take the places of the battery's own, the C ABI's section, the notebook, the guide's page. | 2; catenae's fourth is not needed |
 | 4 | **Fixed point**: Q4.27, and q15 and q31 between converts; the shape's headroom measured on the stage, `multiband_3_q31` and `multiband_5_q31`, the crossover's lines a host writes there, and the Limits of a step and of a sum at rest. | catenae's fifth |
 
 The other even orders come with the pin that brings catenae's sixth, a change to one refusal and the
 battery's shapes. 3 and 4 are in either order. The sketch goes with the last of them to land. Until
 then it builds over a catenae checkout that holds catenae's sketch, and its numbers are those of
-`ab42a87` until they are recorded again.
+`4df664a` until they are recorded again.
 
 ## 14. What would stop the work
 
 - catenae's decision not landing, or landing without the holder. A composition of `parallel`s would
   be another design, and would be reported, not built.
-- His answers in catenae's section 14 changing the holder's lookup or its alignment (MB28, MB30) or
-  the static form (MB42) so that a line a host writes in section 5 changes.
+- catenae's audit or its library changing the holder's lookup or its alignment (MB28, MB30), or the
+  written length (MB41), so that a line a host writes in section 5 changes.
+- catenae refusing MC44's line, or its third pull request landing without it: `reductions(state)`
+  cannot then be built as MC22 words it, and one of MC44's other calls is put to him before the second
+  pull request.
+- catenae's Q4.27 designer refusing a shape that MC39 has made. Its 11 plans one that counts the sums of
+  magnitudes and refuses what the kernel cannot hold; the case goes to him, and the fourth pull request
+  waits.
 - A Limit of section 9 measuring worse on the library's crossover than on the sketch's.
 - A need for a name of `catenae::detail`, which would be a finding raised in catenae.
 
 ## 15. What this design has not done
 
-- It has not been audited, and nothing was listened to.
+- It has not been audited, MC44 has not been put to the maintainer, and nothing was listened to.
+- **It does not take up catenae's audit of its own design**, committed after the sketch was measured
+  (`docs/audits/2026-12-25-multiband-design.md` there, at `97418d4`). MC38 and MC39 stand, but the
+  audit moves two figures that they were answered by.
+  - A step from near the top of the range is louder than 6.68 (its finding 1). From 20 kHz a tone at
+    23,988 Hz meets 10.45 times its peak at LR4 and 17.22 at LR8; tones to 20 kHz meet 6.52 and 5.77.
+    Ten bands of LR8 between 2,000 and 23,520 Hz, moved to 100 to 1,000 Hz, put 16.7 full scales at a
+    band even over 64 frames of ramp. What a step from there does is its Q1, which awaits him.
+  - A sum of idle bands passes 16 full scales from ten bands of LR8 and not 14: 16.08, with corners from
+    5 Hz to 23.5 kHz (its 31).
+  - A knob on the static form, turned from 1 to 20 kHz and back with a design every 512 frames, reaches
+    1.20 times a tone's peak, where a ramp over the buffer left 1.02 at most (its 9).
+
+  The new figures are taken here when catenae's design has them.
 - Every signal was made: tones, noise and pink noise. No default, no preset's value and no advice on
   times rests on a programme.
 - **Hexagon was not counted, built or run**, for want of a toolchain, and MSVC, AppleClang,
   clang-tidy and the sanitizers were not run over the sketch. The tests ran at the audit level on
-  the host alone; the measurements' tests ran on the host with both compilers at both levels and on
-  the M4F.
-- `double` was counted on the host alone. The makers' worst is of five specs and not of every one,
-  and no image was measured at LR8 or in `double`.
+  the host alone; the measurements' tests ran at `boundary` alone, on the host with both compilers
+  and on the M4F.
+- `double` was counted on the host alone, and `set_band()` and `reductions()` in `float` at LR4, the
+  second in Q4.27 on the holder alone. The makers' worst is of five specs and not of every one, and
+  no image was measured at LR8 or in `double`.
 - Nothing of the fixed-point chain exists but its shape. No line that moves a crossover was written
-  in Q4.27. The crossover's own rounding, its dead band, its states in a step and its ramp in
-  integers were not seen.
+  in Q4.27, and the bands' were run there between two matrices. The crossover's own rounding, its
+  dead band, its states in a step and its ramp in integers were not seen.
 - No bound was proven for a moved crossover's peak: the figures are the worst of 25 tones and four
   phases. The bounds of sections 5.1 and 5.4 are arguments, met or approached by measurement.
 - The C ABI's rows, the example, the notebook and the presets were not written.

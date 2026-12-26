@@ -9,7 +9,16 @@
 /// the empty `asm` that hides each design from the compiler are those of catenae's sketch
 /// (docs/sketches/multiband/bench/sketch_main.cpp), so a row here and a row there compare; under MB_CONST
 /// alone the compiler sees the chain as the constant it is. MB_KIND is count_spec.h's compressor.
-/// Nothing is designed in a count.
+/// MB_DOES is what is done to the bands around each call: one band's design set before it, by a place in
+/// the code or by a number read from memory, the design it has, so the output is the row's that sets none;
+/// or every band's reduction read after it. Each is out of line, a call and a return in its cost, so that
+/// the loop around it is the plain row's: inlined into it, GCC allocates the chain's registers again, and
+/// the difference of two rows is of that. MB_ONE_LOOP builds catenae's crossover with one resting loop
+/// for both its forms, as its sketch was before MB42's answer. Nothing is designed in a count.
+
+#ifdef MB_ONE_LOOP
+#define SKETCH_CROSSOVER_SHARED_REST 2
+#endif
 
 #include <array>
 #include <cinttypes>
@@ -36,6 +45,12 @@
 #define MB_STEPS 0
 #define MB_CONST 1 // steps, seen by the compiler
 #define MB_RAMPS 2 // at rest: no design is set
+
+#define MB_NOTHING 0
+#define MB_PLACE 1  // catenae::apply_design<1>() of the holder
+#define MB_NUMBER 2 // set_band() at a number
+#define MB_READ 3   // reductions()
+#define MB_TWICE 4  // reductions(), and again: this row less that one is a reading, the rest of both one code
 
 #define MB_F32 0
 #define MB_F64 1
@@ -120,6 +135,32 @@ namespace {
         __asm__ volatile("" : : "r"(&at) : "memory");
     }
 
+#if MB_DOES == MB_PLACE || MB_DOES == MB_NUMBER
+    using types = catedyn_sketch::multiband_compressor_types<sample, MB_CH, MB_BANDS, MB_ORDER, k_form>;
+
+    typename types::compressor::design_type s_next = mb_count::compressor<sample, MB_CH, MB_KIND>().design();
+    std::size_t                             s_band = 1;
+
+    /// One band's design, before a call.
+    CATENAE_PROBE_NOINLINE void before() noexcept {
+        opaque(s_next);
+        opaque(s_band);
+#if MB_DOES == MB_PLACE
+        catenae::apply_design<1>(catenae::stage<typename types::bands>(s_path), s_next);
+#else
+        catedyn_sketch::set_band(s_path, s_band, s_next);
+#endif
+    }
+#elif MB_DOES == MB_READ || MB_DOES == MB_TWICE
+    decltype(catedyn_sketch::reductions<path_t>(s_state)) s_read{};
+
+    /// Every band's reduction, after a call.
+    CATENAE_PROBE_NOINLINE void after() noexcept {
+        s_read = catedyn_sketch::reductions<path_t>(s_state);
+        opaque(s_read);
+    }
+#endif
+
     /// The next call's input, out of line, so every row of a shape runs the same code for it.
     CATENAE_PROBE_NOINLINE void fill(std::uint32_t& seed) noexcept {
         std::uint32_t at = seed;
@@ -155,8 +196,17 @@ extern "C" CATENAE_PROBE_NOINLINE std::uint64_t catenae_host_counted() noexcept 
         fold(hash, s_in.front());
         fold(hash, s_in.back());
 #else
+#if MB_DOES == MB_PLACE || MB_DOES == MB_NUMBER
+        before();
+#endif
         s_path.process(s_state, s_workspace, s_in, s_out);
         opaque(s_out);
+#if MB_DOES == MB_READ || MB_DOES == MB_TWICE
+        after();
+#endif
+#if MB_DOES == MB_TWICE
+        after();
+#endif
         fold(hash, s_out.front());
         fold(hash, s_out.back());
 #endif

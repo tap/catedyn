@@ -26,6 +26,50 @@
     "text": 8336,
     "text_over_none": 1024
   },
+  "mb3_held_nothing": {
+    "bss_over_none": 3236,
+    "called_by": [],
+    "data_over_none": 192,
+    "returned": 0,
+    "rodata_over_none": 620,
+    "runtime_text": 590,
+    "software_double": [],
+    "text": 9960,
+    "text_over_none": 2648
+  },
+  "mb3_held_number": {
+    "bss_over_none": 3236,
+    "called_by": [],
+    "data_over_none": 192,
+    "returned": 0,
+    "rodata_over_none": 620,
+    "runtime_text": 590,
+    "software_double": [],
+    "text": 10020,
+    "text_over_none": 2708
+  },
+  "mb3_held_place": {
+    "bss_over_none": 3236,
+    "called_by": [],
+    "data_over_none": 192,
+    "returned": 0,
+    "rodata_over_none": 620,
+    "runtime_text": 590,
+    "software_double": [],
+    "text": 9976,
+    "text_over_none": 2664
+  },
+  "mb3_held_read": {
+    "bss_over_none": 3236,
+    "called_by": [],
+    "data_over_none": 192,
+    "returned": 0,
+    "rodata_over_none": 620,
+    "runtime_text": 590,
+    "software_double": [],
+    "text": 10012,
+    "text_over_none": 2700
+  },
   "mb3_ramps_spec": {
     "bss_over_none": 3264,
     "called_by": [
@@ -39,8 +83,8 @@
       "exp",
       "expm1"
     ],
-    "text": 22476,
-    "text_over_none": 15164
+    "text": 22500,
+    "text_over_none": 15188
   },
   "mb3_ramps_table": {
     "bss_over_none": 3264,
@@ -80,6 +124,50 @@
     "text": 9948,
     "text_over_none": 2636
   },
+  "mb5_held_nothing": {
+    "bss_over_none": 4424,
+    "called_by": [],
+    "data_over_none": 288,
+    "returned": 0,
+    "rodata_over_none": 620,
+    "runtime_text": 590,
+    "software_double": [],
+    "text": 11560,
+    "text_over_none": 4248
+  },
+  "mb5_held_number": {
+    "bss_over_none": 4424,
+    "called_by": [],
+    "data_over_none": 288,
+    "returned": 0,
+    "rodata_over_none": 620,
+    "runtime_text": 590,
+    "software_double": [],
+    "text": 11636,
+    "text_over_none": 4324
+  },
+  "mb5_held_place": {
+    "bss_over_none": 4424,
+    "called_by": [],
+    "data_over_none": 288,
+    "returned": 0,
+    "rodata_over_none": 620,
+    "runtime_text": 590,
+    "software_double": [],
+    "text": 11576,
+    "text_over_none": 4264
+  },
+  "mb5_held_read": {
+    "bss_over_none": 4424,
+    "called_by": [],
+    "data_over_none": 288,
+    "returned": 0,
+    "rodata_over_none": 620,
+    "runtime_text": 590,
+    "software_double": [],
+    "text": 11648,
+    "text_over_none": 4336
+  },
   "mb5_ramps_spec": {
     "bss_over_none": 4476,
     "called_by": [
@@ -93,8 +181,8 @@
       "exp",
       "expm1"
     ],
-    "text": 25116,
-    "text_over_none": 17804
+    "text": 25140,
+    "text_over_none": 17828
   },
   "mb5_ramps_table": {
     "bss_over_none": 4476,

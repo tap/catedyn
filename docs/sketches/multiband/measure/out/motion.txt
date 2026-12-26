@@ -14,7 +14,7 @@ A. One step by its size: the lower crossover from 250 Hz up, the upper at 6 kHz,
    4.000, to 4000 Hz                  2.03 ( 9714)    -6.0 (  486)    -1.9    13.24 ( 1027)     2.8 ( 1027)     7.6
 
 B. A knob: a design every buffer of 64 frames, the lower crossover from 200 to 3200 Hz and back, the upper
-   at 6 kHz, LR4: in a second it moves 0.011 octaves a buffer, in a tenth 0.107.
+   at 6 kHz, LR4: there and back in a second in all it moves 0.011 octaves a buffer, and in a tenth 0.107.
 
                                     every band idle                          every band compressing
    the knob, by                       peak    (Hz)    jump    (Hz)   click     peak    (Hz)    jump    (Hz)   click

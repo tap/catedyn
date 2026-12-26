@@ -3,19 +3,23 @@
 # Throwaway (docs/sketches/multiband, part "count"): the counted rows in a Release tree and the code
 # images in a MinSizeRel one, as catedyn's bench is built; run.sh asks for each. README.md names them.
 
-# mb_count_row(NAME WHAT [LEVEL l] [BANDS b] [ORDER o] [CH c] [FRAMES f] [FORMAT f] [FORM f] [KIND k])
-#   what rows_main.cpp runs; its defaults are here.
+# mb_count_row(NAME WHAT [LEVEL l] [BANDS b] [ORDER o] [CH c] [FRAMES f] [FORMAT f] [FORM f] [KIND k] [DOES d]
+#              [ONE_LOOP])
+#   what rows_main.cpp runs; its defaults are here. ONE_LOOP builds catenae's crossover with one resting loop.
 function(mb_count_row name what)
-    cmake_parse_arguments(PARSE_ARGV 2 arg "" "LEVEL;BANDS;ORDER;CH;FRAMES;FORMAT;FORM;KIND" "")
+    cmake_parse_arguments(PARSE_ARGV 2 arg "ONE_LOOP" "LEVEL;BANDS;ORDER;CH;FRAMES;FORMAT;FORM;KIND;DOES" "")
     set(_definitions MB_WHAT=MB_${what})
-    foreach(_pair IN ITEMS LEVEL:LOUD BANDS:3 ORDER:4 CH:2 FRAMES:64 FORMAT:F32 FORM:STEPS KIND:0)
+    if(arg_ONE_LOOP)
+        list(APPEND _definitions MB_ONE_LOOP)
+    endif()
+    foreach(_pair IN ITEMS LEVEL:LOUD BANDS:3 ORDER:4 CH:2 FRAMES:64 FORMAT:F32 FORM:STEPS KIND:0 DOES:NOTHING)
         string(REPLACE ":" ";" _parts "${_pair}")
         list(GET _parts 0 _key)
         list(GET _parts 1 _default)
         if(DEFINED arg_${_key})
             set(_default "${arg_${_key}}")
         endif()
-        if(_key MATCHES "^(LEVEL|FORMAT|FORM)$")
+        if(_key MATCHES "^(LEVEL|FORMAT|FORM|DOES)$")
             set(_default "MB_${_default}")
         endif()
         list(APPEND _definitions MB_${_key}=${_default})
@@ -58,6 +62,7 @@ if(NOT CMAKE_BUILD_TYPE STREQUAL "MinSizeRel")
             mb_count_row(sum${_bands}_${_level} SPLIT_SUM BANDS ${_bands} LEVEL ${_LEVEL})
         endforeach()
         mb_count_row(mb${_bands}_const MULTIBAND BANDS ${_bands} FORM CONST)
+        mb_count_row(sum${_bands}_const SPLIT_SUM BANDS ${_bands} FORM CONST)
         # The two again with no product and sum fused, where the constant must be the hidden one's bits.
         foreach(_form IN ITEMS steps const)
             string(TOUPPER ${_form} _FORM)
@@ -76,6 +81,30 @@ if(NOT CMAKE_BUILD_TYPE STREQUAL "MinSizeRel")
     mb_count_row(mb3_n1 MULTIBAND FRAMES 1)
     mb_count_row(mb3_n1_ramps_rest MULTIBAND FRAMES 1 FORM RAMPS)
     mb_count_row(sum3_n1 SPLIT_SUM FRAMES 1)
+
+    # What a host does to the bands around a call: one band's design set, by a place in the code and by a
+    # number, and every band's reduction read.
+    foreach(_bands IN ITEMS 3 5)
+        foreach(_does IN ITEMS place number read)
+            string(TOUPPER ${_does} _DOES)
+            mb_count_row(mb${_bands}_${_does} MULTIBAND BANDS ${_bands} DOES ${_DOES})
+        endforeach()
+    endforeach()
+
+    # The crossover's resting loop one function of both forms, as catenae's sketch had it before MB42's
+    # answer, against a function of each form, as it is: what moved in the rows above since, and by what.
+    foreach(_pair IN ITEMS mb3:3:4 mb5:5:4 mb3_o8:3:8)
+        string(REPLACE ":" ";" _parts "${_pair}")
+        list(GET _parts 0 _name)
+        list(GET _parts 1 _bands)
+        list(GET _parts 2 _order)
+        mb_count_row(${_name}_loud_one MULTIBAND BANDS ${_bands} ORDER ${_order} ONE_LOOP)
+        mb_count_row(${_name}_ramps_rest_one MULTIBAND BANDS ${_bands} ORDER ${_order} FORM RAMPS ONE_LOOP)
+    endforeach()
+    mb_count_row(mb3_const_one MULTIBAND FORM CONST ONE_LOOP)
+    mb_count_row(mb5_const_one MULTIBAND BANDS 5 FORM CONST ONE_LOOP)
+    mb_count_row(mb3_n1_one MULTIBAND FRAMES 1 ONE_LOOP)
+    mb_count_row(mb3_n1_ramps_rest_one MULTIBAND FRAMES 1 FORM RAMPS ONE_LOOP)
 
     # catedyn's own rows from its own sources, against bench/baselines.json: that this toolchain and this
     # build count as the Bench job's do.
@@ -111,6 +140,8 @@ if(NOT CMAKE_BUILD_TYPE STREQUAL "MinSizeRel")
         list(GET _parts 1 _values)
         mb_count_row(harness_q427_c${_values} HARNESS FORMAT Q427 CH ${_values})
         mb_count_row(holder${_bands}_q427 HOLDER FORMAT Q427 BANDS ${_bands})
+        mb_count_row(holder${_bands}_q427_read HOLDER FORMAT Q427 BANDS ${_bands} DOES READ)
+        mb_count_row(holder${_bands}_q427_twice HOLDER FORMAT Q427 BANDS ${_bands} DOES TWICE)
     endforeach()
 
     # What a design costs: under QEMU the worst of the specs by the call markers; on the host, where
@@ -160,5 +191,10 @@ else()
         mb_count_image(mb${_bands}_spec MB_IMAGE=MB_MB_SPEC MB_BANDS=${_bands})
         mb_count_image(mb${_bands}_ramps_table MB_IMAGE=MB_MB_TABLE MB_BANDS=${_bands} MB_RAMPS=1)
         mb_count_image(mb${_bands}_ramps_spec MB_IMAGE=MB_MB_SPEC MB_BANDS=${_bands} MB_RAMPS=1)
+        # A chain a host holds in a variable, and what reaching its bands adds to that image.
+        foreach(_does IN ITEMS nothing place number read)
+            string(TOUPPER ${_does} _DOES)
+            mb_count_image(mb${_bands}_held_${_does} MB_IMAGE=MB_MB_HELD MB_BANDS=${_bands} MB_DOES=MB_${_DOES})
+        endforeach()
     endforeach()
 endif()

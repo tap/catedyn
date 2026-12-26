@@ -87,8 +87,9 @@ say "catenae's source checks over the copy"
 for check in check_guards check_layout check_umbrella check_detail check_budgets; do
     holds "$check.py" python3 -B "$root/scripts/$check.py" --root "$copy"
 done
-holds "clang-format on the four headers" clang-format-18 --dry-run -Werror "$copy/include/catedyn/compressor.h" \
-    "$copy/include/catedyn/expander.h" "$copy/include/catedyn/limiter.h" "$copy/include/catedyn/detail/dynamics_kernel.h"
+holds "clang-format on the five headers" clang-format-18 --dry-run -Werror "$copy/include/catedyn/compressor.h" \
+    "$copy/include/catedyn/expander.h" "$copy/include/catedyn/gate.h" "$copy/include/catedyn/limiter.h" \
+    "$copy/include/catedyn/detail/dynamics_kernel.h"
 
 say "mutants of the free function, each of which the tests must fail"
 tree=$(CXX=g++ "$sketch/build.sh" -B "$work/trees" -t)

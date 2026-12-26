@@ -28,6 +28,9 @@ namespace mb_count {
         return catedyn::compressor<S, Ch>{design::from_table(band<typename design::value_type, Kind>)};
     }
 
+    /// The length written into every chain that ramps, 10 ms at 48 kHz. No row sets it a crossover, so none ramps.
+    inline constexpr std::uint32_t ramp_frames = 480;
+
     /// The chain as the alias has it.
     template <typename S, std::size_t Ch, std::size_t Bands, std::size_t Order, redesign Form, int Kind = 0>
     constexpr catedyn_sketch::multiband_compressor<S, Ch, Bands, Order, Form> multiband() noexcept {
@@ -36,7 +39,13 @@ namespace mb_count {
         for (auto& one : every) {
             one = band<S, Kind>;
         }
-        return designer::from_table(split<S, Bands, Order>.g, split<S, Bands, Order>.numbers, every);
+        const auto& words = split<S, Bands, Order>;
+        if constexpr (Form == redesign::ramps) {
+            return designer::from_table(words.g, words.numbers, every, ramp_frames);
+        }
+        else {
+            return designer::from_table(words.g, words.numbers, every);
+        }
     }
 
     /// Its split and its sum, with nothing between them.

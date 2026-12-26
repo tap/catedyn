@@ -72,6 +72,50 @@
     "text": 10968,
     "text_over_none": 3008
   },
+  "mb3_held_nothing": {
+    "bss_over_none": 3236,
+    "called_by": [],
+    "data_over_none": 192,
+    "returned": 0,
+    "rodata_over_none": 28,
+    "runtime_text": 2520,
+    "software_double": [],
+    "text": 12184,
+    "text_over_none": 4224
+  },
+  "mb3_held_number": {
+    "bss_over_none": 3236,
+    "called_by": [],
+    "data_over_none": 192,
+    "returned": 0,
+    "rodata_over_none": 28,
+    "runtime_text": 2520,
+    "software_double": [],
+    "text": 12248,
+    "text_over_none": 4288
+  },
+  "mb3_held_place": {
+    "bss_over_none": 3236,
+    "called_by": [],
+    "data_over_none": 192,
+    "returned": 0,
+    "rodata_over_none": 28,
+    "runtime_text": 2520,
+    "software_double": [],
+    "text": 12184,
+    "text_over_none": 4224
+  },
+  "mb3_held_read": {
+    "bss_over_none": 3236,
+    "called_by": [],
+    "data_over_none": 192,
+    "returned": 0,
+    "rodata_over_none": 28,
+    "runtime_text": 2520,
+    "software_double": [],
+    "text": 12248,
+    "text_over_none": 4288
+  },
   "mb3_ramps_spec": {
     "bss_over_none": 3264,
     "called_by": [
@@ -81,7 +125,7 @@
       "catedyn::boundary::detail::(anonymous namespace)::dynamics_time_ok(double)",
       "catedyn::boundary::detail::compressor_numbers_of(catedyn::boundary::compressor_spec const&)",
       "catedyn::boundary::detail::dynamics_design<float, catedyn::boundary::compressor_numbers, catedyn::boundary::compressor_spec, &catedyn::boundary::detail::compressor_numbers_of>::from_spec(catedyn::boundary::compressor_spec const&)",
-      "catedyn_sketch::multiband_compressor_designer<float, 2u, 3u, 4u, (sketch::redesign)1>::from_spec(catedyn_sketch::multiband_compressor_spec<3u> const&)",
+      "catedyn_sketch::multiband_compressor_designer<float, 2u, 3u, 4u, (sketch::redesign)1>::from_spec(catedyn_sketch::multiband_compressor_spec<3u> const&, unsigned long)",
       "float sketch::detail::plan_k<float>(unsigned int, unsigned int)",
       "main"
     ],
@@ -223,6 +267,50 @@
     "text": 12184,
     "text_over_none": 4224
   },
+  "mb5_held_nothing": {
+    "bss_over_none": 4424,
+    "called_by": [],
+    "data_over_none": 288,
+    "returned": 0,
+    "rodata_over_none": 28,
+    "runtime_text": 2520,
+    "software_double": [],
+    "text": 13208,
+    "text_over_none": 5248
+  },
+  "mb5_held_number": {
+    "bss_over_none": 4424,
+    "called_by": [],
+    "data_over_none": 288,
+    "returned": 0,
+    "rodata_over_none": 28,
+    "runtime_text": 2520,
+    "software_double": [],
+    "text": 13272,
+    "text_over_none": 5312
+  },
+  "mb5_held_place": {
+    "bss_over_none": 4424,
+    "called_by": [],
+    "data_over_none": 288,
+    "returned": 0,
+    "rodata_over_none": 28,
+    "runtime_text": 2520,
+    "software_double": [],
+    "text": 13208,
+    "text_over_none": 5248
+  },
+  "mb5_held_read": {
+    "bss_over_none": 4424,
+    "called_by": [],
+    "data_over_none": 288,
+    "returned": 0,
+    "rodata_over_none": 28,
+    "runtime_text": 2520,
+    "software_double": [],
+    "text": 13336,
+    "text_over_none": 5376
+  },
   "mb5_ramps_spec": {
     "bss_over_none": 4476,
     "called_by": [
@@ -232,7 +320,7 @@
       "catedyn::boundary::detail::(anonymous namespace)::dynamics_time_ok(double)",
       "catedyn::boundary::detail::compressor_numbers_of(catedyn::boundary::compressor_spec const&)",
       "catedyn::boundary::detail::dynamics_design<float, catedyn::boundary::compressor_numbers, catedyn::boundary::compressor_spec, &catedyn::boundary::detail::compressor_numbers_of>::from_spec(catedyn::boundary::compressor_spec const&)",
-      "catedyn_sketch::multiband_compressor_designer<float, 2u, 5u, 4u, (sketch::redesign)1>::from_spec(catedyn_sketch::multiband_compressor_spec<5u> const&)",
+      "catedyn_sketch::multiband_compressor_designer<float, 2u, 5u, 4u, (sketch::redesign)1>::from_spec(catedyn_sketch::multiband_compressor_spec<5u> const&, unsigned long)",
       "float sketch::detail::plan_k<float>(unsigned int, unsigned int)",
       "main"
     ],

@@ -172,9 +172,25 @@
       "checksum": "cb70015b4aaa46f3",
       "insns": 52365348
     },
+    "holder3_q427_read": {
+      "checksum": "cb70015b4aaa46f3",
+      "insns": 52416357
+    },
+    "holder3_q427_twice": {
+      "checksum": "cb70015b4aaa46f3",
+      "insns": 52606360
+    },
     "holder5_q427": {
       "checksum": "ffa3fa13054c8e56",
       "insns": 84929718
+    },
+    "holder5_q427_read": {
+      "checksum": "ffa3fa13054c8e56",
+      "insns": 85239734
+    },
+    "holder5_q427_twice": {
+      "checksum": "ffa3fa13054c8e56",
+      "insns": 85553739
     },
     "mb3_bypass": {
       "checksum": "57070ab5d5a1dbd4",
@@ -192,7 +208,15 @@
       "checksum": "cf225ce7ce40e2a6",
       "insns": 1147970428
     },
+    "mb3_const_one": {
+      "checksum": "cf225ce7ce40e2a6",
+      "insns": 1147970428
+    },
     "mb3_loud": {
+      "checksum": "cf225ce7ce40e2a6",
+      "insns": 1171321638
+    },
+    "mb3_loud_one": {
       "checksum": "cf225ce7ce40e2a6",
       "insns": 1171321638
     },
@@ -204,11 +228,27 @@
       "checksum": "818f26eb48dfe61d",
       "insns": 18431483
     },
+    "mb3_n1_one": {
+      "checksum": "818f26eb48dfe61d",
+      "insns": 18431483
+    },
     "mb3_n1_ramps_rest": {
       "checksum": "818f26eb48dfe61d",
       "insns": 18458400
     },
+    "mb3_n1_ramps_rest_one": {
+      "checksum": "818f26eb48dfe61d",
+      "insns": 18458400
+    },
+    "mb3_number": {
+      "checksum": "cf225ce7ce40e2a6",
+      "insns": 1171340638
+    },
     "mb3_o8_loud": {
+      "checksum": "da5e53d090d1e685",
+      "insns": 1761315724
+    },
+    "mb3_o8_loud_one": {
       "checksum": "da5e53d090d1e685",
       "insns": 1761315724
     },
@@ -220,6 +260,14 @@
       "checksum": "da5e53d090d1e685",
       "insns": 1761015656
     },
+    "mb3_o8_ramps_rest_one": {
+      "checksum": "da5e53d090d1e685",
+      "insns": 1761015656
+    },
+    "mb3_place": {
+      "checksum": "cf225ce7ce40e2a6",
+      "insns": 1171335638
+    },
     "mb3_quiet": {
       "checksum": "09acbc47f55dac24",
       "insns": 1113012390
@@ -227,6 +275,14 @@
     "mb3_ramps_rest": {
       "checksum": "cf225ce7ce40e2a6",
       "insns": 1170964811
+    },
+    "mb3_ramps_rest_one": {
+      "checksum": "cf225ce7ce40e2a6",
+      "insns": 1170964811
+    },
+    "mb3_read": {
+      "checksum": "cf225ce7ce40e2a6",
+      "insns": 1171436645
     },
     "mb3_silent": {
       "checksum": "79b4da79586cdf65",
@@ -260,13 +316,29 @@
       "checksum": "e0e0adcc583e29dd",
       "insns": 2200982045
     },
+    "mb5_const_one": {
+      "checksum": "e0e0adcc583e29dd",
+      "insns": 2200982045
+    },
     "mb5_loud": {
+      "checksum": "e0e0adcc583e29dd",
+      "insns": 2239442899
+    },
+    "mb5_loud_one": {
       "checksum": "e0e0adcc583e29dd",
       "insns": 2239442899
     },
     "mb5_mono": {
       "checksum": "758e22fd4137b332",
       "insns": 1640942229
+    },
+    "mb5_number": {
+      "checksum": "e0e0adcc583e29dd",
+      "insns": 2239460899
+    },
+    "mb5_place": {
+      "checksum": "e0e0adcc583e29dd",
+      "insns": 2239456899
     },
     "mb5_quiet": {
       "checksum": "3fe609a609245614",
@@ -275,6 +347,14 @@
     "mb5_ramps_rest": {
       "checksum": "e0e0adcc583e29dd",
       "insns": 2240023004
+    },
+    "mb5_ramps_rest_one": {
+      "checksum": "e0e0adcc583e29dd",
+      "insns": 2240023004
+    },
+    "mb5_read": {
+      "checksum": "e0e0adcc583e29dd",
+      "insns": 2239631885
     },
     "mb5_steps_nofuse": {
       "checksum": "e0e0adcc583e29dd",
@@ -287,6 +367,10 @@
     "mb5_unity_quiet": {
       "checksum": "80ab85ffa06815d4",
       "insns": 1844724215
+    },
+    "sum3_const": {
+      "checksum": "57070ab5d5a1dbd4",
+      "insns": 509461078
     },
     "sum3_loud": {
       "checksum": "57070ab5d5a1dbd4",
@@ -307,6 +391,10 @@
     "sum3_quiet": {
       "checksum": "52ae13e1cba1dbd4",
       "insns": 512793079
+    },
+    "sum5_const": {
+      "checksum": "e5be4f27926815d4",
+      "insns": 1139635458
     },
     "sum5_loud": {
       "checksum": "e5be4f27926815d4",

@@ -1,26 +1,26 @@
 the sketch's observer tests over the patched copy
   holds   g++: the member is the free function, which is the last frame's gain
-          [  PASSED  ] 33 tests.
+          [  PASSED  ] 47 tests.
   holds   clang++-18: the member is the free function, which is the last frame's gain
-          [  PASSED  ] 33 tests.
+          [  PASSED  ] 47 tests.
 every run() beside it, five formats, filtered, keyed and held too, the code before and after
-  holds   g++ -O3, the host: 70 runs, 22763 lines of code and relocations, the same
-  holds   clang++-18 -O3, the host: 70 runs, 16905 lines of code and relocations, the same
-  holds   -Os, the M4F: 70 runs, 8198 lines of code and relocations, the same
-  holds   -Os, the M4 with no FPU: 70 runs, 8423 lines of code and relocations, the same
+  holds   g++ -O3, the host: 100 runs, 24253 lines of code and relocations, the same
+  holds   clang++-18 -O3, the host: 100 runs, 23216 lines of code and relocations, the same
+  holds   -Os, the M4F: 100 runs, 10839 lines of code and relocations, the same
+  holds   -Os, the M4 with no FPU: 100 runs, 11098 lines of code and relocations, the same
 catenae's source checks over the copy
   holds   check_guards.py
   holds   check_layout.py
   holds   check_umbrella.py
   holds   check_detail.py
   holds   check_budgets.py
-  holds   clang-format on the four headers
+  holds   clang-format on the five headers
 mutants of the free function, each of which the tests must fail
-  caught  the first one-pole's y1 for y: 13 tests fail
-  caught  bits read as nepers: 14 tests fail
-  caught  the reduction's sign turned: 13 tests fail
-  caught  dB per neper short in its sixth digit: 9 tests fail
+  caught  the first one-pole's y1 for y: 27 tests fail
+  caught  bits read as nepers: 23 tests fail
+  caught  the reduction's sign turned: 19 tests fail
+  caught  dB per neper short in its sixth digit: 15 tests fail
 the copy's own battery, g++ at boundary
   holds   ctest
-          100% tests passed, 0 tests failed out of 545
+          100% tests passed, 0 tests failed out of 547
 every line holds

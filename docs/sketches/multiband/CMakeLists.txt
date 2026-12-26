@@ -19,8 +19,8 @@
 #                                   a counted workload, mb_icount_<name>, at the compiler's default
 #                                   contraction as catenae's and catedyn's rows of header stages are
 #
-# Each target of a part is a dependency of mb_part_<part>, and each of its tests carries the label
-# <part>.
+# Each target of a part is a dependency of mb_part_<part>, each workload of mb_rows_<part> besides, and each
+# of its tests carries the label <part>.
 cmake_minimum_required(VERSION 3.25)
 project(multiband_compressor_sketch LANGUAGES CXX)
 
@@ -72,6 +72,14 @@ file(STRINGS "${CATEDYN_ROOT}/include/catedyn/compressor.h" _mb_observer REGEX "
 if(_mb_observer)
     target_compile_definitions(mb INTERFACE MB_HAS_REDUCTION_MEMBER)
     message(STATUS "mb: catedyn at ${CATEDYN_ROOT} has the observer's patch")
+endif()
+
+# Whether catenae's chain state names its chain, as over a copy with patch/chain_type.patch: reductions() is
+# then deduced from a state alone (tests/test_reaching.cpp).
+file(STRINGS "${CATENAE_ROOT}/include/catenae/chain.h" _mb_chain_type REGEX "using chain_type +=")
+if(_mb_chain_type)
+    target_compile_definitions(mb INTERFACE MB_STATE_NAMES_CHAIN)
+    message(STATUS "mb: catenae at ${CATENAE_ROOT} has a chain state that names its chain")
 endif()
 
 function(_mb_part part target)
@@ -132,6 +140,10 @@ function(mb_add_workload part name)
                                                          "${CATEDYN_ROOT}/bench/icount" "${CATEDYN_ROOT}/examples")
     target_link_libraries(mb_icount_${name} PRIVATE mb mb_warnings catenae::trap_handler)
     set_target_properties(mb_icount_${name} PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/icount/${part}")
+    if(NOT TARGET mb_rows_${part})
+        add_custom_target(mb_rows_${part})
+    endif()
+    add_dependencies(mb_rows_${part} mb_icount_${name})
     _mb_part(${part} mb_icount_${name})
 endfunction()
 

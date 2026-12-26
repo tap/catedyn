@@ -19,6 +19,7 @@ export PLUGIN=/path/to/insn_count.so MB_BUILD=/path/outside/the/repository
 JOBS=1; export JOBS                                       # the keys share no directory
 for key in host m4-softfp m4f m33 m55; do ./run.sh $key & done; wait
 python3 -B table.py                                       # out/tables.txt, and 1 where a check fails
+python3 -B moved.py 0427320                               # out/moved.txt: what moved since that commit's records
 ./run.sh m4f rows                                         # one part of one key
 tree=$(TYPE=Release ../build.sh -t)                       # after a change to count_spec.h, the tables again
 cmake --build $tree --target mb_count_tables && $tree/count/mb_count_tables > count_tables.h
@@ -27,6 +28,13 @@ cmake --build $tree --target mb_count_tables && $tree/count/mb_count_tables > co
 The sizes of section 11 are the tests' (`../tests/out`), read and not measured again. A run repeated
 gave every count and checksum the same.
 
+**What moved** when catenae's crossover got a resting loop of its own in each form (its MB42; `out/moved.txt`):
+nothing that runs on the audio thread. Every one of the 111 rows on the host and of the 80 on each board counts
+what it did, to the instruction, and prints its checksum. The rows named `_one`, built with one loop for both
+forms as before, count and print what their plain rows do too (section 4). Of the code images 13 of 13 are the
+same on the M4 and the M4F and 11 of 13 on the M33 and the M55, where the two that make a ramping chain from a
+spec have 24 bytes more of `.text`: that maker now takes the ramp's length, and is given 480 frames.
+
 | File | What it is |
 |---|---|
 | `rows_main.cpp`, `count_levels.h`, `count_paths.h` | the rows, one a binary, their signals and their chains |
@@ -34,7 +42,7 @@ gave every count and checksum the same.
 | `design_main.cpp` | the makers |
 | `code_main.cpp`, `images.py` | the code images and what reads them |
 | `report_main.cpp`, `out/report-host.txt` | what the counted noise does in each band |
-| `run.sh`, `table.py` | the steps above |
+| `run.sh`, `table.py`, `moved.py`, `out/moved.txt` | the steps above |
 
 ## How a row is counted
 
@@ -56,8 +64,8 @@ That the counts compare (section 1): catedyn's own `compressor_f32`, `dynamics`,
 instruction, on every key. catenae's sketch counted a multiband of catedyn's compressors at 2 to 6 bands of
 LR4 and 3 of LR8, `steps`, at rest and ramping, and that is not counted again: its row
 `mb_comp_steps_b3` made here from the alias is the same count and the same checksum on all five keys.
-What is new here is the signal's effect, mono, `double`, calls of one frame, a constant chain, the
-makers, the fixed-point parts and the images. The `ramps` rows at rest are here on this signal; a chain
+What is new here is the signal's effect, mono, `double`, calls of one frame, a constant chain, what
+reaching the bands costs, the makers, the fixed-point parts and the images. The `ramps` rows at rest are here on this signal; a chain
 while it ramps is in catenae's tables alone (its section 4).
 
 ## What it costs
@@ -104,18 +112,56 @@ An instruction is not a cycle.
   on the Arm cores with an FPU, and 1.21 on the host.
 - **Three bands are not three compressors.** The chain is 3.9 to 5.9 times one wideband compressor at
   three bands and 7.1 to 11.3 at five (section 5).
-- **`redesign::ramps` at rest** is 0.7 % at most over `steps` in calls of 64 and prints its checksum; in
-  calls of one frame 2.1 to 4.3 % on those four keys, from section 6's two rows.
+- **`redesign::ramps` at rest over `steps`** (section 6), at 3 bands LR4, prints the same checksum and counts:
+
+  | | Host | M4, no FPU | M4F | M33 | M55 |
+  |---|---|---|---|---|---|
+  | Calls of 64 frames | +0.7 % | -0.0 % | +0.4 % | +0.4 % | +0.6 % |
+  | Calls of one frame | +2.2 % | +0.1 % | +2.1 % | +2.3 % | +4.3 % |
+
+  At five bands and at LR8 it is 0.5 % at most in calls of 64. A call of one frame is 20 to 29 instructions
+  dearer. A call of 64 differs by -357 to +580, more than a comparison a run and of either sign: at three
+  bands the resting loop is the same instructions in both on every board (`objdump -d -C` of the rows), so that
+  is how the rest of the chain compiles.
 - **A call of one frame** is 1.06 to 1.16 times a frame of a call of 64, 1.01 without an FPU (section 6).
 - **`double`**, on the host, is 1.24 times `float` (section 7).
 - **Without an FPU** `float` is no real-time target at any of these shapes.
 
+### Reaching the bands
+
+What a host does around a call, instructions a call over the same chain left alone, a call and a return in
+each (section 6):
+
+| | Host | M4, no FPU | M4F | M33 | M55 |
+|---|---|---|---|---|---|
+| A band's design by its place, `apply_design<1>()`, 3 bands | 10 | 14 | 14 | 14 | 14 |
+| By a number, `set_band()`, 3 bands | 17 | 19 | 19 | 19 | 19 |
+| Every reduction, `reductions()`, 3 bands | 14 | 115 | 14 | 14 | 14 |
+| Every reduction, 5 bands | 15 | 189 | 20 | 20 | 23 |
+| Every reduction, the holder of 3 in Q4.27 | 14 | 190 | 17 | 17 | 17 |
+
+A band's number costs 4 to 7 instructions over its place, and the dearest of the `float` rows is 0.052 % of a call of
+64 frames. Each is out of line in its row: inlined into the loop, it had GCC allocate the whole chain's
+registers again, and the difference was of that and not of the setting. In a chain held in a variable at `-Os`
+the setter by a number adds 56 to 76 bytes of `.text` and the reading 52 to 128, the M4's and the M4F's in steps
+of 64 (section 10).
+
 ### A constant chain
 
-What catenae's design says of its crossover holds: a constant design does not fold into it (its 5.7).
-The compressors' numbers do fold. The chain as a constant that the compiler sees counts 9.0 and 7.9 %
-less than the same chain hidden on the host, at three and five bands, and 1.1 to 2.2 % less on the
-boards (section 4). So MC4's reason holds of the bands and not of the split.
+**A constant does not fold into the crossover here, now as before.** `crossover | band_sum` as a constant that
+the compiler sees counts, to a tenth of an instruction a frame, what it does hidden, at three and at five bands
+on every key (section 4), as catenae's design finds in its own chains (its 5.7). What a constant chain
+saves is in the holder with its compressors:
+
+| A constant over the same chain hidden | Host | M4, no FPU | M4F | M33 | M55 |
+|---|---|---|---|---|---|
+| 3 bands LR4 | -9.0 % | -2.0 % | -1.6 % | -1.4 % | -2.2 % |
+| 5 bands LR4 | -7.9 % | -1.7 % | -1.4 % | -1.1 % | -1.6 % |
+| One compressor alone | -3.8 % | -3.8 % | -2.3 % | -1.4 % | -2.4 % |
+
+On the boards that is within a third of what three or five compressors alone save; on the host it is 4.7 times
+as much, and why was not looked into. What the static form of the crossover saves (MC4) is its state, its code
+and the comparison a run above, whether its design is a constant or not.
 
 And the two are not one output everywhere. At the compiler's default contraction the constant and the
 hidden chain print different checksums on the three cores with a fused multiply and add; with
@@ -138,8 +184,9 @@ for the end of longer tails (section 9):
 | One band's `compressor_design` | 507 | 10,689 |
 
 The chain's is near its parts' sum. On the host and the M55 it is the crossover, whose cost is mostly the
-latency and tails it reports (catenae's 5.8); on the M4F and the M33 the compressors' designer, which
-works in `double`, is software and about half of it (three or five of the last row). A whole chain made on
+latency and tails it reports (catenae's 5.8); without an FPU too, 92 and 95 % at three and
+five bands; on the M4F and the M33 the compressors' designer, which works in `double`, is software and about
+half of it (three or five of the last row), 57 % at three bands of LR4 and 44 at five. A whole chain made on
 the M4F costs what the chain runs in 1.02 buffers of 64 frames at three bands and 1.20 at five; one band's
 design 0.19 and 0.10.
 

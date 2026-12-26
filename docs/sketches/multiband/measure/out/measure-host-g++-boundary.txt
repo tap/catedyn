@@ -1,4 +1,4 @@
-[==========] Running 29 tests from 3 test suites.
+[==========] Running 31 tests from 3 test suites.
 [ measure ] float crossover_less_reduced_lr4_db 3.004
 [ measure ] float crossover_less_reduced_lr4_db 4.505
 [ measure ] float crossover_less_reduced_lr4_db 6.007
@@ -24,6 +24,9 @@
 [ measure ] float moved_down_ramp_480_click_db -22.88
 [ measure ] float makeup_step_of_peak 0.495
 [ measure ] float skirt_two_octaves_past_db -48.25
+[ measure ] float the_gate_s_reading_in_its_band_at_most_dB 40
+[ measure ] float and_its_furthest_from_the_last_frame_s_gain_dB 2.558e-06
+[ measure ] float beside_a_limiter_48_ahead_from_the_frame_the_chain_wrote_dB 20.96
 [ measure ] float pink_wideband_reduction_db 6.429
 [ measure ] float pink_most_of_five_db 2.073
 [ measure ] float left_after_practical_dbfs -226.9
@@ -61,6 +64,9 @@
 [ measure ] double moved_down_ramp_480_click_db -22.88
 [ measure ] double makeup_step_of_peak 0.495
 [ measure ] double skirt_two_octaves_past_db -48.25
+[ measure ] double the_gate_s_reading_in_its_band_at_most_dB 40
+[ measure ] double and_its_furthest_from_the_last_frame_s_gain_dB 7.105e-15
+[ measure ] double beside_a_limiter_48_ahead_from_the_frame_the_chain_wrote_dB 20.96
 [ measure ] double pink_wideband_reduction_db 6.429
 [ measure ] double pink_most_of_five_db 2.073
 [ measure ] double left_after_practical_dbfs -226.9
@@ -75,5 +81,5 @@
 [ measure ] double side_reduced_db -13.05
 [ measure ] double port_at_rest_full_scales 3.173
 [ measure ] double port_after_a_far_step_full_scales 22.11
-[==========] 29 tests from 3 test suites ran.
-[  PASSED  ] 29 tests.
+[==========] 31 tests from 3 test suites ran.
+[  PASSED  ] 31 tests.
