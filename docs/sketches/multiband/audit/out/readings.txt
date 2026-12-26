@@ -1,0 +1,21 @@
+A. A ceiling lowered 12 dB, 48 frames ahead, no release: the most the reading is short of the gain, dB
+  sample peak: a click every 60 frames 11.9982, steps 11.9989, a constant 11.7532
+  true peak:   a click every 60 frames 11.9982, steps 11.0850, a constant 11.7383
+B. Two bands, stereo, an infinite sample in one channel, a second later
+  the default:                       the low band reads inf dB, the other channel's peak 0.0001 of 0.7
+  attack 0:                          the low band reads inf dB, the other channel's peak 0.0001 of 0.7
+  ratio 1:                           the low band reads 0 dB, the other channel's peak 0.7000 of 0.7
+  attack and release 0:              the low band reads 3.15974 dB, the other channel's peak 0.1934 of 0.7
+C. An expander and a gate, mono, whose detector hears a high-pass of 100 Hz
+  a gate:                              reads 0.0000 dB under a loud signal; 60,000 frames of it after an infinity 0.0000, its output 0.5000 for 0.5
+  a gate behind the filter:            reads 0.0000 dB under a loud signal; 60,000 frames of it after an infinity 39.9923, its output 0.0050 for 0.5
+  an expander behind the filter:       reads 0.0000 dB under a loud signal; 60,000 frames of it after an infinity 39.9923, its output 0.0050 for 0.5
+D. Three bands, mono, under a tone of 100 Hz: they read 11.027, 0.000 and 0.000 dB; a second after one NaN 0.001, 0.000 and 0.000, and the output is not a number
+E. A closed gate in float, 200,001 ranges from 39.5 to 40 dB: its reading within 4.1e-06 dB of its gain, at 39.979 dB
+F. A closed gate in q31 under a sample near full scale: what it reads, and its gain, dB
+  range  80: reads 80.000000, its gain 79.999873
+  range 100: reads 100.000000, its gain 100.001262
+  range 120: reads 119.999992, its gain 120.012301
+  range 140: reads 140.000000, its gain 140.273957
+  range 160: reads 160.000000, its gain 162.468902
+  range 170: reads 170.000000, and the output is 0

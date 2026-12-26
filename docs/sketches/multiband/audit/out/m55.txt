@@ -1,0 +1,5 @@
+The measures' tests on the M55's board at the audit level: the last test begun, and what stopped it
+  tests passed before it: 24
+[ RUN      ] Limits/1.WidebandThresholdReducesLessInABand
+1/1 Test #1: mb_measure_tests_emulated ........***Failed  Required regular expression not found. Regex=[CATENAE_TESTS_COMPLETE rc=0 
+  the image's heap: 2087960 bytes; the test's noise, its input and one output, in double, 3 x 96000 x 8: 2304000

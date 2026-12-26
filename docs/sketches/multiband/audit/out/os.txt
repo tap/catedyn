@@ -1,0 +1,44 @@
+Instructions a stereo frame, float: Release, as section 8 counts; -Os, as catedyn's sizes and boards are built;
+-Os with the section's two functions always inlined
+  m4f
+    3 bands                       868.2  1431.1 (1.65)   928.9 (1.07)
+    3 bands, a constant chain     854.5  1431.1 (1.67)   928.9 (1.09); its -Os output differs in its bits
+    3 bands, ramps at rest        871.6  1434.3 (1.65)   930.5 (1.07)
+    3 bands, calls of a frame     933.9  1665.3 (1.78)  1155.3 (1.24)
+    the same, ramps at rest       953.5  1766.3 (1.85)  1181.3 (1.24)
+    5 bands                      1594.8  2834.3 (1.78)  1746.0 (1.09)
+    3 bands LR8                  1090.8  2279.2 (2.09)  1186.9 (1.09)
+    its split and sum alone       153.7   655.8 (4.27)   153.7 (1.00)
+    one compressor                225.5   241.3 (1.07)   241.3 (1.07)
+    ramps at rest over steps, Release: +0.38 % in calls of 64 frames, +2.09 % of one
+    ramps at rest over steps, -Os: +0.22 % in calls of 64 frames, +6.07 % of one
+    ramps at rest over steps, -Os, inlined: +0.16 % in calls of 64 frames, +2.25 % of one
+  m55
+    3 bands                       569.6  1187.0 (2.08)   641.9 (1.13)
+    3 bands, a constant chain     557.3  1187.0 (2.13)   641.9 (1.15); its -Os output differs in its bits
+    3 bands, ramps at rest        573.1  1189.2 (2.07)   645.4 (1.13)
+    3 bands, calls of a frame     662.4  1513.6 (2.29)   893.6 (1.35)
+    the same, ramps at rest       690.9  1609.7 (2.33)   919.7 (1.33)
+    5 bands                      1111.6  2380.6 (2.14)  1273.1 (1.15)
+    3 bands LR8                   802.2  2011.5 (2.51)   899.9 (1.12)
+    its split and sum alone       146.7   695.9 (4.74)   150.7 (1.03)
+    one compressor                130.4   144.2 (1.11)   144.2 (1.11)
+    ramps at rest over steps, Release: +0.62 % in calls of 64 frames, +4.31 % of one
+    ramps at rest over steps, -Os: +0.18 % in calls of 64 frames, +6.34 % of one
+    ramps at rest over steps, -Os, inlined: +0.55 % in calls of 64 frames, +2.91 % of one
+  host
+    3 bands                       850.3  1298.8 (1.53)   822.4 (0.97)
+    3 bands, a constant chain     773.4  1298.8 (1.68)   822.4 (1.06)
+    3 bands, ramps at rest        856.1  1300.4 (1.52)   823.9 (0.96)
+    3 bands, calls of a frame     901.4  1492.0 (1.66)   993.0 (1.10)
+    the same, ramps at rest       921.4  1515.0 (1.64)  1014.0 (1.10)
+    5 bands                      1612.2  2570.1 (1.59)  1517.8 (0.94)
+    3 bands LR8                  1256.7  2173.1 (1.73)  1152.9 (0.92)
+    its split and sum alone       331.5   776.1 (2.34)   299.8 (0.90)
+    one compressor                143.1   163.1 (1.14)   163.1 (1.14)
+    ramps at rest over steps, Release: +0.68 % in calls of 64 frames, +2.22 % of one
+    ramps at rest over steps, -Os: +0.12 % in calls of 64 frames, +1.54 % of one
+    ramps at rest over steps, -Os, inlined: +0.18 % in calls of 64 frames, +2.11 % of one
+The M55 in Release, three bands, one channel:
+  steps 489.6, ramps at rest 458.4, -6.36 %
+  the record's own mb3_loud and mb3_mono again: True

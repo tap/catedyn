@@ -1,0 +1,65 @@
+catenae's chain as it is
+  reductions(state): g++: 2 errors; clang++-18: 1 error;
+      g++, cases.cpp:44: no matching function for call to 'reductions(catenae::boundary::state_of<catenae::boundary::chain<sketch::crossover<float, 2, 3, 4, sketch::redesign::steps>, sketch::each_band<catedyn::boundary::compressor<float, 2, catedyn::boundary::
+      g++, multiband_compressor.h:524: no type named 'chain_type' in 'struct catenae::boundary::chain_body<64, sketch::crossover<float, 2, 3, 4, sketch::redesign::steps>, sketch::each_band<catedyn::boundary::compressor<float, 2, catedyn::boundary::detect::inpu
+      clang++-18, cases.cpp:44: no matching function for call to 'reductions'
+  reductions<types::bands>() of the same, told: g++ compiles it; clang++-18 compiles it;
+  set_band() where each band is a compressor | gain: g++: 1 error; clang++-18: 1 error;
+      g++, multiband_compressor.h:485: catedyn: set_band() sets whichever band its number says, so every band is set by this type of design: a multiband compressor's by compressor_design<W>, W the format its bands run in
+      clang++-18, multiband_compressor.h:485: catedyn: set_band() sets whichever band its number says, so every band is set by this type of design: a multiband compressor's by compressor_design<W>, W the format its bands run in
+  reductions<>() where each band is a compressor | gain: g++: 1 error; clang++-18: 1 error;
+      g++, multiband_compressor.h:507: catedyn: reductions() reads bands that are each a compressor, a limiter, an expander or a gate
+      clang++-18, multiband_compressor.h:507: catedyn: reductions() reads bands that are each a compressor, a limiter, an expander or a gate
+  the same two written a stage at a time: g++ compiles it; clang++-18 compiles it;
+  eight bands LR16 in double, past 512 bytes: g++: 2 errors; clang++-18: 2 errors;
+      g++, crossover.h:816: sketch: a crossover's design is at most 512 bytes: fewer bands, a lower order, or float
+      g++, stage_traits.h:659: catenae: a stage's configuration is at most 512 bytes; a larger table is held by view (D54)
+      clang++-18, crossover.h:816: sketch: a crossover's design is at most 512 bytes: fewer bands, a lower order, or float
+      clang++-18, multiband.h:145: sketch: a multiband's first part is a crossover, or another stage that writes `bands` bands of its input's channels side by side
+  with_band({c, c}) of three bands: g++ compiles it; clang++-18 compiles it;
+  with_band() of six numbers in braces: g++: 1 error; clang++-18: 1 error;
+      g++, cases.cpp:97: call of overloaded 'with_band(<brace-enclosed initializer list>)' is ambiguous
+      clang++-18, cases.cpp:97: call to member function 'with_band' is ambiguous
+  the overload over an array, given three, one or an array: g++ compiles it; clang++-18 compiles it;
+  the overload over an array, given two: g++: 1 error; clang++-18: 1 error;
+      g++, cases.cpp:113: a spec a band: every band's is written, or one for them all
+      clang++-18, cases.cpp:113: a spec a band: every band's is written, or one for them all
+  catenae's default crossover in the alias's place: g++ compiles it; clang++-18 compiles it;
+The design's line, chain_body
+  the state's chain_type is the chain: g++: 1 error; clang++-18: 1 error;
+      g++, cases.cpp:32: the state names another type
+      clang++-18, cases.cpp:32: the state names another type
+  the state's chain_type is a stage: g++: 1 error; clang++-18: 1 error;
+      g++, cases.cpp:35: what it names is no stage
+      clang++-18, cases.cpp:35: what it names is no stage
+  its traits are asked for a port: g++: 1 error; clang++-18: 3 errors;
+      g++, stage_traits.h:590: catenae: a stage never declares is_frame_synchronous: stage_traits derives it (D35)
+      clang++-18, stage_traits.h:590: catenae: a stage never declares is_frame_synchronous: stage_traits derives it (D35)
+      clang++-18, cases.cpp:38: use of undeclared identifier 'port'; did you mean 'catenae::port'?
+      clang++-18, cases.cpp:38: unknown type name 'port'
+  a chain in chunks of 16 is named with its chunk: g++: 1 error; clang++-18: 1 error;
+      g++, cases.cpp:41: the state names another type
+      clang++-18, cases.cpp:41: the state names another type
+  reductions(state): g++ compiles it; clang++-18 compiles it;
+  reductions(state) of two multibands in a row: g++: 1 error; clang++-18: 1 error;
+      g++, multiband_compressor.h:425: catedyn: a chain of two multibands: set_band() and reductions() take the one that is meant, its holder or a chain of its own, catenae::stage<I>(chain)
+      clang++-18, multiband_compressor.h:425: catedyn: a chain of two multibands: set_band() and reductions() take the one that is meant, its holder or a chain of its own, catenae::stage<I>(chain)
+  reductions() of the second's holder's state: g++: 2 errors; clang++-18: 1 error;
+      g++, cases.cpp:56: no matching function for call to 'reductions(catenae::boundary::state_of<sketch::each_band<catedyn::boundary::compressor<float, 2, catedyn::boundary::detect::input<catedyn::boundary::detect::unfiltered>, 64>, catedyn::boundary::compres
+      g++, multiband_compressor.h:524: no type named 'chain_type' in 'struct sketch::each_band_body<catenae::boundary::align::by_type, catedyn::boundary::compressor<float, 2, catedyn::boundary::detect::input<catedyn::boundary::detect::unfiltered>, 64>, catedyn
+      clang++-18, cases.cpp:56: no matching function for call to 'reductions'
+  reductions<types::bands>() of the same, told: g++ compiles it; clang++-18 compiles it;
+The line naming the chain itself
+  the state's chain_type is the chain: g++ compiles it; clang++-18 compiles it;
+  the state's chain_type is a stage: g++ compiles it; clang++-18 compiles it;
+  its traits are asked for a port: g++ compiles it; clang++-18 compiles it;
+  a chain in chunks of 16 is named with its chunk: g++ compiles it; clang++-18 compiles it;
+  reductions(state): g++ compiles it; clang++-18 compiles it;
+  reductions(state) of two multibands in a row: g++: 1 error; clang++-18: 1 error;
+      g++, multiband_compressor.h:425: catedyn: a chain of two multibands: set_band() and reductions() take the one that is meant, its holder or a chain of its own, catenae::stage<I>(chain)
+      clang++-18, multiband_compressor.h:425: catedyn: a chain of two multibands: set_band() and reductions() take the one that is meant, its holder or a chain of its own, catenae::stage<I>(chain)
+  reductions() of the second's holder's state: g++: 2 errors; clang++-18: 1 error;
+      g++, cases.cpp:56: no matching function for call to 'reductions(catenae::boundary::state_of<sketch::each_band<catedyn::boundary::compressor<float, 2, catedyn::boundary::detect::input<catedyn::boundary::detect::unfiltered>, 64>, catedyn::boundary::compres
+      g++, multiband_compressor.h:524: no type named 'chain_type' in 'struct sketch::each_band_body<catenae::boundary::align::by_type, catedyn::boundary::compressor<float, 2, catedyn::boundary::detect::input<catedyn::boundary::detect::unfiltered>, 64>, catedyn
+      clang++-18, cases.cpp:56: no matching function for call to 'reductions'
+  reductions<types::bands>() of the same, told: g++ compiles it; clang++-18 compiles it;

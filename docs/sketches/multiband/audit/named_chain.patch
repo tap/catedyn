@@ -1,0 +1,23 @@
+--- a/include/catenae/chain.h
++++ b/include/catenae/chain.h
+@@ -1237,12 +1237,20 @@
+     static constexpr bool k_records = detail::k_audit_level && backings::size != 0;
+ 
+     struct plain_state {
++        /// The chain whose state this is, as a caller writes it.
++        using chain_type =
++            std::conditional_t<Chunk == default_chunk, chain<Stages...>, chunked_chain<Chunk, Stages...>>;
++
+         detail::pack<state_of<Stages>...> stages;  ///< each stage's own
+         std::uint32_t                     ready;   ///< set by reset, checked at the audit level
+         std::uint32_t                     flushed; ///< zero frames a flush has fed so far
+     };
+ 
+     struct recording_state {
++        /// The chain whose state this is, as a caller writes it.
++        using chain_type =
++            std::conditional_t<Chunk == default_chunk, chain<Stages...>, chunked_chain<Chunk, Stages...>>;
++
+         detail::pack<state_of<Stages>...>                 stages;  ///< each stage's own
+         std::uint32_t                                     ready;   ///< set by reset, checked at the audit level
+         std::uint32_t                                     flushed; ///< zero frames a flush has fed so far
