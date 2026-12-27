@@ -45,8 +45,9 @@ B. A burst of a tone at each band's centre, five bands at the default crossovers
    One time constant is one time in every band and as many cycles as the band is high.
 
 C. Pink noise of -18 dBFS RMS, ten seconds, through the default spec (-18 dB, 4:1 in every band): what each
-   band hears and does. A band hears its own band's level, which is under the whole's: a wideband threshold
-   in every band compresses less than it did over the whole.
+   band hears and does. A band hears its own band's level, which under noise is less than the whole's, so a
+   wideband threshold in every band compresses noise less than it did over the whole; a square or a clipped
+   programme it can compress more (out/wide.txt, A and B).
 
    2 bands: one compressor over the whole reduces it by 6.43 dB on average
      band                       0       1

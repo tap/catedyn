@@ -4,7 +4,7 @@
 # The compile-fail cases: each source of tests/compile_fail/ must fail to compile with its
 # "// Expect: " text (a regular expression) among the compiler's messages, and must compile with
 # MB_CF_CONTROL defined, which takes its defect away. A case that says "// Alone" prints that one error
-# and no other.
+# and no other; of the rest the line says how many errors were printed.
 #
 #   tests/compile_fail.sh [SCRATCH]     what CTest runs (tests.compile_fail): prints a line a case, its
 #                                       compilers' messages under SCRATCH, and returns 0 when all hold
@@ -51,11 +51,11 @@ cases() {
             elif grep -q "^// Alone" "$case" && [ "$(grep -c "error:" "$log")" != 1 ]; then
                 echo "  FAILED  $name: it prints $(grep -c "error:" "$log") errors and not one"
                 bad=1
-            elif ! $cxx $flags -Werror -DMB_CF_CONTROL "$case" >"$log" 2>&1; then
+            elif count=$(grep -c "error:" "$log") && ! $cxx $flags -Werror -DMB_CF_CONTROL "$case" >"$log" 2>&1; then
                 echo "  FAILED  $name: its control does not compile"
                 bad=1
             else
-                echo "  ok      $name: refused with \"$expect\"$(grep -q "^// Alone" "$case" && echo ", alone"); its control compiles"
+                echo "  ok      $name: refused with \"$expect\"$(grep -q "^// Alone" "$case" && echo ", alone" || echo ", errors printed: $count"); its control compiles"
             fi
         done
     done

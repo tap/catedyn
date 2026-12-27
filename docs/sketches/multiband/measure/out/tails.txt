@@ -43,12 +43,21 @@ B. A flush after a loud end: the gain rises as the bands let go, so the filters'
 C. How much make-up the practical tail has room for: how far under -120 dBFS any input within full scale is
    left after it at no make-up, dB, two bands by their crossover and then the default's of 3, 4 and 6.
 
-            20 Hz   100 Hz    1 kHz    3 kHz   10 kHz     3 bands  4 bands  6 bands
-   LR2        3.4      3.7      5.6     11.0     40.3        64.1     84.6    166.1
-   LR4       21.3     21.5     23.3     23.0     45.2        50.2     90.5    149.6
-   LR8       62.7     62.7     63.3     67.8     72.8       128.5    200.5    317.8
+           4.8 Hz    20 Hz   100 Hz    1 kHz    3 kHz   10 kHz   20 kHz   23,520     3 bands  4 bands  6 bands
+   LR2        3.4      3.4      3.7      5.6     11.0     40.3     12.3      4.3        64.1     84.6    166.1
+   LR4       21.2     21.3     21.5     23.3     23.0     45.2     29.3     22.5        50.2     90.5    149.6
+   LR8       62.7     62.7     62.7     63.3     67.8     72.8     68.4     62.7       128.5    200.5    317.8
 
-D. One sample that is not finite on the left of a stereo programme (noise of peak 0.5, 4:1 above -24 dB):
+D. The latency's deviation as a part of its nominal, two bands by the crossover: near 1 to some kilohertz, less
+   about 10 kHz, and many times the nominal at the top, where the nominal itself is small: at 20 kHz and LR4
+   0.379 frames and 6.182.
+
+        100 Hz  1 kHz  3 kHz  5 kHz 10 kHz 12 kHz 15 kHz 20 kHz  23,520
+   LR2   1.00   1.00   0.96   0.88   0.41   0.00   1.24  12.93  1011.55
+   LR4   1.00   1.00   0.96   0.88   0.61   1.00   2.35  16.31  1217.68
+   LR8   1.00   1.00   0.96   0.88   1.25   1.83   3.58  20.70  1501.49
+
+E. One sample that is not finite on the left of a stereo programme (noise of peak 0.5, 4:1 above -24 dB):
    each of the crossover's bands on each channel at the end (x not finite), frames from it to the first
    output that is not finite, and the right channel's level over the last half second against the same run
    without it. The channels of a band share its compressor.
@@ -72,7 +81,7 @@ D. One sample that is not finite on the left of a stereo programme (noise of pea
                           reductions at the end 1.92 8.75 15.38; after a reset as new; behind sanitize finite;
                           infinities at the crossover's output 0
 
-E. The same sample by the count of bands: a tone of 100 Hz at a peak of 0.1 on both channels, under every
+F. The same sample by the count of bands: a tone of 100 Hz at a peak of 0.1 on both channels, under every
    threshold of a default chain, and one sample of the left not finite. The right channel over the second
    half of two seconds, dB re the same without it, and its peak; the infinities the crossover puts out;
    and each band's reduction at the end, dB.

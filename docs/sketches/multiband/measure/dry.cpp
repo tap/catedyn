@@ -112,6 +112,85 @@ namespace {
         std::printf("\n");
     }
 
+    /// Half the input beside half the idle chain: its level at the top and its nulls. The two are added here, a
+    /// chain of six bands at the high orders being past a `parallel`'s 512 bytes in `double`.
+    template <std::size_t Bands, std::size_t Order>
+    void order_row(const multiband_compressor_spec<Bands>& at) {
+        auto h = impulse(of<double, Bands, Order>::make(at.with_band(compressor_spec{}.with_ratio(1.0))), 12000);
+        for (double& x : h) {
+            x *= 0.5;
+        }
+        h.front() += 0.5;
+        const auto level = [&](double hz) { return db(std::max(std::abs(response(h, hz)), 1e-9)); };
+        const auto found = nulls(h);
+        std::printf("   %lu LR%-2lu  %7.1f %7.1f %7.1f %7.1f    %2lu ", count(Bands), count(Order), level(5000.0),
+                    level(10000.0), level(20000.0), level(23500.0), count(found.size()));
+        for (const null& n : found) {
+            std::printf(" %.0f", n.hz);
+        }
+        std::printf("\n");
+    }
+
+    template <std::size_t Order>
+    void each_count() {
+        order_row<2, Order>(multiband_compressor_spec<2>{});
+        order_row<3, Order>(multiband_compressor_spec<3>{});
+        order_row<4, Order>(multiband_compressor_spec<4>{});
+        order_row<5, Order>(multiband_compressor_spec<5>{});
+        order_row<6, Order>(multiband_compressor_spec<6>{});
+    }
+
+    void section_orders() {
+        std::printf(
+            "E. By the order and the count of bands: half the input beside half the compressor, every band idle, at the\n"
+            "   default's crossovers, LR2 to LR16: the level at 5, 10, 20 and 23.5 kHz, dB, and the nulls under -20 dB\n"
+            "   from 10 Hz to 23.5 kHz, Hz. The idle sum is an all-pass that turns by a quarter of the order in whole turns\n"
+            "   at each crossover, so N bands of order m end (N - 1) m / 4 turns behind the input: a whole count, and the\n"
+            "   top stands; a half over, and the top is lost.\n\n"
+            "   bands      5 kHz  10 kHz  20 kHz  23.5 kHz  nulls\n");
+        each_count<2>();
+        each_count<4>();
+        each_count<6>();
+        each_count<8>();
+        each_count<10>();
+        each_count<12>();
+        each_count<14>();
+        each_count<16>();
+        std::printf("\n");
+    }
+
+    template <std::size_t Bands, std::size_t Order>
+    void other_rate(double rate) {
+        auto spec = multiband_compressor_spec<Bands>{}.with_band(compressor_spec{}.with_ratio(1.0));
+        for (double& f : spec.crossover) {
+            f = at_rate(f * k_rate, rate) / k_rate;
+        }
+        const auto h = impulse(of<double, Bands, Order>::make(spec), 24000);
+        std::printf("   %6.0f  %lu LR%-2lu ", rate, count(Bands), count(Order));
+        for (const double hz : {5000.0, 10000.0, 20000.0}) {
+            std::printf(" %7.1f", db(std::max(std::abs(0.5 + 0.5 * response(h, at_rate(hz, rate))), 1e-9)));
+        }
+        std::printf("\n");
+    }
+
+    void section_other_rates() {
+        std::printf(
+            "F. The same at two other rates, the default's crossovers in hertz as they are at 48 kHz: the level at 5, 10 and\n"
+            "   20 kHz, dB. A half turn over loses the top at each; by how much at 20 kHz is the bilinear transform's.\n\n"
+            "     rate  bands      5 kHz  10 kHz  20 kHz\n");
+        for (const double rate : {44100.0, 96000.0}) {
+            other_rate<2, 2>(rate);
+            other_rate<2, 4>(rate);
+            other_rate<2, 6>(rate);
+            other_rate<2, 8>(rate);
+            other_rate<3, 2>(rate);
+            other_rate<3, 4>(rate);
+            other_rate<4, 2>(rate);
+            other_rate<4, 6>(rate);
+        }
+        std::printf("\n");
+    }
+
     void section_mix() {
         std::printf(
             "B. The same at other mixes, two bands at LR4, 1 kHz, idle: the response at the crossover, dB. The sum is\n"
@@ -202,6 +281,7 @@ namespace {
 
 } // namespace
 
+
 int main() {
     example::flush_subnormals_on_this_thread();
     std::printf("A dry path, 48 kHz\n\n");
@@ -209,5 +289,7 @@ int main() {
     section_mix();
     section_working();
     section_bypass();
+    section_orders();
+    section_other_rates();
     return 0;
 }

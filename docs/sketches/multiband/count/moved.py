@@ -5,9 +5,9 @@
     python3 -B moved.py COMMIT        run from anywhere in the repository; writes out/moved.txt
 
 Throwaway (docs/sketches/multiband/count). For every key: how many of the rows both hold have the same
-count, each that has not, by how much and whether its row built with one resting loop for both of the
-crossover's forms (`_one`) counts what COMMIT's did, which says that the loop alone moved it; the images'
-and the makers' the same. It returns 1 where a row's checksum is another or a row is gone."""
+count, each that has not, by how much and whether it counts what COMMIT's did over a copy of catenae whose
+headers ask for nothing inline (run.sh's part `left`), which says that the ask alone moved it; the images'
+sizes and the makers' the same. It returns 1 where a row's checksum is another or a row is gone."""
 
 import json
 import pathlib
@@ -28,11 +28,16 @@ def now(name):
     return json.loads((HERE / "out" / name).read_text())
 
 
+def names(rows):
+    return ", ".join(rows) if rows else "none"
+
+
 def main():
     commit, lines, bad = sys.argv[1], [], 0
-    lines.append(f"The counts and the images here beside {commit}'s (moved.py).")
+    lines.append(f"The counts and the images here beside {commit}'s (moved.py). `left` is the same over a copy of catenae")
+    lines.append("whose headers ask for nothing inline: a row that counts there what it did moved by the ask alone.")
     for key in KEYS:
-        old, new = then(commit, f"counts-{key}.json")[key], now(f"counts-{key}.json")[key]
+        old, new, left = then(commit, f"counts-{key}.json")[key], now(f"counts-{key}.json")[key], now(f"left-{key}.json")[key]
         both = [r for r in old if r in new]
         gone = sorted(set(old) - set(new))
         other = [r for r in both if old[r]["checksum"] != new[r]["checksum"]]
@@ -41,15 +46,24 @@ def main():
         lines += ["", f"{key}: {len(both)} rows in both, {len(new) - len(both)} new, {len(gone)} gone; "
                   + ("every checksum the same" if not other else "ANOTHER CHECKSUM: " + ", ".join(other))
                   + f"; {len(both) - len(moved)} counts the same"]
-        for row in moved:
-            a, b, one = old[row]["insns"], new[row]["insns"], new.get(row + "_one", {}).get("insns")
-            why = "" if one is None else ", and by one loop " + ("what it was" if one == a else f"{one:,}")
-            lines.append(f"   {row}: {a:,} to {b:,}, {100 * (b / a - 1):+.3f}%{why}")
+        for kind, rows in (("a chain's or a part's", [r for r in moved if "design_" not in r]),
+                           ("a maker's", [r for r in moved if "design_" in r])):
+            if not rows:
+                continue
+            by_ask = [r for r in rows if left[r]["insns"] == old[r]["insns"]]
+            lines.append(f"   {kind}, {len(rows)} moved, {len(by_ask)} of them by the ask alone")
+            for row in rows:
+                a, b, c = old[row]["insns"], new[row]["insns"], left[row]["insns"]
+                lines.append(f"      {row}: {a:,} to {b:,}, {100 * (b / a - 1):+.3f}%; left "
+                             + ("what it was" if c == a else "the same as here" if c == b else f"{c:,}"))
         if key == "host":
             continue
-        old, new = then(commit, f"images-{key}.json"), now(f"images-{key}.json")
+        old, new, left = then(commit, f"images-{key}.json"), now(f"images-{key}.json"), now(f"left-images-{key}.json")
         same = [i for i in old if i in new and all(old[i][s] == new[i][s] for s in SIZES)]
-        lines.append(f"   images: {len(same)} of {len(old)} the same in every size and at the gate, {len(set(new) - set(old))} new")
+        kept = [i for i in old if i in left and i not in same and all(old[i][s] == left[i][s] for s in SIZES)]
+        rest = [i for i in old if i not in same and i not in kept]
+        lines.append(f"   images: {len(same)} of {len(old)} the same in every size and at the gate, {len(set(new) - set(old))} new; "
+                     f"{len(kept)} moved by the ask alone; besides: {names(sorted(rest))}")
         for image in sorted(set(old) - set(same)):
             what = [f"{s} {old[image][s]} to {new[image][s]}" for s in SIZES if image in new and old[image][s] != new[image][s]]
             lines.append(f"      {image}: {'; '.join(what) or 'gone'}")

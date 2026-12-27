@@ -341,10 +341,75 @@ namespace {
         const shortfall t = over_a_new_design<S>(b, tall::from_spec(low).value());
         say("limiter, true peak", b.tail_frames(), t);
         EXPECT_GT(t.within, 3.0);
+        EXPECT_LE(t.within, 12.0 + 1e-3) << "no more than the ceiling moved";
         EXPECT_LT(t.after, k_bound<S>);
         // Raised, there is nothing for the hold to take.
         const shortfall up = over_a_new_design<S>(plain::from_spec(low).value(), a);
         EXPECT_LT(std::max(up.within, up.after), 1e-3);
+    }
+
+    /// How many of the places a lowered ceiling is tried at, and ranges of a closed gate, are gone by at a time: fewer
+    /// are run under an emulator.
+#if defined(CATENAE_TEST_EMULATED)
+    constexpr std::size_t k_places_step = 8;
+    constexpr int         k_ranges_step = 100;
+#else
+    constexpr std::size_t k_places_step = 1;
+    constexpr int         k_ranges_step = 1;
+#endif
+
+    /// The most a limiter's reading is short of the gain in its latency after a ceiling 12 dB lower, dB, with no
+    /// release, a frame a call, over 120 places of the change in `signal`; every eighth of them under an emulator.
+    template <typename Stage, typename Signal>
+    double short_after_a_lower_ceiling(const Signal& signal) {
+        using value      = typename Stage::input_port::value_type;
+        const auto  high = catedyn::limiter_spec{}.with_threshold_db(-3.0).with_release_frames(0.0);
+        const Stage from = Stage::from_spec(high).value();
+        const Stage to   = Stage::from_spec(high.with_threshold_db(-15.0)).value();
+        const auto  late = static_cast<std::size_t>(from.tail_frames());
+        auto        m    = std::make_unique<catenae::memory_of<catenae::chain<Stage>>>();
+        double      most = 0.0;
+        for (std::size_t change = 400; change < 520; change += k_places_step) {
+            catenae::chain<Stage> chain(from);
+            chain.reset(m->state);
+            for (std::size_t f = 0; f < change + late; ++f) {
+                if (f == change) {
+                    catenae::apply_design<0>(chain, to.design());
+                }
+                const std::array<value, 1> in{{static_cast<value>(signal(f))}};
+                std::array<value, 1>       out{};
+                chain.process(*m, in, out);
+                if (f >= change) {
+                    const double g = static_cast<double>(out[0]) / signal(f - late);
+                    most           = std::max(most, -20.0 * std::log10(g)
+                                                        - static_cast<double>(reduction_db<Stage>(
+                                                  catenae::chain<Stage>::template stage_state<0>(m->state))));
+                }
+            }
+        }
+        return most;
+    }
+
+    template <typename Stage>
+    void is_short_by_the_ceilings_move(const char* what) {
+        const double click = short_after_a_lower_ceiling<Stage>([](std::size_t f) { return f % 60 == 0 ? 1.7 : 0.05; });
+        const double steps =
+            short_after_a_lower_ceiling<Stage>([](std::size_t f) { return f / 30 % 2 != 0 ? 1.5 : 0.05; });
+        const double still = short_after_a_lower_ceiling<Stage>([](std::size_t) { return 0.95; });
+        for (const double most : {click, steps, still}) {
+            EXPECT_GT(most, 11.0) << what;
+            EXPECT_LE(most, 12.0 + 1e-3) << what << ": the ceiling's own move";
+        }
+        std::printf("[ tests ] the observer, %-26s: a ceiling lowered 12 dB, no release, %lu places: short by at most"
+                    " %.4f dB under a click every 60 frames, %.4f under steps of 30, %.4f under a constant\n",
+                    what, mb_test::count(120 / k_places_step), click, steps, still);
+    }
+
+    // The bound of what it leaves out is all that the ceiling moved, and both forms come to it.
+    TEST(observer_forms, IsShortByUpToAllThatTheCeilingMoved) {
+        is_short_by_the_ceilings_move<catedyn::limiter<float, 1, 48>>("limiter, 48 ahead, float");
+        is_short_by_the_ceilings_move<catedyn::limiter<float, 1, 48, catedyn::peak::true_peak>>(
+            "limiter, true peak, float");
     }
 
     /// A stage's reading after 4,800 frames whose level is `first` for 200 frames and `then` after them, in one
@@ -410,8 +475,9 @@ namespace {
         say("gate", read_after<S>(shut, 0.001, 0.5, 0));    // the same
     }
 
-    // An infinite sample: the number is what the detector holds, infinite until a reset in a compressor,
-    // and let go at the release in a limiter. An expander and a gate open on it, and read as they do on any loud one.
+    // An infinite sample: the number is what the detector holds, infinite until a reset in a compressor at the
+    // default's ratio and times, and let go at the release in a limiter. An expander and a gate open on it, and read as
+    // they do on any loud one.
     TYPED_TEST(observer, ReadsWhatTheDetectorHoldsAfterAnInfiniteSample) {
         using S = TypeParam;
         if constexpr (!catenae::format_traits<S>::is_fixed_point) {
@@ -448,6 +514,225 @@ namespace {
         }
         else {
             SUCCEED() << "a fixed-point sample is finite";
+        }
+    }
+
+    /// What the low of two bands in stereo reads a second after an infinite sample in the first channel, and the
+    /// largest the second then reaches of its 0.7, 100 Hz.
+    std::array<double, 2> a_second_after_infinity(const catedyn::compressor_spec& low) {
+        using designer   = mb_test::multiband_compressor_designer<float, 2, 2>;
+        const auto spec  = mb_test::multiband_compressor_spec<2>{}.with_band(0, low);
+        const auto chain = designer::from_spec(spec).value();
+        using chain_t    = std::remove_const_t<decltype(chain)>;
+        auto m           = std::make_unique<catenae::memory_of<chain_t>>();
+        chain.reset(m->state);
+        double other = 0.0;
+        for (std::size_t at = 0; at < 48000; at += 480) {
+            std::vector<float> in(2 * 480);
+            for (std::size_t f = 0; f < 480; ++f) {
+                in[2 * f] = in[2 * f + 1] = static_cast<float>(
+                    0.7 * std::sin(6.283185307179586 * 100.0 / 48000.0 * static_cast<double>((at + f) % 480)));
+            }
+            if (at == 0) {
+                in[0] = std::numeric_limits<float>::infinity();
+            }
+            std::vector<float> out(in.size());
+            EXPECT_EQ(chain.process(*m, in, out), 480u);
+            other = 0.0;
+            for (std::size_t f = 0; f < 480; ++f) {
+                other = std::max(other, std::fabs(static_cast<double>(out[2 * f + 1])));
+            }
+        }
+        return {{static_cast<double>(mb_test::reductions<chain_t>(m->state)[0]), other}};
+    }
+
+    // A compressor is shut by an infinity where its ratio is above 1 and its attack or its release above 0. At a ratio
+    // of 1, a bypass, and with both times 0 it is over in its frame (CDY-COMPRESSOR-007), so a bypassed low band is
+    // not shut.
+    TEST(observer_forms, AnInfinityShutsACompressorThatCompressesOverATime) {
+        const auto one     = catedyn::compressor_spec{};
+        const auto plain   = a_second_after_infinity(one);
+        const auto quick   = a_second_after_infinity(one.with_attack_frames(0.0));
+        const auto letting = a_second_after_infinity(one.with_release_frames(0.0));
+        const auto idle    = a_second_after_infinity(one.with_ratio(1.0));
+        const auto both    = a_second_after_infinity(one.with_attack_frames(0.0).with_release_frames(0.0));
+        for (const auto& shut : {plain, quick, letting}) {
+            EXPECT_TRUE(std::isinf(shut[0]));
+            EXPECT_LT(shut[1], 1e-3);
+        }
+        EXPECT_EQ(idle[0], 0.0);
+        EXPECT_NEAR(idle[1], 0.7, 0.01);
+        EXPECT_LT(both[0], 20.0);
+        EXPECT_GT(both[1], 0.1);
+        std::printf(
+            "[ tests ] the observer, an infinite sample in two bands, a second later, the low band's reading and"
+            " the other channel's peak of 0.7: the default %g dB and %.4f, an attack of 0 %g and %.4f, a"
+            " release of 0 %g and %.4f, a ratio of 1 %g and %.4f, both times 0 %.3f and %.4f\n",
+            plain[0], plain[1], quick[0], quick[1], letting[0], letting[1], idle[0], idle[1], both[0], both[1]);
+    }
+
+    /// What a stage reads under a loud signal, and after an infinite sample and 60,000 loud frames, and its gain then.
+    template <typename Stage>
+    std::array<double, 3> past_an_infinity(const Stage& stage) {
+        using chain_t = catenae::chain<Stage>;
+        const chain_t chain(stage);
+        auto          m = std::make_unique<catenae::memory_of<chain_t>>();
+        chain.reset(m->state);
+        std::array<double, 3> said{};
+        std::vector<float>    in(600);
+        std::vector<float>    out(600);
+        for (std::size_t f = 0; f < in.size(); ++f) {
+            in[f] = f % 2 != 0 ? -0.5f : 0.5f;
+        }
+        const auto loud = [&] {
+            for (int i = 0; i < 100; ++i) {
+                EXPECT_EQ(chain.process(*m, in, out), in.size());
+            }
+            return static_cast<double>(reduction_db<Stage>(chain_t::template stage_state<0>(m->state)));
+        };
+        said[0] = loud();
+        const std::array<float, 1> infinite{{std::numeric_limits<float>::infinity()}};
+        std::array<float, 1>       one{};
+        chain.process(*m, infinite, one);
+        said[1] = loud();
+        said[2] = std::fabs(static_cast<double>(out.back())) / 0.5;
+        return said;
+    }
+
+    // An expander or a gate whose detector hears the input opens on an infinity as on any loud frame. Behind a
+    // recursive filter in the detector the infinity stays in the filter as something that is not a number, which a
+    // detector takes for silence: the stage shuts, reads its range and stays there until a reset. `sanitize` ahead
+    // of the chain prevents it.
+    TEST(observer_forms, AnInfinityBehindARecursiveDetectorShutsAnExpanderAndAGateUntilAReset) {
+        using filter       = catenae::biquad<float, 1>;
+        using hearing      = catedyn::detect::input<filter>;
+        const filter heard = filter::from_spec(catenae::biquad_spec{}
+                                                   .with_response(catenae::biquad_response::highpass)
+                                                   .with_frequency(100.0 / 48000.0)
+                                                   .with_q(0.7071))
+                                 .value();
+        const auto shut = past_an_infinity(catedyn::gate<float, 1, hearing>::from_spec({}, heard).value());
+        const auto slow = past_an_infinity(catedyn::expander<float, 1, hearing>::from_spec({}, heard).value());
+        const auto open = past_an_infinity(catedyn::gate<float, 1>::from_spec({}).value());
+        EXPECT_LT(open[1], 1e-3);
+        for (const auto& s : {shut, slow}) {
+            EXPECT_LT(s[0], 1e-3);
+            EXPECT_NEAR(s[1], 40.0, 0.1) << "its range";
+            EXPECT_NEAR(s[2], 0.01, 2e-4);
+        }
+        std::printf("[ tests ] the observer, an infinite sample and 60,000 loud frames: a gate reads %.4f dB; behind a"
+                    " high-pass in its detector %.4f, from %.4f before, its gain %.4f; an expander so %.4f\n",
+                    open[1], shut[1], shut[0], shut[2], slow[1]);
+    }
+
+    // One NaN in mono under a tone: a detector takes it for silence, so the bands read nothing while the output is
+    // not a number. The reading does not show it.
+    TEST(observer_forms, DoesNotShowAChannelThatIsNotANumber) {
+        const auto chain = mb_test::multiband_compressor_designer<float, 1, 3>::from_spec({}).value();
+        using chain_t    = std::remove_const_t<decltype(chain)>;
+        auto m           = std::make_unique<catenae::memory_of<chain_t>>();
+        chain.reset(m->state);
+        std::vector<float> in(480);
+        std::vector<float> out(480);
+        for (std::size_t f = 0; f < in.size(); ++f) {
+            in[f] = static_cast<float>(0.7 * std::sin(6.283185307179586 * 100.0 / 48000.0 * static_cast<double>(f)));
+        }
+        const auto second = [&] {
+            for (int i = 0; i < 100; ++i) {
+                EXPECT_EQ(chain.process(*m, in, out), in.size());
+            }
+            return mb_test::reductions<chain_t>(m->state);
+        };
+        const auto before = second();
+        EXPECT_GT(before[0], 6.0f);
+        const std::array<float, 1> bad{{std::numeric_limits<float>::quiet_NaN()}};
+        std::array<float, 1>       one{};
+        chain.process(*m, bad, one);
+        const auto after = second();
+        EXPECT_LT(std::max({after[0], after[1], after[2]}), 0.01f);
+        EXPECT_TRUE(std::isnan(out.back()));
+        std::printf("[ tests ] the observer, three bands in mono under a tone of 100 Hz read %.3f, %.3f and %.3f dB; a"
+                    " second after one NaN %.3f, %.3f and %.3f, the output not a number\n",
+                    static_cast<double>(before[0]), static_cast<double>(before[1]), static_cast<double>(before[2]),
+                    static_cast<double>(after[0]), static_cast<double>(after[1]), static_cast<double>(after[2]));
+    }
+
+    /// A closed gate's reading of one frame of `x`, and its gain, dB; the gain infinite where the output is 0.
+    template <typename S>
+    std::array<double, 2> closed_at(const catedyn::gate_spec& spec, catenae::storage_t<S> x) {
+        using stage   = catedyn::gate<S, 1>;
+        using chain_t = catenae::chain<stage>;
+        const chain_t               chain(stage::from_spec(spec).value());
+        catenae::memory_of<chain_t> m;
+        chain.reset(m.state);
+        const std::array<catenae::storage_t<S>, 1> in{{x}};
+        std::array<catenae::storage_t<S>, 1>       out{};
+        chain.process(m, in, out);
+        return {{static_cast<double>(reduction_db<stage>(chain_t::template stage_state<0>(m.state))),
+                 -20.0 * std::log10(static_cast<double>(out[0]) / static_cast<double>(x))}};
+    }
+
+    // How near the gain a reading in `float` stands, over the ranges of a closed gate to 40 dB: 200,000 from 0.0002 up
+    // in steps of 2e-4, and as many from 39.5 in steps of 2.5e-6, a hundredth of each under an emulator.
+    TEST(observer_forms, InFloatIsWithinFiveMillionthsOfADecibel) {
+        for (const bool all : {true, false}) {
+            const double from = all ? 2e-4 : 39.5;
+            const double step = all ? 2e-4 : 2.5e-6;
+            const int    last = all ? 199999 : 200000;
+            double       most = 0.0;
+            double       at   = 0.0;
+            int          many = 0;
+            for (int i = 0; i <= last; i += k_ranges_step, ++many) {
+                const double range = from + i * step;
+                const auto   said  = closed_at<float>(catedyn::gate_spec{}.with_range_db(range), 0x1p-20f);
+                const double off   = std::fabs(said[0] - said[1]);
+                if (off > most) {
+                    most = off;
+                    at   = range;
+                }
+            }
+            EXPECT_LT(most, 5e-6);
+            std::printf(
+                "[ tests ] the observer, a closed gate in float at %d ranges from %g to 40 dB: within %.1e dB of"
+                " its gain, at %.3f dB\n",
+                many, from, most, at);
+        }
+    }
+
+    // A reading in fixed point is Q7.24 and a gain Q4.27, so the deeper a range the finer the reading beside the gain,
+    // and past 160 dB the output is 0. How far apart they come is over 20,001 ranges below each, a hundredth as many
+    // under an emulator: one range alone can fall on a gain that is nearly exact.
+    TEST(observer_forms, InFixedPointADeepReadingIsFinerThanTheGain) {
+        const auto spec = catedyn::gate_spec{}.with_threshold_db(20.0).with_hysteresis_db(0.0);
+        for (const double range : {40.0, 60.0, 80.0, 100.0, 120.0, 140.0, 160.0, 170.0}) {
+            const auto   said = closed_at<catenae::q31>(spec.with_range_db(range), 2126008811); // 0.99
+            const double off  = std::fabs(said[0] - said[1]);
+            EXPECT_NEAR(said[0], range, 1e-4);
+            if (range > 100.0) {
+                EXPECT_GT(off, 1e-2) << range;
+            }
+            std::printf("[ tests ] the observer, a closed gate in q31 of %3.0f dB: reads %.6f, its gain %.6f\n", range,
+                        said[0], said[1]);
+        }
+        const std::array<double, 4> tops{{80.0, 90.0, 100.0, 120.0}};
+        const std::array<double, 4> bounds{{3.5e-4, 1.1e-3, 3.5e-3, 3.5e-2}};
+        for (std::size_t t = 0; t < tops.size(); ++t) {
+            double most = 0.0;
+            double at   = 0.0;
+            for (int i = 0; i <= 20000; i += k_ranges_step) {
+                const double range = tops[t] - 0.5 + i * 2.5e-5;
+                const auto   said  = closed_at<catenae::q31>(spec.with_range_db(range), 2126008811);
+                const double off   = std::fabs(said[0] - said[1]);
+                if (off > most) {
+                    most = off;
+                    at   = range;
+                }
+            }
+            EXPECT_LT(most, bounds[t]) << tops[t];
+            std::printf(
+                "[ tests ] the observer, a closed gate in q31 at %d ranges from %.1f to %.0f dB: within %.6f dB of"
+                " its gain, at %.3f dB\n",
+                20000 / k_ranges_step + 1, tops[t] - 0.5, tops[t], most, at);
         }
     }
 

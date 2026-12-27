@@ -1,6 +1,6 @@
 // Copyright 2026 Timothy Place
 //
-// Expect: catedyn: set_band\(\) sets whichever band its number says
+// Expect: catedyn: set_band\(\) sets whichever band its number says, .* in band `Band` it sets none
 // Alone
 //
 // A gate in the low band: a compressor's design has no meaning there, and which band is meant is known at run time.

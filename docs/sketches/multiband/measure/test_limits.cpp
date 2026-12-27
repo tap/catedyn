@@ -19,6 +19,7 @@
 #include "dry_path.h"
 #include "reading.h"
 #include "support.h"
+#include "wide.h"
 
 namespace {
 
@@ -165,6 +166,36 @@ namespace {
         EXPECT_LT(off, 1e-4);
     }
 
+    /// Half the input beside half an idle chain at the default's crossovers: the level at `hz`, dB.
+    template <typename S, std::size_t Bands, std::size_t Order>
+    double beside_at(double hz) {
+        const auto idle = multiband_compressor_spec<Bands>{}.with_band(compressor_spec{}.with_ratio(1.0));
+        const auto z    = response(impulse(of<S, Bands, Order>::make(idle), 8192), hz);
+        return db(std::max(std::abs(0.5 * z + 0.5), 1e-9));
+    }
+
+    // N bands of order m end (N - 1) m / 4 turns behind the input: where that is a whole count the top stands and the
+    // nulls are near the crossovers, and where it is a half over the top is lost.
+    TYPED_TEST(Limits, DryPathBesideLosesTheTopWhereTheTurnsEndHalfOver) {
+        using S                           = TypeParam;
+        const std::array<double, 8> stand = {{beside_at<S, 2, 4>(20000.0), beside_at<S, 2, 8>(20000.0),
+                                              beside_at<S, 3, 4>(20000.0), beside_at<S, 6, 4>(20000.0),
+                                              beside_at<S, 3, 2>(20000.0), beside_at<S, 3, 6>(20000.0),
+                                              beside_at<S, 3, 10>(20000.0), beside_at<S, 3, 14>(20000.0)}};
+        const std::array<double, 6> lost  = {{beside_at<S, 2, 2>(20000.0), beside_at<S, 4, 2>(20000.0),
+                                              beside_at<S, 2, 6>(20000.0), beside_at<S, 4, 6>(20000.0),
+                                              beside_at<S, 2, 10>(20000.0), beside_at<S, 2, 14>(20000.0)}};
+        const double                least = *std::min_element(stand.begin(), stand.end());
+        const double                most  = *std::max_element(lost.begin(), lost.end());
+        report("dry_beside_top_stands_at_least_db", least);
+        report("dry_beside_top_is_lost_at_most_db", most);
+        report("dry_beside_two_bands_lr2_20_khz_db", lost[0]);
+        EXPECT_GT(least, -0.5);
+        EXPECT_LT(most, -13.0);
+        const double notch = beside_at<S, 2, 6>(708.0);
+        EXPECT_LT(notch, -30.0);
+    }
+
     // A crossover moved under a tone while the bands compress: the band it enters has not heard it. Each
     // tone is the one out/motion.txt's far move is worst at, C, over four places in its cycle. What the ramp
     // does take away is the click, the tone itself taken out, while they compress as well.
@@ -289,39 +320,57 @@ namespace {
         report("beside_a_limiter_48_ahead_from_the_frame_the_chain_wrote_dB", ahead[0].now);
     }
 
-    // A band hears its own band's level: one wideband threshold in every band reduces less.
-    TYPED_TEST(Limits, WidebandThresholdReducesLessInABand) {
-        using S                    = TypeParam;
-        using built                = of<S, 5>;
-        const auto           pinks = pink(level(-18.0), 96000);
-        const std::vector<S> in(pinks.begin(), pinks.end());
-        const auto           one = catenae::chain(catedyn::compressor<S, 1>::from_spec(compressor_spec{}).value());
-        player<typename built::chain>              p(built::make({}));
-        player<std::remove_const_t<decltype(one)>> w(one);
-        double                                     most = 0.0;
-        double                                     wide = 0.0;
-        double                                     n    = 0.0;
-        std::array<double, 5>                      mean{};
-        static_cast<void>(p.run(in, 480, [&](std::size_t f) {
-            const auto r = built::reductions(p.state());
-            for (std::size_t b = 0; f >= 24000 && b < 5; ++b) {
-                mean[b] += r[b];
-            }
-            n += f >= 24000 ? 1.0 : 0.0;
-        }));
-        static_cast<void>(w.run(in, 480, [&](std::size_t f) {
-            if (f >= 24000) {
-                wide += static_cast<double>(catedyn_sketch::reduction_db<catedyn::compressor<S, 1>>(
-                    decltype(one)::template stage_state<0>(w.state())));
-            }
-        }));
-        for (const double m : mean) {
-            most = std::max(most, m / n);
+    // A band hears its own band's level: one wideband threshold in every band reduces noise less than one compressor
+    // does. Not every programme: a clipped one and a square, whose fundamental is 2.1 dB over its peak, more. Run a
+    // buffer at a time: a second of either in `double` is a third of the M55's heap.
+    TYPED_TEST(Limits, WidebandThresholdReducesNoiseLessAndASquareMore) {
+        using S          = TypeParam;
+        const auto noisy = beside_one<S, 5, 4>({}, {}, pink_into_a_clip(0.0, 1e9), 96000);
+        report("pink_one_compressor_reads_db", noisy.one);
+        report("pink_most_of_five_db", noisy.band);
+        EXPECT_GT(noisy.one, 5.0);
+        EXPECT_LT(noisy.band, 3.5);
+        EXPECT_GT(noisy.lower - noisy.lower_all, 4.0);
+
+        const auto square = beside_one<S, 3, 4>({}, {}, square_at(1000.0, 0.9), 48000);
+        report("square_one_compressor_reads_db", square.one);
+        report("square_most_of_three_db", square.band);
+        report("square_falls_more_with_three_bands_db", square.lower_all - square.lower);
+        EXPECT_GT(square.band - square.one, 2.0);
+        EXPECT_GT(square.lower_all - square.lower, 1.5);
+
+        const auto pushed = beside_one<S, 2, 4>({}, {}, pink_into_a_clip(18.0, 0.5), 96000);
+        report("clipped_pink_falls_more_with_two_bands_db", pushed.lower_all - pushed.lower);
+        EXPECT_GT(pushed.lower_all - pushed.lower, 0.8);
+    }
+
+    // The order narrows what a crossover does to a tone and does not cure it: at the centre of a band 1.66 octaves
+    // wide, LR8 is near one compressor 12 dB over the threshold and 3 dB from it 36 dB over.
+    TYPED_TEST(Limits, TheOrderNarrowsACrossoversReachByTheTonesLevel) {
+        using S            = TypeParam;
+        const auto   five  = multiband_compressor_spec<5>{}.with_band(compressor_spec{}.with_threshold_db(-40.0));
+        const double hz    = centres<5>(five)[2];
+        const auto   one   = catenae::chain(catedyn::compressor<S, 1>::from_spec(five.band[0]).value());
+        const auto   wide  = of<S, 5, 4>::make(five);
+        const auto   steep = of<S, 5, 8>::make(five);
+        std::array<double, 3> four{};
+        std::array<double, 3> eight{};
+        for (std::size_t i = 0; i < 3; ++i) {
+            const double at    = -28.0 + 12.0 * static_cast<double>(i);
+            const double alone = gain(one, hz, at);
+            four[i]            = gain(wide, hz, at) - alone;
+            eight[i]           = gain(steep, hz, at) - alone;
         }
-        report("pink_wideband_reduction_db", wide / n);
-        report("pink_most_of_five_db", most);
-        EXPECT_GT(wide / n, 5.0);
-        EXPECT_LT(most, 3.5);
+        report("mid_band_lr4_12_over_less_by_db", four[0]);
+        report("mid_band_lr4_24_over_less_by_db", four[1]);
+        report("mid_band_lr8_12_over_less_by_db", eight[0]);
+        report("mid_band_lr8_24_over_less_by_db", eight[1]);
+        report("mid_band_lr8_36_over_less_by_db", eight[2]);
+        EXPECT_NEAR(four[0], 3.16, 0.1);
+        EXPECT_NEAR(four[1], 6.18, 0.1);
+        EXPECT_NEAR(eight[0], 0.42, 0.1);
+        EXPECT_NEAR(eight[1], 1.21, 0.1);
+        EXPECT_NEAR(eight[2], 3.10, 0.1);
     }
 
     // What is left after the practical flush, whatever the bands were doing, with no make-up; and that a
@@ -342,23 +391,41 @@ namespace {
         report("deviation_of_nominal", part);
         EXPECT_GT(part, 0.9);
         EXPECT_LE(part, 1.0);
+        const auto at = [](double hz) {
+            const auto l = of<S, 2>::make(multiband_compressor_spec<2>{}.with_crossover(cycles<1>({hz}))).latency();
+            return static_cast<double>(l.deviation) / static_cast<double>(l.nominal);
+        };
+        report("deviation_of_nominal_at_1_khz", at(1000.0));
+        report("deviation_of_nominal_at_10_khz", at(10000.0));
+        report("deviation_of_nominal_at_20_khz", at(20000.0));
+        EXPECT_NEAR(at(1000.0), 1.0, 0.02);
+        EXPECT_LT(at(10000.0), 0.7);
+        EXPECT_GT(at(20000.0), 10.0);
 
-        // Two bands at LR2, whose room out/tails.txt, C, has at 5.6 dB, and 18 dB of make-up in the low one: in
-        // both alike most of what is left would cancel in the sum.
-        const auto flat = compressor_spec{}.with_ratio(1.0);
-        const auto raised =
-            of<S, 2, 2>::make(multiband_compressor_spec<2>{}.with_band(flat).with_band(0, flat.with_makeup_db(18.0)));
-        const auto     until = static_cast<std::size_t>(raised.practical_tail_frames());
-        const auto     h     = impulse(raised, until + 4800);
-        std::vector<S> loud(h.size());
-        for (std::size_t f = until; f < h.size(); ++f) {
-            loud[h.size() - 1 - f] = h[f] < 0.0 ? S(-1) : S(1); // full scale, each frame the sign it is heard at
+        // Two bands, whose room out/tails.txt, C, has at 5.6 dB at LR2 and at 23.3 at LR4, and more make-up than that
+        // in the low one: in both alike most of what is left would cancel in the sum.
+        const auto heard = [&](auto order, double makeup_db) {
+            constexpr std::size_t k_order = decltype(order)::value;
+            const auto            flat    = compressor_spec{}.with_ratio(1.0);
+            const auto            raised  = of<S, 2, k_order>::make(
+                multiband_compressor_spec<2>{}.with_band(flat).with_band(0, flat.with_makeup_db(makeup_db)));
+            const auto     until = static_cast<std::size_t>(raised.practical_tail_frames());
+            const auto     h     = impulse(raised, until + 4800);
+            std::vector<S> loud(h.size());
+            for (std::size_t f = until; f < h.size(); ++f) {
+                loud[h.size() - 1 - f] = h[f] < 0.0 ? S(-1) : S(1); // full scale, each frame the sign it is heard at
+            }
+            player<std::remove_const_t<decltype(raised)>> q(raised);
+            return db(peak(q.run(loud), loud.size() - 1));
+        };
+        const double at_lr2 = heard(std::integral_constant<std::size_t, 2>{}, 18.0);
+        const double at_lr4 = heard(std::integral_constant<std::size_t, 4>{}, 36.0);
+        report("made_up_after_practical_lr2_dbfs", at_lr2);
+        report("made_up_after_practical_lr4_dbfs", at_lr4);
+        for (const double left_at : {at_lr2, at_lr4}) {
+            EXPECT_GT(left_at, -120.0);
+            EXPECT_LT(left_at, -100.0);
         }
-        player<std::remove_const_t<decltype(raised)>> q(raised);
-        const double                                  heard = db(peak(q.run(loud), loud.size() - 1));
-        report("made_up_after_practical_dbfs", heard);
-        EXPECT_GT(heard, -120.0);
-        EXPECT_LT(heard, -108.0);
     }
 
     // One sample that is not finite reaches every band of its channel until a reset, and no other channel's
@@ -368,7 +435,7 @@ namespace {
         using built = of<S, 3, 4, redesign::steps, 2>;
         for (const S bad : {std::numeric_limits<S>::quiet_NaN(), std::numeric_limits<S>::infinity()}) {
             const auto cross = catenae::chain(split_of<S, 2, 3, 4>(k_wide));
-            auto       in    = noise<S>(0.5, 2 * 24000);
+            auto       in    = noise<S>(0.5, 2 * 9600);
             const auto kept  = in[2 * 2400];
             in[2 * 2400]     = bad;
             const auto bands = player<std::remove_const_t<decltype(cross)>>(cross).run(in);
@@ -394,7 +461,7 @@ namespace {
         const auto right = [](auto bands, bool broken, bool reset) {
             using built = of<S, decltype(bands)::value, 4, redesign::steps, 2>;
             player<typename built::chain> p(built::make({}));
-            auto                          in   = tone<S>(100.0, 0.1, 48000, 2);
+            auto                          in   = tone<S>(100.0, 0.1, 24000, 2);
             const S                       kept = in[2 * 2400];
             in[2 * 2400]                       = broken ? std::numeric_limits<S>::infinity() : kept;
             auto         out                   = p.run(in);
@@ -405,7 +472,7 @@ namespace {
                 out          = p.run(in);
             }
             double most = 0.0;
-            for (std::size_t f = 24000; f < 48000; ++f) {
+            for (std::size_t f = 12000; f < 24000; ++f) {
                 most = std::max(most, std::fabs(static_cast<double>(out[2 * f + 1])));
             }
             return std::pair<double, double>{db(most), reduction};
@@ -451,11 +518,11 @@ namespace {
         const auto white = noise<S>(0.5, 2 * 4800);
         EXPECT_EQ(player<std::remove_const_t<decltype(idle)>>(idle).run(white),
                   player<std::remove_const_t<decltype(sum)>>(sum).run(white));
-        const auto in   = a_tone_a_side<S>(1000.0, level(-6.0), 1300.0, level(-30.0), 48000);
+        const auto in   = a_tone_a_side<S>(1000.0, level(-6.0), 1300.0, level(-30.0), 24000);
         const auto gain = [&](const auto& chain) {
             const auto out = player<std::decay_t<decltype(chain)>>(chain).run(in);
-            return std::array<double, 2>{{db(std::abs(tone_in(out, 1000.0, 24000, 48000, 2, 0))) + 6.0,
-                                          db(std::abs(tone_in(out, 1300.0, 24000, 48000, 2, 1))) + 30.0}};
+            return std::array<double, 2>{{db(std::abs(tone_in(out, 1000.0, 12000, 24000, 2, 0))) + 6.0,
+                                          db(std::abs(tone_in(out, 1300.0, 12000, 24000, 2, 1))) + 30.0}};
         };
         const auto alone  = gain(apart(k_hard));
         const auto linked = gain(of<S, 3, 4, redesign::steps, 2>::make(k_wide.with_band(k_hard)));
@@ -490,7 +557,7 @@ namespace {
         report("mid_and_side_idle_off_db", db(off / peak(b)));
         EXPECT_LT(db(off / peak(b)), sizeof(S) == 4 ? -110.0 : -280.0);
         // A mid of 1 kHz and a side of 1.3 kHz, both at -6 dB.
-        const auto     two = a_tone_a_side<S>(1000.0, level(-6.0), 1300.0, level(-6.0), 48000);
+        const auto     two = a_tone_a_side<S>(1000.0, level(-6.0), 1300.0, level(-6.0), 24000);
         std::vector<S> in(two.size());
         for (std::size_t f = 0; f < in.size() / 2; ++f) {
             in[2 * f]     = two[2 * f] + two[2 * f + 1];
@@ -498,8 +565,8 @@ namespace {
         }
         const auto   works = chain(k_hard);
         const auto   out   = player<std::remove_const_t<decltype(works)>>(works).run(in);
-        const double mid   = db(std::abs(tone_in(out, 1000.0, 24000, 48000, 2, 0))) + 6.0;
-        const double side  = db(std::abs(tone_in(out, 1300.0, 24000, 48000, 2, 0))) + 6.0;
+        const double mid   = db(std::abs(tone_in(out, 1000.0, 12000, 24000, 2, 0))) + 6.0;
+        const double side  = db(std::abs(tone_in(out, 1300.0, 12000, 24000, 2, 0))) + 6.0;
         report("mid_left_alone_db", mid);
         report("side_reduced_db", side);
         EXPECT_NEAR(mid, 0.0, 0.01);

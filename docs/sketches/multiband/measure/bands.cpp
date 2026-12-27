@@ -352,6 +352,7 @@ namespace {
 
 } // namespace
 
+
 int main() {
     example::flush_subnormals_on_this_thread();
     std::printf("Another stage in a band, 48 kHz\n\n");

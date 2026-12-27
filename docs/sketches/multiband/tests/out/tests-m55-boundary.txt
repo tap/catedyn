@@ -1,4 +1,6 @@
-[==========] Running 79 tests from 13 test suites.
+[==========] Running 99 tests from 14 test suites.
+[ tests ] a stand-in's idle bands summed to 1.5 times their input, between converts of q31: 131 of 400 samples at the word's end; a limiter at -1 dB ahead of the convert back holds 0.8912
+[ tests ] a stand-in's idle bands summed to 1.5 times their input, between converts of q15: 131 of 400 samples at the word's end; a limiter at -1 dB ahead of the convert back holds 0.8912
 [ tests ] the default's crossovers at 48 kHz, 2 bands: 1000.0 Hz
 [ tests ] the default's crossovers at 48 kHz, 3 bands: 316.2 3162.3 Hz
 [ tests ] the default's crossovers at 48 kHz, 4 bands: 215.4 1000.0 4641.6 Hz
@@ -116,6 +118,25 @@
 [ tests ] the observer, gate, a filter         q4_27 : 488 calls, reductions  0.000 to 20.000 dB, within 0.0e+00 dB of the last frame's gain beyond its last bit
 [ tests ] the observer, gate, a key            q4_27 : 488 calls, reductions  0.000 to 20.000 dB, within 0.0e+00 dB of the last frame's gain beyond its last bit
 [ tests ] the observer, gate, a filtered key   q4_27 : 488 calls, reductions  0.000 to 20.000 dB, within 0.0e+00 dB of the last frame's gain beyond its last bit
+[ tests ] the observer, limiter, 48 ahead, float  : a ceiling lowered 12 dB, no release, 15 places: short by at most 11.9982 dB under a click every 60 frames, 11.9989 under steps of 30, 11.7532 under a constant
+[ tests ] the observer, limiter, true peak, float : a ceiling lowered 12 dB, no release, 15 places: short by at most 11.9982 dB under a click every 60 frames, 11.0850 under steps of 30, 11.7383 under a constant
+[ tests ] the observer, an infinite sample in two bands, a second later, the low band's reading and the other channel's peak of 0.7: the default inf dB and 0.0001, an attack of 0 inf and 0.0001, a release of 0 inf and 0.0001, a ratio of 1 0 and 0.7000, both times 0 3.160 and 0.1934
+[ tests ] the observer, an infinite sample and 60,000 loud frames: a gate reads 0.0000 dB; behind a high-pass in its detector 39.9923, from 0.0000 before, its gain 0.0100; an expander so 39.9923
+[ tests ] the observer, three bands in mono under a tone of 100 Hz read 11.027, 0.000 and 0.000 dB; a second after one NaN 0.001, 0.000 and 0.000, the output not a number
+[ tests ] the observer, a closed gate in float at 2000 ranges from 0.0002 to 40 dB: within 3.8e-06 dB of its gain, at 37.320 dB
+[ tests ] the observer, a closed gate in float at 2001 ranges from 39.5 to 40 dB: within 4.1e-06 dB of its gain, at 39.891 dB
+[ tests ] the observer, a closed gate in q31 of  40 dB: reads 40.000000, its gain 40.000002
+[ tests ] the observer, a closed gate in q31 of  60 dB: reads 59.999996, its gain 59.999983
+[ tests ] the observer, a closed gate in q31 of  80 dB: reads 80.000000, its gain 79.999873
+[ tests ] the observer, a closed gate in q31 of 100 dB: reads 100.000000, its gain 100.001262
+[ tests ] the observer, a closed gate in q31 of 120 dB: reads 119.999992, its gain 120.012301
+[ tests ] the observer, a closed gate in q31 of 140 dB: reads 140.000000, its gain 140.273957
+[ tests ] the observer, a closed gate in q31 of 160 dB: reads 160.000000, its gain 162.468902
+[ tests ] the observer, a closed gate in q31 of 170 dB: reads 170.000000, its gain inf
+[ tests ] the observer, a closed gate in q31 at 201 ranges from 79.5 to 80 dB: within 0.000331 dB of its gain, at 79.955 dB
+[ tests ] the observer, a closed gate in q31 at 201 ranges from 89.5 to 90 dB: within 0.001037 dB of its gain, at 89.757 dB
+[ tests ] the observer, a closed gate in q31 at 201 ranges from 99.5 to 100 dB: within 0.003373 dB of its gain, at 99.895 dB
+[ tests ] the observer, a closed gate in q31 at 201 ranges from 119.5 to 120 dB: within 0.033651 dB of its gain, at 119.918 dB
 [ tests ] bytes, float  1 ch, 2 bands, order 4, steps: configuration  108, state    56, workspace   1036
 [ tests ] bytes, float  1 ch, 2 bands, order 4, ramps: configuration  112, state    72, workspace   1036
 [ tests ] bytes, float  1 ch, 3 bands, order 4, steps: configuration  156, state    96, workspace   1292
@@ -176,5 +197,5 @@
 [ tests ] a design past 512 bytes, double ramps, order 16: from 8 bands, of 536 bytes
 [ tests ] a design past 512 bytes, double ramps: 41 shapes of 120
 [ tests ] bytes, float  2 ch, 16 bands, order 4, steps: configuration  780, state  1408, workspace   9244
-[==========] 79 tests from 13 test suites ran.
-[  PASSED  ] 79 tests.
+[==========] 99 tests from 14 test suites ran.
+[  PASSED  ] 99 tests.

@@ -1,5 +1,5 @@
 diff --git a/include/catedyn/compressor.h b/include/catedyn/compressor.h
-index 3a8e4af..f1fad36 100644
+index 3a8e4af..8479d48 100644
 --- a/include/catedyn/compressor.h
 +++ b/include/catedyn/compressor.h
 @@ -34,6 +34,7 @@
@@ -10,13 +10,14 @@ index 3a8e4af..f1fad36 100644
  /// | State       | the detector's y1 and y, nepers of reduction, then a filter's; at zero no reduction             |
  /// | Workspace   | none; with a filter `Chunk` frames of its output and its own, and of zeros over a key          |
  /// | Held        | a key of zeros, a filter fed them: its reduction releases, its gain its make-up                |
-@@ -166,6 +167,13 @@ class compressor : public detail::detect_rest<!detail::k_detect_is_filtered<Dete
+@@ -166,6 +167,14 @@ class compressor : public detail::detect_rest<!detail::k_detect_is_filtered<Dete
          return m_held.filter;
      }
  
 +    /// The reduction applied to the last frame written, dB, 0 for none, the make-up left out: float, and double in
 +    /// double. It is read between calls, on the chain's thread, after a reset; a reduction shorter than a buffer may
-+    /// pass unread. After an infinite sample it is infinite until a reset, as the gain is 0.
++    /// pass unread. After an infinite sample it is infinite until a reset, as the gain is 0, where the ratio is above 1
++    /// and the attack or the release above 0; otherwise the infinity is over in its frame.
 +    static constexpr auto reduction_db(const state& st) noexcept {
 +        return detail::reduction_in_db(st.reduced);
 +    }
@@ -47,7 +48,7 @@ index 20f85a4..67df5e7 100644
      template <typename T>
      constexpr T to_rest(T x) noexcept {
 diff --git a/include/catedyn/expander.h b/include/catedyn/expander.h
-index 5a2e2af..4dc5c59 100644
+index 5a2e2af..cbbaf30 100644
 --- a/include/catedyn/expander.h
 +++ b/include/catedyn/expander.h
 @@ -34,6 +34,7 @@
@@ -58,12 +59,13 @@ index 5a2e2af..4dc5c59 100644
  /// | State       | the detector's y1 and y, nepers of reduction, the frames of hold left, then a filter's          |
  /// | Rest        | closed: y1 and y at the design's range, no hold, a filter at its rest (`reset`, not zero)       |
  /// | Workspace   | none; with a filter `Chunk` frames of its output and its own, and of zeros over a key          |
-@@ -168,6 +169,12 @@ class expander : public detail::detect_rest<false, typename detail::detect_key_o
+@@ -168,6 +169,13 @@ class expander : public detail::detect_rest<false, typename detail::detect_key_o
          return m_held.filter;
      }
  
 +    /// The reduction applied to the last frame written, dB, 0 for none: float, and double in double. It is read
-+    /// between calls, on the chain's thread, after a reset; a reduction shorter than a buffer may pass unread.
++    /// between calls, on the chain's thread, after a reset; a reduction shorter than a buffer may pass unread. Behind a
++    /// recursive filter in the detector an infinite sample shuts the stage until a reset, and this reads its range.
 +    static constexpr auto reduction_db(const state& st) noexcept {
 +        return detail::reduction_in_db(st.reduced);
 +    }
@@ -72,7 +74,7 @@ index 5a2e2af..4dc5c59 100644
      void reset(state& st) const noexcept {
          st.held    = m_held.design.numbers().range;
 diff --git a/include/catedyn/gate.h b/include/catedyn/gate.h
-index 694c92a..f8cbbf2 100644
+index 694c92a..21e520f 100644
 --- a/include/catedyn/gate.h
 +++ b/include/catedyn/gate.h
 @@ -29,7 +29,8 @@
@@ -85,13 +87,14 @@ index 694c92a..f8cbbf2 100644
  /// | State       | the expander's: y1, y and the frames of hold left, then a filter's                            |
  /// | Rest        | closed: y1 and y at the range, no hold, a filter at its rest (`reset`, not zero)             |
  /// | Workspace   | none; with a filter `Chunk` frames of its output and its own, and of zeros over a key        |
-@@ -175,6 +176,13 @@ class gate : public detail::detect_rest<false, typename detail::detect_key_of<S,
+@@ -175,6 +176,14 @@ class gate : public detail::detect_rest<false, typename detail::detect_key_of<S,
          return !(st.held > level_type{0});
      }
  
 +    /// The reduction applied to the last frame written, dB, 0 for none: float, and double in double. It is read
 +    /// between calls, on the chain's thread, after a reset; a reduction shorter than a buffer may pass unread. It
-+    /// is not the trigger: it falls at the attack from where `is_open()` turns true.
++    /// is not the trigger: it falls at the attack from where `is_open()` turns true. Behind a recursive filter in the
++    /// detector an infinite sample shuts the gate until a reset, and this reads its range.
 +    static constexpr auto reduction_db(const state& st) noexcept {
 +        return detail::reduction_in_db(st.reduced);
 +    }

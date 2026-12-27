@@ -189,6 +189,34 @@ namespace {
             "[ tests ] a band bypassed at %.3f dB of reduction, release 4800 frames: under 0.1 dB in %lu frames,"
             " none in %lu\n",
             static_cast<double>(before), count(tenth), count(rest));
+
+        // Back from it, in two steps, as a host writes it: the band's curve with no make-up, five attacks of that, then
+        // the make-up by at most half a decibel ahead of each buffer. It ends as the band's own design.
+        using designer                       = multiband_compressor_designer<float, 2, 3>;
+        std::size_t                  buffers = 0;
+        const std::array<float, 128> quiet{};
+        std::array<float, 128>       played{};
+        const auto                   play = [&] {
+            chain.process(*memory, quiet, played);
+            ++buffers;
+        };
+        const auto on   = spec.band[1];
+        const auto with = [&](double makeup_db) {
+            return designer::band_design::from_spec(on.with_makeup_db(makeup_db)).value();
+        };
+        set_band(chain, 1, with(0.0));
+        for (double waited = 0.0; waited < 5.0 * on.attack_frames; waited += 64.0) {
+            play();
+        }
+        EXPECT_EQ(buffers, 38u);
+        for (double up = 0.0; up < on.makeup_db;) {
+            up = std::min(up + 0.5, on.makeup_db);
+            set_band(chain, 1, with(up));
+            play();
+        }
+        EXPECT_EQ(buffers, 50u);
+        const auto noisy = noise<float>(500, 2);
+        EXPECT_TRUE(same_bits(run(chain, noisy, 64), run(designer::from_spec(spec).value(), noisy, 64)));
     }
 
     // The whole chain is a configuration: it can be posted through a mailbox, and so can one band's
@@ -210,6 +238,20 @@ namespace {
             middle.take([&](const auto& d) { catenae::apply_design<1>(catenae::stage<types::bands>(chain), d); }));
         EXPECT_TRUE(same_bits(run(chain, in, 64),
                               run(designer::from_spec(idle<3>().with_band(1, busy<3>().band[1])).value(), in, 64)));
+
+        // Two bands set one after the other before a take: a mailbox keeps the newest value, so the control thread sets
+        // them in a chain of its own and posts that whole, and neither is lost.
+        auto       mine = designer::from_spec(idle<3>()).value();
+        const auto post = [&](std::size_t knob) {
+            set_band(mine, knob, designer::band_design::from_spec(busy<3>().band[knob]).value());
+            whole.post(mine);
+        };
+        post(0);
+        post(2);
+        EXPECT_TRUE(whole.take([&](const types::chain& c) { chain = c; }));
+        EXPECT_FALSE(whole.take([&](const types::chain& c) { chain = c; }));
+        const auto both = idle<3>().with_band(0, busy<3>().band[0]).with_band(2, busy<3>().band[2]);
+        EXPECT_TRUE(same_bits(run(chain, in, 64), run(designer::from_spec(both).value(), in, 64)));
     }
 
     /// The setter whose place is written in the code, for a `b` of the test's loop.
@@ -415,6 +457,50 @@ namespace {
         set_band(catenae::stage<struct desk_name>(two), 1, next);
         catenae::apply_design<1>(catenae::stage<1>(catenae::stage<1>(said)), next);
         EXPECT_TRUE(same_bits(run(two, in, 64), run(said, in, 64)));
+    }
+
+    /// Runs `chain` over noise from reset and hands its state to `reads`.
+    template <typename Chain, typename Reads>
+    void with_the_state(const Chain& chain, const Reads& reads) {
+        const auto in     = noise<float>(1000, 2);
+        auto       memory = std::make_unique<catenae::memory_of<Chain>>();
+        chain.reset(memory->state);
+        std::vector<float> out(in.size());
+        EXPECT_EQ(chain.process(*memory, in, out), 1000u);
+        reads(memory->state);
+    }
+
+    // A chain of chains is flat, so two multibands in a row are two holders in one state, and which is meant is the
+    // host's to say: the form that is told the holder and given its state, or a name on each, whose state is a
+    // chain's of its own.
+    TEST(reaching, TwoMultibandsInARowAreReadByTheFormThatIsTold) {
+        using types     = multiband_compressor_types<float, 2, 3>;
+        using designer  = multiband_compressor_designer<float, 2, 3>;
+        const auto spec = busy<3>();
+        const auto low  = designer::from_spec(spec).value();
+        const auto high = designer::from_spec(spec.with_band(1, spec.band[1].with_threshold_db(-60.0))).value();
+        const auto two  = low | high;
+        using two_t     = std::remove_const_t<decltype(two)>;
+        std::array<std::array<float, 3>, 2> said{};
+        with_the_state(two, [&said](const auto& state) {
+            said[0] = reductions<types::bands>(two_t::stage_state<1>(state));
+            said[1] = reductions<types::bands>(two_t::stage_state<4>(state));
+        });
+        EXPECT_GT(said[0][1], 0.0f);
+        EXPECT_GT(said[1][1], said[0][1] + 3.0f);
+        with_the_state(low, [&said](const auto& state) {
+            EXPECT_EQ(said[0], reductions<types::chain>(state)) << "the first is as it is alone";
+        });
+        const auto named = catenae::chain(catenae::name<struct bus_name>(low), catenae::name<struct desk_name>(high));
+        using named_t    = std::remove_const_t<decltype(named)>;
+        with_the_state(named, [&said](const auto& state) {
+            EXPECT_EQ(said[0], reductions<types::chain>(named_t::template stage_state<struct bus_name>(state)));
+            EXPECT_EQ(said[1], reductions<types::chain>(named_t::template stage_state<struct desk_name>(state)));
+#if defined(MB_STATE_NAMES_CHAIN)
+            EXPECT_EQ(said[0], reductions(named_t::template stage_state<struct bus_name>(state)));
+            EXPECT_EQ(said[1], reductions(named_t::template stage_state<struct desk_name>(state)));
+#endif
+        });
     }
 
 #if defined(MB_STATE_NAMES_CHAIN)

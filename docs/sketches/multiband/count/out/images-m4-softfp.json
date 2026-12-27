@@ -72,6 +72,61 @@
     "text": 10968,
     "text_over_none": 3008
   },
+  "mb3_gain_held_nothing": {
+    "bss_over_none": 4856,
+    "called_by": [],
+    "data_over_none": 216,
+    "returned": 0,
+    "rodata_over_none": 28,
+    "runtime_text": 2612,
+    "software_double": [],
+    "text": 12952,
+    "text_over_none": 4992
+  },
+  "mb3_gain_held_number": {
+    "bss_over_none": 4856,
+    "called_by": [],
+    "data_over_none": 216,
+    "returned": 0,
+    "rodata_over_none": 28,
+    "runtime_text": 2612,
+    "software_double": [],
+    "text": 12952,
+    "text_over_none": 4992
+  },
+  "mb3_gain_held_place": {
+    "bss_over_none": 4856,
+    "called_by": [],
+    "data_over_none": 216,
+    "returned": 0,
+    "rodata_over_none": 28,
+    "runtime_text": 2612,
+    "software_double": [],
+    "text": 12952,
+    "text_over_none": 4992
+  },
+  "mb3_gain_held_read": {
+    "bss_over_none": 4856,
+    "called_by": [],
+    "data_over_none": 216,
+    "returned": 0,
+    "rodata_over_none": 28,
+    "runtime_text": 2612,
+    "software_double": [],
+    "text": 12952,
+    "text_over_none": 4992
+  },
+  "mb3_gain_table": {
+    "bss_over_none": 4856,
+    "called_by": [],
+    "data_over_none": 0,
+    "returned": 0,
+    "rodata_over_none": 208,
+    "runtime_text": 2612,
+    "software_double": [],
+    "text": 12888,
+    "text_over_none": 4928
+  },
   "mb3_held_nothing": {
     "bss_over_none": 3236,
     "called_by": [],
@@ -80,8 +135,8 @@
     "rodata_over_none": 28,
     "runtime_text": 2520,
     "software_double": [],
-    "text": 12184,
-    "text_over_none": 4224
+    "text": 12376,
+    "text_over_none": 4416
   },
   "mb3_held_number": {
     "bss_over_none": 3236,
@@ -91,8 +146,8 @@
     "rodata_over_none": 28,
     "runtime_text": 2520,
     "software_double": [],
-    "text": 12248,
-    "text_over_none": 4288
+    "text": 12440,
+    "text_over_none": 4480
   },
   "mb3_held_place": {
     "bss_over_none": 3236,
@@ -102,8 +157,8 @@
     "rodata_over_none": 28,
     "runtime_text": 2520,
     "software_double": [],
-    "text": 12184,
-    "text_over_none": 4224
+    "text": 12376,
+    "text_over_none": 4416
   },
   "mb3_held_read": {
     "bss_over_none": 3236,
@@ -113,8 +168,8 @@
     "rodata_over_none": 28,
     "runtime_text": 2520,
     "software_double": [],
-    "text": 12248,
-    "text_over_none": 4288
+    "text": 12440,
+    "text_over_none": 4480
   },
   "mb3_ramps_spec": {
     "bss_over_none": 3264,
@@ -178,8 +233,8 @@
       "exp",
       "expm1"
     ],
-    "text": 29784,
-    "text_over_none": 21824
+    "text": 30360,
+    "text_over_none": 22400
   },
   "mb3_ramps_table": {
     "bss_over_none": 3264,
@@ -189,8 +244,8 @@
     "rodata_over_none": 188,
     "runtime_text": 2520,
     "software_double": [],
-    "text": 13272,
-    "text_over_none": 5312
+    "text": 13720,
+    "text_over_none": 5760
   },
   "mb3_spec": {
     "bss_over_none": 3236,
@@ -253,8 +308,8 @@
       "exp",
       "expm1"
     ],
-    "text": 28696,
-    "text_over_none": 20736
+    "text": 28888,
+    "text_over_none": 20928
   },
   "mb3_table": {
     "bss_over_none": 3236,
@@ -264,8 +319,63 @@
     "rodata_over_none": 184,
     "runtime_text": 2520,
     "software_double": [],
-    "text": 12184,
-    "text_over_none": 4224
+    "text": 12376,
+    "text_over_none": 4416
+  },
+  "mb5_gain_held_nothing": {
+    "bss_over_none": 7120,
+    "called_by": [],
+    "data_over_none": 328,
+    "returned": 0,
+    "rodata_over_none": 28,
+    "runtime_text": 2612,
+    "software_double": [],
+    "text": 14360,
+    "text_over_none": 6400
+  },
+  "mb5_gain_held_number": {
+    "bss_over_none": 7120,
+    "called_by": [],
+    "data_over_none": 328,
+    "returned": 0,
+    "rodata_over_none": 28,
+    "runtime_text": 2612,
+    "software_double": [],
+    "text": 14488,
+    "text_over_none": 6528
+  },
+  "mb5_gain_held_place": {
+    "bss_over_none": 7120,
+    "called_by": [],
+    "data_over_none": 328,
+    "returned": 0,
+    "rodata_over_none": 28,
+    "runtime_text": 2612,
+    "software_double": [],
+    "text": 14424,
+    "text_over_none": 6464
+  },
+  "mb5_gain_held_read": {
+    "bss_over_none": 7120,
+    "called_by": [],
+    "data_over_none": 328,
+    "returned": 0,
+    "rodata_over_none": 28,
+    "runtime_text": 2612,
+    "software_double": [],
+    "text": 14488,
+    "text_over_none": 6528
+  },
+  "mb5_gain_table": {
+    "bss_over_none": 7120,
+    "called_by": [],
+    "data_over_none": 0,
+    "returned": 0,
+    "rodata_over_none": 320,
+    "runtime_text": 2612,
+    "software_double": [],
+    "text": 14360,
+    "text_over_none": 6400
   },
   "mb5_held_nothing": {
     "bss_over_none": 4424,
@@ -275,8 +385,8 @@
     "rodata_over_none": 28,
     "runtime_text": 2520,
     "software_double": [],
-    "text": 13208,
-    "text_over_none": 5248
+    "text": 13784,
+    "text_over_none": 5824
   },
   "mb5_held_number": {
     "bss_over_none": 4424,
@@ -286,8 +396,8 @@
     "rodata_over_none": 28,
     "runtime_text": 2520,
     "software_double": [],
-    "text": 13272,
-    "text_over_none": 5312
+    "text": 13912,
+    "text_over_none": 5952
   },
   "mb5_held_place": {
     "bss_over_none": 4424,
@@ -297,8 +407,8 @@
     "rodata_over_none": 28,
     "runtime_text": 2520,
     "software_double": [],
-    "text": 13208,
-    "text_over_none": 5248
+    "text": 13848,
+    "text_over_none": 5888
   },
   "mb5_held_read": {
     "bss_over_none": 4424,
@@ -308,8 +418,8 @@
     "rodata_over_none": 28,
     "runtime_text": 2520,
     "software_double": [],
-    "text": 13336,
-    "text_over_none": 5376
+    "text": 13912,
+    "text_over_none": 5952
   },
   "mb5_ramps_spec": {
     "bss_over_none": 4476,
@@ -373,8 +483,8 @@
       "exp",
       "expm1"
     ],
-    "text": 31640,
-    "text_over_none": 23680
+    "text": 33048,
+    "text_over_none": 25088
   },
   "mb5_ramps_table": {
     "bss_over_none": 4476,
@@ -384,8 +494,8 @@
     "rodata_over_none": 284,
     "runtime_text": 2520,
     "software_double": [],
-    "text": 14808,
-    "text_over_none": 6848
+    "text": 16152,
+    "text_over_none": 8192
   },
   "mb5_spec": {
     "bss_over_none": 4424,
@@ -449,8 +559,8 @@
       "exp",
       "expm1"
     ],
-    "text": 29976,
-    "text_over_none": 22016
+    "text": 30616,
+    "text_over_none": 22656
   },
   "mb5_table": {
     "bss_over_none": 4424,
@@ -460,8 +570,8 @@
     "rodata_over_none": 280,
     "runtime_text": 2520,
     "software_double": [],
-    "text": 13208,
-    "text_over_none": 5248
+    "text": 13784,
+    "text_over_none": 5824
   },
   "none": {
     "bss_over_none": 0,
@@ -482,8 +592,8 @@
     "rodata_over_none": 48,
     "runtime_text": 360,
     "software_double": [],
-    "text": 9176,
-    "text_over_none": 1216
+    "text": 9368,
+    "text_over_none": 1408
   },
   "sum5_table": {
     "bss_over_none": 3856,
@@ -493,7 +603,7 @@
     "rodata_over_none": 72,
     "runtime_text": 360,
     "software_double": [],
-    "text": 9880,
-    "text_over_none": 1920
+    "text": 10456,
+    "text_over_none": 2496
   }
 }

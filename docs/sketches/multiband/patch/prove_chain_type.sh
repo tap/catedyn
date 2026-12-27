@@ -1,15 +1,16 @@
 #!/bin/sh
 # Copyright 2026 Timothy Place
 #
-# The one line of catenae's that MC22's `reductions(state)` needs, proved over a copy of the checkout;
+# The one line of catenae's that MC22's `reductions(state)` needs, MC44's, proved over a copy of the checkout;
 # the checkout itself is not touched.
 #
 #   patch/prove_chain_type.sh      writes patch/out/chain-type.txt, and returns 0 when every line of it holds
 #
-# It copies the catenae checkout, applies chain_type.patch, which has the state of a chain name its chain at
-# either check level, and:
-#   - runs the sketch's tests over the copy under g++ and clang++-18 at both levels, one more of them than over
-#     the checkout, `reductions(state)`'s own; and compares every line they print, the bytes of each state among
+# It copies the catenae checkout, applies chain_type.patch, which has the state of a chain name the chain a caller
+# wrote, not a base of it, at either check level, and:
+#   - runs the sketch's tests over the copy under g++ and clang++-18 at both levels, two more of them than over
+#     the checkout, that the name is the type written, a stage with traits and with its own chunk, and
+#     `reductions(state)`'s own; and compares every line they print, the bytes of each state among
 #     them, with the committed record of the checkout's;
 #   - compiles catenae's own chain tests, tests/test_chain.cpp, from either tree and compares the code;
 #   - runs catenae's checks of the layout and the budgets, and clang-format, over the copy;

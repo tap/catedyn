@@ -1,6 +1,6 @@
 // Copyright 2026 Timothy Place
 //
-// Expect: catedyn: set_band\(\) and reductions\(\) are of a chain that holds .* a parallel, is passed itself
+// Expect: catedyn: set_band\(\) is of a chain that holds a multiband, .* a parallel, is passed itself
 // Alone
 //
 // A multiband in an arm of a parallel, which is no chain: the arm is what is passed.

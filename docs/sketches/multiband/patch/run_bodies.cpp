@@ -51,6 +51,7 @@ namespace {
 
 } // namespace
 
+
 // A stage with each detector, and held over a key.
 #define MB_DETECTS(stage, name, S)                                                                                     \
     std::size_t stage##_filtered_##name(                                                                               \

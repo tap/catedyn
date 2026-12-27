@@ -1,6 +1,6 @@
 // Copyright 2026 Timothy Place
 //
-// Expect: catedyn: set_band\(\) and reductions\(\) are of a chain that holds a multiband
+// Expect: catedyn: set_band\(\) is of a chain that holds a multiband
 // Alone
 //
 // A chain that holds no bands.

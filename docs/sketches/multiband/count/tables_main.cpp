@@ -1,9 +1,12 @@
 // Copyright 2026 Timothy Place
 //
 // Writes count_tables.h: what the designers make of count_spec.h, in hexadecimal, so that a counted
-// row holds constants and runs no designer.
+// row holds constants and runs no designer. It is written in the layout clang-format holds.
 
+#include <algorithm>
+#include <array>
 #include <cstdio>
+#include <string>
 #include <type_traits>
 
 #include "catedyn_sketch/multiband_compressor.h"
@@ -21,6 +24,14 @@ namespace {
         return std::is_same<S, float>::value ? "f" : "";
     }
 
+    /// A number as a table has it: in hexadecimal, a `float`'s with its suffix.
+    template <typename S>
+    std::string number(S v) {
+        std::array<char, 40> text{};
+        std::snprintf(text.data(), text.size(), "%a%s", static_cast<double>(v), suffix<S>());
+        return text.data();
+    }
+
     template <typename S, std::size_t Bands, std::size_t Order>
     bool split() {
         const auto made =
@@ -28,15 +39,19 @@ namespace {
         if (!made) {
             return false;
         }
-        std::printf("    template <>\n    inline constexpr split_table<%s, %zu> split<%s, %zu, %zu> = {\n        {{",
-                    name<S>(), Bands, name<S>(), Bands, Order);
+        std::string words = "        {{";
         for (std::size_t i = 0; i + 1 < Bands; ++i) {
-            std::printf("%s%a%s", i == 0 ? "" : ", ", static_cast<double>(made->g()[i]), suffix<S>());
+            words += (i == 0 ? "" : ", ") + number(made->g()[i]);
         }
-        const auto& n = made->numbers();
-        std::printf("}},\n        {%af, %af, %luu, %luu, %af}};\n\n", static_cast<double>(n.nominal_latency),
-                    static_cast<double>(n.latency_deviation), static_cast<unsigned long>(n.tail_frames),
-                    static_cast<unsigned long>(n.practical_tail_frames), static_cast<double>(n.flush_residue));
+        words += "}},";
+        const auto&       n       = made->numbers();
+        const std::string numbers = "{" + number(n.nominal_latency) + ", " + number(n.latency_deviation) + ", "
+                                    + std::to_string(n.tail_frames) + "u, " + std::to_string(n.practical_tail_frames)
+                                    + "u, " + number(n.flush_residue) + "}};";
+        const bool one = words.size() + 1 + numbers.size() <= 120;
+        std::printf("    template <>\n    inline constexpr split_table<%s, %zu> split<%s, %zu, %zu> = {\n%s%s%s\n\n",
+                    name<S>(), Bands, name<S>(), Bands, Order, words.c_str(), one ? " " : "\n        ",
+                    numbers.c_str());
         return true;
     }
 
@@ -46,15 +61,26 @@ namespace {
         if (!made) {
             return false;
         }
-        const auto& n = made->numbers();
-        const char* f = suffix<S>();
-        std::printf("    template <>\n    inline constexpr catedyn::compressor_numbers<%s> band<%s, %d> = {\n"
-                    "        %a%s, %a%s, %a%s, %a%s, %a%s, %a%s, %a%s, %a%s, %a%s};\n\n",
-                    name<S>(), name<S>(), kind, static_cast<double>(n.threshold), f, static_cast<double>(n.half_knee),
-                    f, static_cast<double>(n.above), f, static_cast<double>(n.knee_scale), f,
-                    static_cast<double>(n.makeup), f, static_cast<double>(n.attack), f,
-                    static_cast<double>(n.attack_complement), f, static_cast<double>(n.release), f,
-                    static_cast<double>(n.release_complement), f);
+        const auto&                      n = made->numbers();
+        const std::array<std::string, 9> each{
+            {number(n.threshold), number(n.half_knee), number(n.above), number(n.knee_scale), number(n.makeup),
+             number(n.attack), number(n.attack_complement), number(n.release), number(n.release_complement)}};
+        std::printf("    template <>\n    inline constexpr catedyn::compressor_numbers<%s> band<%s, %d> = {", name<S>(),
+                    name<S>(), kind);
+        // In columns, as many to a line as 120 columns hold, each as wide as its longest number.
+        constexpr std::size_t      k_columns = std::is_same<S, float>::value ? 5 : 3;
+        std::array<std::size_t, 5> wide{};
+        for (std::size_t i = 0; i < each.size(); ++i) {
+            wide[i % k_columns] = std::max(wide[i % k_columns], each[i].size() + (i + 1 < each.size() ? 2 : 1));
+        }
+        for (std::size_t i = 0; i < each.size(); ++i) {
+            const bool  last = i + 1 == each.size();
+            const bool  ends = last || i % k_columns == k_columns - 1;
+            std::string text = each[i] + (last ? "};" : ",");
+            text.resize(ends ? text.size() : wide[i % k_columns], ' ');
+            std::printf("%s%s", i % k_columns == 0 ? "\n        " : "", text.c_str());
+        }
+        std::printf("\n\n");
         return true;
     }
 

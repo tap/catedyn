@@ -61,3 +61,19 @@ D. `multiband_compressor | limiter`: the compressors of C with a limiter 48 fram
    5 LR4   white noise       13.25       -8.60e-06         0          48
    5 LR4   pink noise        14.16       -9.07e-05         0          48
 
+E. The limiter's reading after a ceiling lowered by a new design: the most it is short of the gain over the
+   frames it looks ahead, dB, over 120 places of the change, no release, for a click every 60 frames and for
+   steps of 30: near all that the ceiling moved, at either peak and any look-ahead, and never more.
+
+                              sample peak            true peak
+   frames    lowered dB      click    steps         click    steps
+        12         3        2.9982   2.9989        2.9982   2.1952
+        12        12       11.9982  11.9989       11.9982  11.1952
+        12        24       23.9982  23.9989       23.9982  23.1952
+        48         3        2.9982   2.9989        2.9982   2.0850
+        48        12       11.9982  11.9989       11.9982  11.0850
+        48        24       23.9982  23.9989       23.9982  23.0850
+       120         3        2.9728   2.9735        2.9982   2.0850
+       120        12       11.8986  11.8993       11.9982  11.0850
+       120        24       23.7989  23.7996       23.9982  23.0850
+

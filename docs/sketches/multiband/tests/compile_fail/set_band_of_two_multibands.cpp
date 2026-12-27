@@ -1,6 +1,6 @@
 // Copyright 2026 Timothy Place
 //
-// Expect: catedyn: a chain of two multibands
+// Expect: catedyn: a chain of two multibands: set_band\(\) .*write set_band\(catenae::stage<I>\(chain\), band, design\)
 // Alone
 //
 // Two multibands in one chain: which one is meant is said by giving its holder.

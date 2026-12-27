@@ -1,4 +1,6 @@
-The multiband compressor, counted (table.py). No Hexagon: there is no toolchain for it here.
+The multiband compressor, counted (table.py). No Hexagon: there is no toolchain for it here. Sections 1 to 9 and
+12 count Release, -O3, as the ratchet does; 10, 13 and 15 are of MinSizeRel, -Os, as catedyn's boards and sizes are
+built; 14 has both.
 
 1. Whether these counts compare: catedyn's own rows, built here, over bench/baselines.json, whose gate is 3 %
    and rows of catenae's sketch over its record there, mb_comp_steps_b3 made here from catedyn's alias
@@ -14,38 +16,40 @@ crossover | band_sum, 3 bands LR4, other corners               +0.000%     -0.11
 mb_comp_steps_b3 of the sketch                                 +0.000%     +0.000%     +0.000%     +0.000%     +0.000%
    and its checksum                                              equal       equal       equal       equal       equal
 
-2. Instructions a frame, stereo but where said, float, calls of 64 frames, less the harness
+2. Instructions a frame, Release, stereo but where said, float, calls of 64 frames, less the harness
 
 the chain                                                         host   m4-softfp         m4f         m33         m55
-3 bands LR4, every band compressing                              850.3     18071.4       868.2       866.3       569.6
-3 bands LR4, every band at rest                                  862.9     17108.3       851.1       852.1       578.3
-3 bands LR4, silence                                             867.4     10315.3       775.6       776.6       578.3
-3 bands LR4, a constant the compiler sees, compressing           773.4     17706.6       854.5       854.4       557.3
-3 bands LR4, redesign::ramps at rest, compressing                856.1     18065.8       871.6       869.6       573.1
-5 bands LR4, every band compressing                             1612.2     34760.8      1594.8      1602.4      1111.6
-5 bands LR4, every band at rest                                 1634.9     33201.3      1568.7      1581.1      1125.8
-5 bands LR4, a constant the compiler sees, compressing          1484.9     34159.9      1572.0      1585.2      1093.3
-5 bands LR4, redesign::ramps at rest, compressing               1619.7     34769.9      1597.5      1603.2      1112.3
-3 bands LR4, no make-up, every band compressing                  850.3     18159.1       875.2       873.3       569.6
-3 bands LR4, no make-up, every band at rest                      862.9     14312.3       764.1       765.1       578.3
-3 bands LR4, every band bypassed                                 860.3     14319.2       764.7       765.6       578.7
-3 bands LR4, every band bypassed, a constant seen                644.2     13203.6       585.6       588.6       444.3
-5 bands LR4, no make-up, every band compressing                 1612.2     34950.7      1608.7      1616.3      1111.6
-5 bands LR4, no make-up, every band at rest                     1634.9     28541.3      1423.7      1436.1      1125.8
-5 bands LR4, every band bypassed                                1631.0     28577.6      1425.1      1437.3      1127.0
-5 bands LR4, every band bypassed, a constant seen               1285.1     26727.5      1126.4      1143.8       903.3
-3 bands LR8, every band compressing                             1256.7     27290.1      1090.8      1100.9       802.2
-3 bands LR8, every band at rest                                 1269.3     26325.2      1073.7      1086.8       811.0
-3 bands LR8, redesign::ramps at rest, compressing               1260.9     27285.4      1093.3      1103.4       804.8
-3 bands LR4, mono, compressing                                   676.9     13962.5       743.3       739.6       489.6
-5 bands LR4, mono, compressing                                  1207.7     25524.2      1308.0      1307.7       843.8
+3 bands LR4, every band compressing                              850.6     18067.4       868.2       866.3       569.6
+3 bands LR4, every band at rest                                  863.1     17104.3       851.1       852.1       578.3
+3 bands LR4, silence                                             867.6     10311.3       775.6       776.6       578.3
+3 bands LR4, a constant the compiler sees, compressing           773.6     17702.6       854.5       854.4       557.3
+3 bands LR4, redesign::ramps at rest, compressing                856.4     18061.8       871.6       869.6       573.1
+5 bands LR4, every band compressing                             1612.8     34758.8      1594.8      1602.2      1111.4
+5 bands LR4, every band at rest                                 1635.4     33199.2      1568.7      1580.9      1125.6
+5 bands LR4, a constant the compiler sees, compressing          1485.5     34157.8      1572.0      1585.0      1093.2
+5 bands LR4, redesign::ramps at rest, compressing               1620.3     34763.8      1597.5      1605.0      1114.1
+3 bands LR4, no make-up, every band compressing                  850.6     18155.1       875.2       873.3       569.6
+3 bands LR4, no make-up, every band at rest                      863.1     14308.3       764.1       765.1       578.3
+3 bands LR4, every band bypassed                                 860.6     14315.2       764.7       765.6       578.7
+3 bands LR4, every band bypassed, a constant seen                644.5     13199.6       585.6       588.6       444.3
+5 bands LR4, no make-up, every band compressing                 1612.8     34948.6      1608.7      1616.1      1111.4
+5 bands LR4, no make-up, every band at rest                     1635.4     28539.2      1423.7      1435.9      1125.6
+5 bands LR4, every band bypassed                                1631.6     28575.5      1425.1      1437.1      1126.8
+5 bands LR4, every band bypassed, a constant seen               1285.7     26725.5      1126.4      1143.6       903.1
+3 bands LR8, every band compressing                             1257.1     27290.1      1090.8      1100.9       802.3
+3 bands LR8, every band at rest                                 1269.7     26325.2      1073.8      1086.8       811.0
+3 bands LR8, redesign::ramps at rest, compressing               1261.3     27285.4      1093.3      1103.4       804.8
+3 bands LR4, mono, compressing                                   677.9     13960.5       743.3       739.6       455.7
+   redesign::ramps at rest                                       678.7     13970.9       744.1       740.4       458.4
+5 bands LR4, mono, compressing                                  1207.6     25518.3      1308.0      1300.8       843.8
+   redesign::ramps at rest                                      1193.8     25532.1      1309.7      1302.6       845.8
 
 beside it                                                         host   m4-softfp         m4f         m33         m55
-crossover | band_sum, 3 bands LR4                                331.5      7729.9       153.7       151.7       146.7
-crossover | band_sum, 5 bands LR4                                749.6     17576.3       406.3       414.7       409.7
-crossover | band_sum, 3 bands LR8                                738.0     16946.0       376.3       386.4       379.3
-crossover | band_sum, 3 bands LR4, mono                          165.7      3864.0        76.9        75.9       106.8
-crossover | band_sum, 5 bands LR4, mono                          357.7      8793.0       204.3       208.4       205.5
+crossover | band_sum, 3 bands LR4                                331.8      7725.9       153.7       151.7       146.7
+crossover | band_sum, 5 bands LR4                                750.2     17574.3       406.3       414.5       409.6
+crossover | band_sum, 3 bands LR8                                738.3     16946.0       376.3       386.4       379.4
+crossover | band_sum, 3 bands LR4, mono                          166.7      3861.9        76.9        75.9        72.9
+crossover | band_sum, 5 bands LR4, mono                          357.7      8787.1       204.2       201.4       205.5
 one compressor on the whole signal, compressing                  143.1      3483.5       225.5       224.5       130.4
 one compressor, at rest                                          146.1      3105.6       217.5       218.5       134.4
 one compressor, a constant the compiler sees                     137.7      3352.6       220.3       221.3       127.2
@@ -58,33 +62,35 @@ one compressor, mono                                             131.1      3414
 3. The same as millions of instructions a second at 48 kHz (an instruction is not a cycle)
 
                                                                   host   m4-softfp         m4f         m33         m55
-3 bands LR4, every band compressing                              40.82      867.43       41.67       41.58       27.34
-3 bands LR4, every band at rest                                  41.42      821.20       40.85       40.90       27.76
-3 bands LR4, silence                                             41.63      495.13       37.23       37.28       27.76
-3 bands LR4, a constant the compiler sees, compressing           37.12      849.91       41.02       41.01       26.75
-3 bands LR4, redesign::ramps at rest, compressing                41.09      867.16       41.83       41.74       27.51
-5 bands LR4, every band compressing                              77.39     1668.52       76.55       76.92       53.36
-5 bands LR4, every band at rest                                  78.47     1593.66       75.30       75.89       54.04
-5 bands LR4, a constant the compiler sees, compressing           71.28     1639.67       75.46       76.09       52.48
-5 bands LR4, redesign::ramps at rest, compressing                77.75     1668.95       76.68       76.96       53.39
-3 bands LR4, no make-up, every band compressing                  40.82      871.64       42.01       41.92       27.34
-3 bands LR4, no make-up, every band at rest                      41.42      686.99       36.68       36.73       27.76
-3 bands LR4, every band bypassed                                 41.30      687.32       36.70       36.75       27.78
-3 bands LR4, every band bypassed, a constant seen                30.92      633.77       28.11       28.25       21.33
-5 bands LR4, no make-up, every band compressing                  77.39     1677.63       77.22       77.58       53.36
-5 bands LR4, no make-up, every band at rest                      78.47     1369.98       68.34       68.93       54.04
-5 bands LR4, every band bypassed                                 78.29     1371.72       68.41       68.99       54.10
-5 bands LR4, every band bypassed, a constant seen                61.69     1282.92       54.06       54.90       43.36
-3 bands LR8, every band compressing                              60.32     1309.92       52.36       52.84       38.51
-3 bands LR8, every band at rest                                  60.93     1263.61       51.54       52.17       38.93
-3 bands LR8, redesign::ramps at rest, compressing                60.52     1309.70       52.48       52.96       38.63
-3 bands LR4, mono, compressing                                   32.49      670.20       35.68       35.50       23.50
-5 bands LR4, mono, compressing                                   57.97     1225.16       62.78       62.77       40.50
-crossover | band_sum, 3 bands LR4                                15.91      371.03        7.38        7.28        7.04
-crossover | band_sum, 5 bands LR4                                35.98      843.66       19.50       19.91       19.67
-crossover | band_sum, 3 bands LR8                                35.42      813.41       18.06       18.55       18.21
-crossover | band_sum, 3 bands LR4, mono                           7.95      185.47        3.69        3.64        5.13
-crossover | band_sum, 5 bands LR4, mono                          17.17      422.07        9.81       10.00        9.86
+3 bands LR4, every band compressing                              40.83      867.24       41.67       41.58       27.34
+3 bands LR4, every band at rest                                  41.43      821.01       40.85       40.90       27.76
+3 bands LR4, silence                                             41.65      494.94       37.23       37.28       27.76
+3 bands LR4, a constant the compiler sees, compressing           37.13      849.72       41.02       41.01       26.75
+3 bands LR4, redesign::ramps at rest, compressing                41.11      866.97       41.83       41.74       27.51
+5 bands LR4, every band compressing                              77.41     1668.42       76.55       76.91       53.35
+5 bands LR4, every band at rest                                  78.50     1593.56       75.30       75.88       54.03
+5 bands LR4, a constant the compiler sees, compressing           71.30     1639.58       75.46       76.08       52.47
+5 bands LR4, redesign::ramps at rest, compressing                77.77     1668.66       76.68       77.04       53.48
+3 bands LR4, no make-up, every band compressing                  40.83      871.45       42.01       41.92       27.34
+3 bands LR4, no make-up, every band at rest                      41.43      686.80       36.68       36.73       27.76
+3 bands LR4, every band bypassed                                 41.31      687.13       36.70       36.75       27.78
+3 bands LR4, every band bypassed, a constant seen                30.93      633.58       28.11       28.25       21.33
+5 bands LR4, no make-up, every band compressing                  77.41     1677.53       77.22       77.57       53.35
+5 bands LR4, no make-up, every band at rest                      78.50     1369.88       68.34       68.92       54.03
+5 bands LR4, every band bypassed                                 78.32     1371.63       68.41       68.98       54.09
+5 bands LR4, every band bypassed, a constant seen                61.71     1282.82       54.06       54.89       43.35
+3 bands LR8, every band compressing                              60.34     1309.92       52.36       52.84       38.51
+3 bands LR8, every band at rest                                  60.94     1263.61       51.54       52.17       38.93
+3 bands LR8, redesign::ramps at rest, compressing                60.54     1309.70       52.48       52.96       38.63
+3 bands LR4, mono, compressing                                   32.54      670.10       35.68       35.50       21.87
+   redesign::ramps at rest                                       32.58      670.60       35.72       35.54       22.00
+5 bands LR4, mono, compressing                                   57.97     1224.88       62.78       62.44       40.50
+   redesign::ramps at rest                                       57.30     1225.54       62.87       62.52       40.60
+crossover | band_sum, 3 bands LR4                                15.93      370.84        7.38        7.28        7.04
+crossover | band_sum, 5 bands LR4                                36.01      843.57       19.50       19.90       19.66
+crossover | band_sum, 3 bands LR8                                35.44      813.41       18.06       18.55       18.21
+crossover | band_sum, 3 bands LR4, mono                           8.00      185.37        3.69        3.64        3.50
+crossover | band_sum, 5 bands LR4, mono                          17.17      421.78        9.80        9.67        9.86
 one compressor on the whole signal, compressing                   6.87      167.21       10.82       10.77        6.26
 one compressor, at rest                                           7.01      149.07       10.44       10.49        6.45
 one compressor, a constant the compiler sees                      6.61      160.93       10.58       10.62        6.11
@@ -102,15 +108,17 @@ a change of                                                       host   m4-soft
 5 bands LR4: at rest over compressing                            +1.4%       -4.5%       -1.6%       -1.3%       +1.3%
 3 bands LR8: at rest over compressing                            +1.0%       -3.5%       -1.6%       -1.3%       +1.1%
 3 bands LR4, no make-up: at rest over compressing                +1.5%      -21.2%      -12.7%      -12.4%       +1.5%
-5 bands LR4, no make-up: at rest over compressing                +1.4%      -18.3%      -11.5%      -11.1%       +1.3%
+5 bands LR4, no make-up: at rest over compressing                +1.4%      -18.3%      -11.5%      -11.2%       +1.3%
 3 bands LR4: every band bypassed over compressing                +1.2%      -20.8%      -11.9%      -11.6%       +1.6%
 5 bands LR4: every band bypassed over compressing                +1.2%      -17.8%      -10.6%      -10.3%       +1.4%
 3 bands LR4: a bypass seen, over compressing hidden             -24.2%      -26.9%      -32.6%      -32.1%      -22.0%
 5 bands LR4: a bypass seen, over compressing hidden             -20.3%      -23.1%      -29.4%      -28.6%      -18.7%
 3 bands LR4: silence over compressing                            +2.0%      -42.9%      -10.7%      -10.3%       +1.5%
 3 bands LR4: ramps at rest over steps                            +0.7%       -0.0%       +0.4%       +0.4%       +0.6%
-5 bands LR4: ramps at rest over steps                            +0.5%       +0.0%       +0.2%       +0.1%       +0.1%
+5 bands LR4: ramps at rest over steps                            +0.5%       +0.0%       +0.2%       +0.2%       +0.2%
 3 bands LR8: ramps at rest over steps                            +0.3%       -0.0%       +0.2%       +0.2%       +0.3%
+3 bands LR4, mono: ramps at rest over steps                      +0.1%       +0.1%       +0.1%       +0.1%       +0.6%
+5 bands LR4, mono: ramps at rest over steps                      -1.1%       +0.1%       +0.1%       +0.1%       +0.2%
 3 bands LR4: a constant over it hidden                           -9.0%       -2.0%       -1.6%       -1.4%       -2.2%
 5 bands LR4: a constant over it hidden                           -7.9%       -1.7%       -1.4%       -1.1%       -1.6%
 one compressor: a constant over it hidden                        -3.8%       -3.8%       -2.3%       -1.4%       -2.4%
@@ -155,7 +163,8 @@ in the knee                                                      145.1      3316
 above it, one level                                              143.1      3501.5       225.3       224.3       130.4
 above it, noise                                                  143.1      3483.5       225.5       224.5       130.4
 
-5. Where it goes: the holder with its compressors, in place (the chain less crossover | band_sum), a stereo frame
+5. Where it goes: the holder with its compressors, in place (the chain less crossover | band_sum), a frame,
+   stereo but where said
 
                                                                   host   m4-softfp         m4f         m33         m55
 3 bands LR4: in place                                            518.8     10341.6       714.6       714.6       422.9
@@ -163,23 +172,31 @@ above it, noise                                                  143.1      3483
    over 3 of one compressor alone                                 1.21        0.99        1.06        1.06        1.08
    the chain over one compressor alone                             5.9         5.2         3.9         3.9         4.4
 5 bands LR4: in place                                            862.6     17184.5      1188.5      1187.7       701.9
-   as a part of the chain                                          54%         49%         75%         74%         63%
+   as a part of the chain                                          53%         49%         75%         74%         63%
    over 5 of one compressor alone                                 1.21        0.99        1.05        1.06        1.08
    the chain over one compressor alone                            11.3        10.0         7.1         7.1         8.5
 3 bands LR8: in place                                            518.7     10344.0       714.5       714.5       422.9
-   as a part of the chain                                          41%         38%         66%         65%         53%
+   as a part of the chain                                          41%         38%         65%         65%         53%
    over 3 of one compressor alone                                 1.21        0.99        1.06        1.06        1.08
    the chain over one compressor alone                             8.8         7.8         4.8         4.9         6.2
+3 bands LR4, mono: in place                                      511.2     10098.5       666.4       663.7       382.8
+   as a part of the chain                                          75%         72%         90%         90%         84%
+   over 3 of one compressor alone                                 1.30        0.99        1.04        1.04        1.07
+   the chain over one compressor alone                             5.2         4.1         3.5         3.5         3.8
+5 bands LR4, mono: in place                                      850.0     16731.2      1103.7      1099.3       638.3
+   as a part of the chain                                          70%         66%         84%         85%         76%
+   over 5 of one compressor alone                                 1.30        0.98        1.03        1.03        1.07
+   the chain over one compressor alone                             9.2         7.5         6.1         6.1         7.1
 
 6. A call of one frame, 3 bands LR4 stereo, compressing: instructions a frame less the harness, and over calls of 64
 
                                                                   host   m4-softfp         m4f         m33         m55
-the chain                                                        901.4     18179.0       933.9       931.0       662.4
-   over calls of 64                                               1.06        1.01        1.08        1.07        1.16
-the chain, redesign::ramps at rest                               921.4     18205.9       953.5       952.6       690.9
-   over calls of 64                                               1.08        1.01        1.09        1.10        1.21
-crossover | band_sum                                             455.0      7895.5       252.8       249.8       245.8
-   over calls of 64                                               1.37        1.02        1.64        1.65        1.68
+the chain                                                        917.4     18175.0       933.9       931.0       662.4
+   over calls of 64                                               1.08        1.01        1.08        1.07        1.16
+the chain, redesign::ramps at rest                               937.4     18201.9       953.5       952.6       690.9
+   over calls of 64                                               1.09        1.01        1.09        1.10        1.21
+crossover | band_sum                                             471.0      7891.5       252.8       249.8       245.8
+   over calls of 64                                               1.42        1.02        1.64        1.65        1.68
 one compressor                                                   152.5      3482.3       235.1       234.1       143.0
    over calls of 64                                               1.07        1.00        1.04        1.04        1.10
 
@@ -188,12 +205,18 @@ one compressor                                                   152.5      3482
                                                                   host   m4-softfp         m4f         m33         m55
 calls of 64 frames, 3 bands LR4                                  +0.7%       -0.0%       +0.4%       +0.4%       +0.6%
    instructions a call                                          +369.4      -356.8      +213.5      +214.0      +226.0
-calls of 64 frames, 5 bands LR4                                  +0.5%       +0.0%       +0.2%       +0.1%       +0.1%
-   instructions a call                                          +476.7      +580.1      +170.0       +54.0       +46.0
+calls of 64 frames, 5 bands LR4                                  +0.5%       +0.0%       +0.2%       +0.2%       +0.2%
+   instructions a call                                          +476.7      +324.1      +171.0      +178.0      +170.0
 calls of 64 frames, 3 bands LR8                                  +0.3%       -0.0%       +0.2%       +0.2%       +0.3%
    instructions a call                                          +268.3      -300.1      +160.0      +160.4      +162.4
+calls of 64 frames, 3 bands LR4, mono                            +0.1%       +0.1%       +0.1%       +0.1%       +0.6%
+   instructions a call                                           +47.8      +669.3       +50.0       +50.0      +174.0
+calls of 64 frames, 5 bands LR4, mono                            -1.1%       +0.1%       +0.1%       +0.1%       +0.2%
+   instructions a call                                          -886.8      +882.2      +112.0      +114.0      +123.0
 calls of one frame, 3 bands LR4                                  +2.2%       +0.1%       +2.1%       +2.3%       +4.3%
    instructions a call                                           +20.0       +26.9       +19.5       +21.5       +28.5
+calls of one frame, 3 bands LR4, mono                            +3.6%       +0.2%       +2.6%       +2.6%       +4.2%
+   instructions a call                                           +24.0       +22.3       +20.0       +20.0       +21.0
 
    What a host does to the bands around a call, instructions a call over the chain that does nothing else: one band's
    design set, by a place in the code, apply_design<1>() of the holder, or by a number, set_band(); and every band's
@@ -202,10 +225,24 @@ calls of one frame, 3 bands LR4                                  +2.2%       +0.
                                                                   host   m4-softfp         m4f         m33         m55
 3 bands LR4: a band's design by its place                         10.0        14.0        14.0        14.0        14.0
    by a number                                                    17.0        19.0        19.0        19.0        19.0
-   every reduction read                                           14.0       115.0        14.0        14.0        14.0
+   every reduction read, reductions()                             14.0       115.0        14.0        14.0        14.0
+   by the hops written out                                        14.0       115.0        14.0        14.0        14.0
+3 bands of compressor | gain: a compressor's by the hops          10.0        14.0        14.0        14.0        14.0
+   by a number                                                    17.0        19.0        19.0        19.0        19.0
+   a level's by the hops                                           6.0         7.0         7.0         7.0         7.0
+   by a number                                                    13.0        15.0        15.0        15.0        15.0
+   every reduction read, reductions()                             14.0       116.0        14.0        14.0        14.0
+   by the hops written out                                        14.0       116.0        14.0        14.0        14.0
 5 bands LR4: a band's design by its place                         10.0        14.0        14.0        14.0        14.0
    by a number                                                    17.0        18.0        18.0        18.0        18.0
-   every reduction read                                           15.0       189.0        20.0        20.0        23.0
+   every reduction read, reductions()                             15.0       189.0        20.0        20.0        23.0
+   by the hops written out                                        15.0       189.0        20.0        20.0        23.0
+5 bands of compressor | gain: a compressor's by the hops          10.0        14.0        14.0        14.0        14.0
+   by a number                                                    17.0        18.0        18.0        18.0        18.0
+   a level's by the hops                                           6.0         7.0         7.0         7.0         7.0
+   by a number                                                    13.0        14.0        14.0        14.0        14.0
+   every reduction read, reductions()                             19.0       190.0        20.0        20.0        23.0
+   by the hops written out                                        19.0       190.0        20.0        20.0        23.0
 the holder of 3 in Q4.27: every reduction read                    14.0       190.0        17.0        17.0        17.0
 the holder of 5 in Q4.27                                          15.0       314.0        25.0        25.0        28.0
 
@@ -213,8 +250,8 @@ the holder of 5 in Q4.27                                          15.0       314
 
 7. double, on the host alone, stereo, calls of 64 frames, less the harness
 
-3 bands LR4, compressing                                        1050.4   1.24 times float's, 50.42 million a second
-crossover | band_sum                                             336.0   1.01 times float's, 16.13 million a second
+3 bands LR4, compressing                                        1050.6   1.24 times float's, 50.43 million a second
+crossover | band_sum                                             336.3   1.01 times float's, 16.14 million a second
 one compressor                                                   202.1   1.41 times float's, 9.70 million a second
 
 8. Fixed point, stereo, calls of 64 frames, less the harness: what is written. The chain's own crossover and band
@@ -237,6 +274,10 @@ the converts, q31 into Q4.27 and back                             37.6        48
    millions a second at 48 kHz                                   47.03       61.66       61.66       61.90       63.21
    over the whole float chain's                                   0.61        0.04        0.81        0.80        1.18
 
+from catedyn's bench/baselines.json, instructions a call                                    host   m4-softfp         m4f         m33         m55
+one compressor's from_spec() in q31, the ratchet's callmax_design_q31_compressor               -      14,075      14,093      14,107       1,004
+   and in float, callmax_design_compressor                                                     -      12,055      11,228      11,231         607
+
    For scale and no estimate: catenae's own svf of four sections, its bench/baselines.json, in q31 over it in float
 
                                                                   host   m4-softfp         m4f         m33         m55
@@ -248,16 +289,16 @@ svf_q31_4                                                       1527.6      1816
    with the lowest crossover at 20 Hz. No worst over every spec
 
                                                                   host   m4-softfp         m4f         m33         m55
-the chain's from_spec(), 3 bands LR4                            22,256     432,996      56,726      56,332      23,209
-   its crossover's                                              20,709     398,088      24,258      23,832      21,088
-the chain's, 5 bands LR4                                        62,657   1,257,767     122,221     120,957      62,163
-   its crossover's                                              59,988   1,199,488      68,060      66,737      58,576
-the chain's, 3 bands LR8                                        35,867     767,670      71,539      70,718      36,005
-   its crossover's                                              34,276     732,716      39,030      38,179      33,839
+the chain's from_spec(), 3 bands LR4                            20,437     429,709      53,245      52,856      19,906
+   its crossover's                                              18,887     394,794      20,774      20,357      17,789
+the chain's, 5 bands LR4                                        58,827   1,252,158     115,700     114,466      56,739
+   its crossover's                                              56,158   1,193,883      61,539      60,246      53,155
+the chain's, 3 bands LR8                                        34,053     763,995      68,186      67,384      32,731
+   its crossover's                                              32,461     729,029      35,670      34,839      30,563
 one band's compressor_design::from_spec()                          507      11,512      10,689      10,701         565
-3 bands LR4: buffers of 64 frames the chain runs for one          0.41        0.37        1.02        1.02        0.64
+3 bands LR4: buffers of 64 frames the chain runs for one          0.38        0.37        0.96        0.95        0.55
    and for one band's                                            0.009       0.010       0.192       0.193       0.015
-5 bands LR4                                                       0.61        0.57        1.20        1.18        0.87
+5 bands LR4                                                       0.57        0.56        1.13        1.12        0.80
    and for one band's                                            0.005       0.005       0.105       0.104       0.008
 
 10. An image at -Os, bytes over the image that holds no chain, stereo LR4, float
@@ -265,16 +306,18 @@ one band's compressor_design::from_spec()                          507      11,5
 .text                                                        m4-softfp         m4f         m33         m55
 one compressor, a table                                          3,008       1,792       1,788       1,024
 one compressor, from a spec                                      9,920       8,960       8,888       4,188
-crossover | band_sum, 3 bands, a table                           1,216       1,088       1,088       1,276
-the chain, 3 bands, a table                                      4,224       3,200       3,196       2,636
-the chain, 3 bands, from a spec                                 20,736      18,496      18,324      13,812
-   redesign::ramps, a table                                      5,312       4,480       4,436       3,868
-   redesign::ramps, from a spec                                 21,824      19,904      19,700      15,188
-crossover | band_sum, 5 bands, a table                           1,920       2,304       2,344       2,476
-the chain, 5 bands, a table                                      5,248       4,800       4,800       4,236
-the chain, 5 bands, from a spec                                 22,016      20,352      20,140      15,676
-   redesign::ramps, a table                                      6,848       6,848       6,816       6,296
-   redesign::ramps, from a spec                                 23,680      22,464      22,252      17,828
+crossover | band_sum, 3 bands, a table                           1,408         640         652         656
+the chain, 3 bands, a table                                      4,416       2,752       2,760       2,020
+the chain, 3 bands, from a spec                                 20,928      17,984      17,812      13,140
+   redesign::ramps, a table                                      5,760       3,712       3,704       2,976
+   redesign::ramps, from a spec                                 22,400      19,072      18,876      14,220
+crossover | band_sum, 5 bands, a table                           2,496       1,536       1,544       1,552
+the chain, 5 bands, a table                                      5,824       4,032       4,000       3,316
+the chain, 5 bands, from a spec                                 22,656      19,456      19,276      14,700
+   redesign::ramps, a table                                      8,192       5,440       5,460       4,772
+   redesign::ramps, from a spec                                 25,088      20,992      20,812      16,244
+3 bands of compressor | gain, a table                            4,928       3,264       3,264       2,576
+5 bands of compressor | gain, a table                            6,400       4,544       4,556       3,904
 
 .text of it, the C library's and the compiler's runtime      m4-softfp         m4f         m33         m55
 one compressor, a table                                          2,520       1,362       1,358         590
@@ -289,6 +332,8 @@ the chain, 5 bands, a table                                      2,520       1,3
 the chain, 5 bands, from a spec                                 12,386      10,576      10,414       5,928
    redesign::ramps, a table                                      2,520       1,362       1,358         590
    redesign::ramps, from a spec                                 12,386      10,576      10,414       5,928
+3 bands of compressor | gain, a table                            2,612       1,454       1,450         682
+5 bands of compressor | gain, a table                            2,612       1,454       1,450         682
 
 .rodata                                                      m4-softfp         m4f         m33         m55
 one compressor, a table                                             28          28          28         620
@@ -303,14 +348,22 @@ the chain, 5 bands, a table                                        280         2
 the chain, 5 bands, from a spec                                  2,208       2,200       2,200       4,900
    redesign::ramps, a table                                        284         284         284         876
    redesign::ramps, from a spec                                  2,208       2,200       2,200       4,900
+3 bands of compressor | gain, a table                              208         208         208         796
+5 bands of compressor | gain, a table                              320         320         320         908
 
 .text over a chain held in a variable, a multiple of 32 or 64   m4-softfp         m4f         m33         m55
-3 bands: a band's design set by its place                            0           0          12          16
+3 bands: a band's design by its place                                0          64          12          16
    by a number                                                      64          64          56          60
    every reduction read                                             64          64          52          52
-5 bands: a band's design set by its place                            0           0          12          16
-   by a number                                                      64          64          72          76
-   every reduction read                                            128         128          88          88
+3 of compressor | gain: a band's design by its place                 0           0          12          16
+   by a number                                                       0          64          56          60
+   every reduction read                                              0          64          48          48
+5 bands: a band's design by its place                               64           0          12          16
+   by a number                                                     128          64          72          76
+   every reduction read                                            128          64          88          88
+5 of compressor | gain: a band's design by its place                64           0          12          16
+   by a number                                                     128          64          72          76
+   every reduction read                                            128         128          96          96
 
 catenae's link-stage gate, the names it refuses              m4-softfp         m4f         m33         m55
 one compressor, a table                                         passes      passes      passes      passes
@@ -325,6 +378,8 @@ the chain, 5 bands, a table                                     passes      pass
 the chain, 5 bands, from a spec                             43 refused  43 refused  43 refused   2 refused
    redesign::ramps, a table                                     passes      passes      passes      passes
    redesign::ramps, from a spec                             43 refused  43 refused  43 refused   2 refused
+3 bands of compressor | gain, a table                           passes      passes      passes      passes
+5 bands of compressor | gain, a table                           passes      passes      passes      passes
 
 m4-softfp: what calls them in the 3-band image from a spec: auto mb_count::at_rate<3u>; catedyn::boundary::detail::compressor_numbers_of; catedyn::boundary::detail::dynamics_design<float, catedyn::boundary::compressor_numbers, catedyn::boundary::compressor_spec, &catedyn::boundary::detail::compressor_numbers_of>::from_spec; catedyn::boundary::detail::dynamics_level_ok; catedyn::boundary::detail::dynamics_one_pole; catedyn::boundary::detail::dynamics_time_ok; float sketch::detail::plan_k<float>; main
 m4f: what calls them in the 3-band image from a spec: auto mb_count::at_rate<3u>; catedyn::boundary::detail::compressor_numbers_of; catedyn::boundary::detail::dynamics_design<float, catedyn::boundary::compressor_numbers, catedyn::boundary::compressor_spec, &catedyn::boundary::detail::compressor_numbers_of>::from_spec; catedyn::boundary::detail::dynamics_level_ok; catedyn::boundary::detail::dynamics_one_pole; catedyn::boundary::detail::dynamics_time_ok; catedyn_sketch::multiband_compressor_designer<float, 2u, 3u, 4u, 0>::from_spec; float sketch::detail::plan_k<float>; main
@@ -349,13 +404,301 @@ double, 3 bands LR4, steps                    304/296/5144    296/296/5144    29
 double, 3 bands LR4, ramps                    312/352/5144    304/352/5144    304/352/5144    304/352/5144    304/352/5144
 double, 5 bands LR4, steps                    496/616/7192    488/616/7192    488/616/7192    488/616/7192    488/616/7192
 double, 5 bands LR4, ramps                    504/720/7192    496/720/7192    496/720/7192    496/720/7192    496/720/7192
+3 of compressor | gain LR4, steps             192/224/4120    180/224/4120    180/224/4120    180/224/4120    180/224/4120
+3 of compressor | gain LR4, ramps             200/252/4120    184/252/4120    184/252/4120    184/252/4120    184/252/4120
+5 of compressor | gain LR4, steps             304/432/6176    292/432/6176    292/432/6176    292/432/6176    292/432/6176
+5 of compressor | gain LR4, ramps             312/484/6176    296/484/6176    296/484/6176    296/484/6176    296/484/6176
 
 12. The rows proposed for catedyn's ratchet as icount.py counts them, whole: instructions of 1000 calls of 64 stereo
     frames, the harness and, on a board, start-up in them (mb3_const, mb5_const, callmax_design_mb5)
 
                                           host       m4-softfp             m4f             m33             m55
-multiband_3_f32                     51,050,205   1,147,970,428      55,873,801      55,865,752      36,723,610
-multiband_5_f32                     96,586,391   2,200,982,045     101,794,027     102,635,333      71,028,627
-callmax_design_multiband                     -       1,257,767         122,221         120,957          62,163
+multiband_3_f32                     51,066,205   1,147,714,428      55,873,801      55,865,752      36,723,610
+multiband_5_f32                     96,622,391   2,200,851,045     101,794,027     102,623,333      71,016,627
+callmax_design_multiband                     -       1,252,158         115,700         114,466          56,739
+
+13. The rows of section 2 at MinSizeRel, -Os, less that build's harness: instructions a frame, and over Release's
+
+the chain                                                         host   m4-softfp         m4f         m33         m55
+3 bands LR4, every band compressing                              822.4     18209.1       928.9       922.9       641.9
+3 bands LR4, every band at rest                                  825.0     17330.6       908.6       902.6       644.4
+3 bands LR4, silence                                             826.5     10539.1       833.1       827.1       644.4
+3 bands LR4, a constant the compiler sees, compressing           822.4     18209.1       928.9       922.9       641.9
+3 bands LR4, redesign::ramps at rest, compressing                823.9     18210.7       930.5       924.5       645.4
+5 bands LR4, every band compressing                             1517.8     34984.2      1746.0      1736.0      1273.1
+5 bands LR4, every band at rest                                 1521.7     33560.5      1714.2      1704.2      1276.8
+5 bands LR4, a constant the compiler sees, compressing          1517.8     34984.2      1746.0      1736.0      1273.1
+5 bands LR4, redesign::ramps at rest, compressing               1519.8     34985.3      1747.0      1737.0      1277.0
+3 bands LR4, no make-up, every band compressing                  822.4     18296.8       936.0       930.0       641.9
+3 bands LR4, no make-up, every band at rest                      825.0     14534.6       821.6       815.6       644.4
+3 bands LR4, every band bypassed                                 828.4     14542.4       822.0       816.0       644.7
+3 bands LR4, every band bypassed, a constant seen                828.4     14542.4       822.0       816.0       644.7
+5 bands LR4, no make-up, every band compressing                 1517.8     35174.0      1759.9      1749.9      1273.1
+5 bands LR4, no make-up, every band at rest                     1521.7     28900.5      1569.2      1559.2      1276.8
+5 bands LR4, every band bypassed                                1527.8     28941.6      1570.1      1560.1      1277.7
+5 bands LR4, every band bypassed, a constant seen               1527.8     28941.6      1570.1      1560.1      1277.7
+3 bands LR8, every band compressing                             1152.9     27421.9      1186.9      1180.9       899.9
+3 bands LR8, every band at rest                                 1155.5     26541.6      1166.7      1160.7       902.4
+3 bands LR8, redesign::ramps at rest, compressing               1154.4     27423.6      1188.4      1182.4       903.4
+3 bands LR4, mono, compressing                                   612.0     13961.1       790.7       784.7       501.5
+   redesign::ramps at rest                                       612.4     13959.6       791.1       785.1       501.0
+5 bands LR4, mono, compressing                                  1092.5     25505.7      1408.0      1398.0       932.5
+   redesign::ramps at rest                                      1093.4     25512.9      1410.9      1400.9       931.4
+
+beside it                                                         host   m4-softfp         m4f         m33         m55
+crossover | band_sum, 3 bands LR4                                299.8      7720.7       153.7       153.7       150.7
+crossover | band_sum, 5 bands LR4                                646.3     17543.1       447.8       447.8       444.8
+crossover | band_sum, 3 bands LR8                                630.2     16931.0       411.8       411.8       408.8
+crossover | band_sum, 3 bands LR4, mono                          152.0      3858.9        76.9        76.9        74.9
+crossover | band_sum, 5 bands LR4, mono                          325.3      8773.0       224.1       224.1       222.1
+one compressor on the whole signal, compressing                  163.1      3550.0       241.3       238.3       144.2
+one compressor, at rest                                          165.1      3201.1       232.4       229.4       145.2
+one compressor, a constant the compiler sees                     150.2      3405.6       229.3       226.3       132.2
+one compressor, no make-up, compressing                          163.1      3502.6       241.4       238.4       144.2
+one compressor, no make-up, at rest                              165.1      2269.1       203.4       200.4       145.2
+one compressor, bypassed                                         165.1      2256.9       203.4       200.4       145.2
+one compressor, bypassed, a constant seen                        150.2      2112.5       188.4       187.4       131.2
+one compressor, mono                                             140.7      3419.5       225.4       224.4       130.3
+
+the chain, -Os over Release                                       host   m4-softfp         m4f         m33         m55
+3 bands LR4, every band compressing                               0.97        1.01        1.07        1.07        1.13
+3 bands LR4, every band at rest                                   0.96        1.01        1.07        1.06        1.11
+3 bands LR4, silence                                              0.95        1.02        1.07        1.07        1.11
+3 bands LR4, a constant the compiler sees, compressing            1.06        1.03        1.09        1.08        1.15
+3 bands LR4, redesign::ramps at rest, compressing                 0.96        1.01        1.07        1.06        1.13
+5 bands LR4, every band compressing                               0.94        1.01        1.09        1.08        1.15
+5 bands LR4, every band at rest                                   0.93        1.01        1.09        1.08        1.13
+5 bands LR4, a constant the compiler sees, compressing            1.02        1.02        1.11        1.10        1.16
+5 bands LR4, redesign::ramps at rest, compressing                 0.94        1.01        1.09        1.08        1.15
+3 bands LR4, no make-up, every band compressing                   0.97        1.01        1.07        1.06        1.13
+3 bands LR4, no make-up, every band at rest                       0.96        1.02        1.08        1.07        1.11
+3 bands LR4, every band bypassed                                  0.96        1.02        1.07        1.07        1.11
+3 bands LR4, every band bypassed, a constant seen                 1.29        1.10        1.40        1.39        1.45
+5 bands LR4, no make-up, every band compressing                   0.94        1.01        1.09        1.08        1.15
+5 bands LR4, no make-up, every band at rest                       0.93        1.01        1.10        1.09        1.13
+5 bands LR4, every band bypassed                                  0.94        1.01        1.10        1.09        1.13
+5 bands LR4, every band bypassed, a constant seen                 1.19        1.08        1.39        1.36        1.41
+3 bands LR8, every band compressing                               0.92        1.00        1.09        1.07        1.12
+3 bands LR8, every band at rest                                   0.91        1.01        1.09        1.07        1.11
+3 bands LR8, redesign::ramps at rest, compressing                 0.92        1.01        1.09        1.07        1.12
+3 bands LR4, mono, compressing                                    0.90        1.00        1.06        1.06        1.10
+   redesign::ramps at rest                                        0.90        1.00        1.06        1.06        1.09
+5 bands LR4, mono, compressing                                    0.90        1.00        1.08        1.07        1.11
+   redesign::ramps at rest                                        0.92        1.00        1.08        1.08        1.10
+
+beside it                                                         host   m4-softfp         m4f         m33         m55
+crossover | band_sum, 3 bands LR4                                 0.90        1.00        1.00        1.01        1.03
+crossover | band_sum, 5 bands LR4                                 0.86        1.00        1.10        1.08        1.09
+crossover | band_sum, 3 bands LR8                                 0.85        1.00        1.09        1.07        1.08
+crossover | band_sum, 3 bands LR4, mono                           0.91        1.00        1.00        1.01        1.03
+crossover | band_sum, 5 bands LR4, mono                           0.91        1.00        1.10        1.11        1.08
+one compressor on the whole signal, compressing                   1.14        1.02        1.07        1.06        1.11
+one compressor, at rest                                           1.13        1.03        1.07        1.05        1.08
+one compressor, a constant the compiler sees                      1.09        1.02        1.04        1.02        1.04
+one compressor, no make-up, compressing                           1.14        1.02        1.07        1.06        1.11
+one compressor, no make-up, at rest                               1.13        1.04        1.08        1.06        1.08
+one compressor, bypassed                                          1.14        1.04        1.08        1.06        1.08
+one compressor, bypassed, a constant seen                         1.57        1.18        1.44        1.42        1.44
+one compressor, mono                                              1.07        1.00        1.05        1.05        1.09
+
+the same, nothing asked inline                                    host   m4-softfp         m4f         m33         m55
+3 bands LR4, every band compressing                               1.53        1.08        1.65        1.65        2.08
+3 bands LR4, every band at rest                                   1.51        1.09        1.66        1.65        2.06
+3 bands LR4, silence                                              1.50        1.10        1.72        1.71        2.06
+3 bands LR4, a constant the compiler sees, compressing            1.68        1.10        1.67        1.67        2.13
+3 bands LR4, redesign::ramps at rest, compressing                 1.52        1.08        1.65        1.64        2.07
+5 bands LR4, every band compressing                               1.59        1.11        1.78        1.76        2.14
+5 bands LR4, every band at rest                                   1.57        1.11        1.79        1.77        2.12
+5 bands LR4, a constant the compiler sees, compressing            1.73        1.12        1.80        1.78        2.18
+5 bands LR4, redesign::ramps at rest, compressing                 1.59        1.11        1.78        1.76        2.14
+3 bands LR4, no make-up, every band compressing                   1.53        1.08        1.64        1.64        2.08
+3 bands LR4, no make-up, every band at rest                       1.51        1.11        1.73        1.72        2.06
+3 bands LR4, every band bypassed                                  1.52        1.11        1.73        1.72        2.06
+3 bands LR4, every band bypassed, a constant seen                 2.02        1.20        2.26        2.24        2.68
+5 bands LR4, no make-up, every band compressing                   1.59        1.10        1.77        1.76        2.14
+5 bands LR4, no make-up, every band at rest                       1.57        1.13        1.87        1.84        2.12
+5 bands LR4, every band bypassed                                  1.58        1.13        1.87        1.84        2.12
+5 bands LR4, every band bypassed, a constant seen                 2.01        1.21        2.36        2.32        2.64
+3 bands LR8, every band compressing                               1.73        1.13        2.09        2.06        2.51
+3 bands LR8, every band at rest                                   1.71        1.14        2.10        2.07        2.48
+3 bands LR8, redesign::ramps at rest, compressing                 1.72        1.13        2.09        2.06        2.50
+3 bands LR4, mono, compressing                                    1.25        1.05        1.39        1.39        1.69
+   redesign::ramps at rest                                        1.25        1.05        1.40        1.40        1.68
+5 bands LR4, mono, compressing                                    1.34        1.07        1.49        1.49        1.76
+   redesign::ramps at rest                                        1.36        1.07        1.50        1.50        1.75
+
+   (the same -Os build over a copy of catenae whose headers ask for nothing inline, run.sh's part `left`)
+
+   A call of one frame, 3 bands LR4, compressing, -Os: instructions a frame, and over Release's
+
+                                                                  host   m4-softfp         m4f         m33         m55
+stereo                                                           993.0     18340.5      1155.3      1149.3       893.6
+      over Release's                                              1.08        1.01        1.24        1.23        1.35
+   redesign::ramps at rest                                      1014.0     18373.5      1181.3      1175.3       919.7
+      over Release's                                              1.08        1.01        1.24        1.23        1.33
+mono                                                             741.4     13922.1       889.3       883.3       619.3
+      over Release's                                              1.10        1.01        1.15        1.14        1.22
+   redesign::ramps at rest                                       762.4     13954.2       918.4       912.4       648.3
+      over Release's                                              1.09        1.01        1.15        1.15        1.23
+
+   ramps at rest over steps, -Os
+
+                                                                  host   m4-softfp         m4f         m33         m55
+calls of 64 frames, 3 bands LR4                                  +0.2%       +0.0%       +0.2%       +0.2%       +0.6%
+   instructions a call                                           +96.0      +105.0       +98.0       +98.0      +227.0
+calls of 64 frames, 5 bands LR4                                  +0.1%       +0.0%       +0.1%       +0.1%       +0.3%
+   instructions a call                                          +127.0       +74.1       +64.1       +64.1      +251.1
+calls of 64 frames, 3 bands LR8                                  +0.1%       +0.0%       +0.1%       +0.1%       +0.4%
+   instructions a call                                           +96.0      +108.0       +96.0       +96.0      +226.0
+calls of 64 frames, 3 bands LR4, mono                            +0.1%       -0.0%       +0.1%       +0.1%       -0.1%
+   instructions a call                                           +26.0       -94.0       +28.0       +28.0       -33.0
+calls of 64 frames, 5 bands LR4, mono                            +0.1%       +0.0%       +0.2%       +0.2%       -0.1%
+   instructions a call                                           +58.0      +457.1      +188.1      +188.1       -73.9
+calls of one frame, 3 bands LR4                                  +2.1%       +0.2%       +2.3%       +2.3%       +2.9%
+   instructions a call                                           +21.0       +33.0       +26.0       +26.0       +26.0
+calls of one frame, 3 bands LR4, mono                            +2.8%       +0.2%       +3.3%       +3.3%       +4.7%
+   instructions a call                                           +21.0       +32.0       +29.0       +29.0       +29.0
+
+   Reaching the bands, -Os, instructions a call
+
+                                                                  host   m4-softfp         m4f         m33         m55
+3 bands LR4: a band's design by its place                         17.0        12.0        12.0        12.0        12.0
+   by a number                                                    25.0        20.0        20.0        20.0        20.0
+   every reduction read, reductions()                             12.0        52.0        14.0        14.0        14.0
+   by the hops written out                                        12.0        52.0        14.0        14.0        14.0
+3 bands of compressor | gain: a compressor's by the hops          17.0        12.0        12.0        12.0        12.0
+   by a number                                                    24.0        20.0        20.0        20.0        20.0
+   a level's by the hops                                           6.0         7.0         7.0         7.0         7.0
+   by a number                                                    13.0        16.0        16.0        16.0        16.0
+   every reduction read, reductions()                             12.0        52.0        14.0        14.0        14.0
+   by the hops written out                                        12.0        52.0        14.0        14.0        14.0
+5 bands LR4: a band's design by its place                         17.0        12.0        12.0        12.0        12.0
+   by a number                                                    26.0        19.0        19.0        19.0        19.0
+   every reduction read, reductions()                             18.0       126.0        20.0        20.0        20.0
+   by the hops written out                                        18.0       126.0        20.0        20.0        20.0
+5 bands of compressor | gain: a compressor's by the hops          17.0        12.0        12.0        12.0        12.0
+   by a number                                                    25.0        19.0        19.0        19.0        19.0
+   a level's by the hops                                           6.0         7.0         7.0         7.0         7.0
+   by a number                                                    13.0        15.0        15.0        15.0        15.0
+   every reduction read, reductions()                             18.0       126.0        20.0        20.0        20.0
+   by the hops written out                                        18.0       126.0        20.0        20.0        20.0
+the holder of 3 in Q4.27: every reduction read                    13.0       190.0        17.0        17.0        17.0
+the holder of 5 in Q4.27                                          19.0       314.0        25.0        25.0        25.0
+
+   Whether a constant's output is the hidden chain's bits, -Os, at the compiler's default contraction
+
+                                                                  host   m4-softfp         m4f         m33         m55
+3 bands LR4                                                   the same    the same    the same    the same    the same
+5 bands LR4                                                   the same    the same    the same    the same    the same
+3 bands of compressor | gain                                  the same    the same    the same    the same    the same
+5 bands of compressor | gain                                  the same    the same    the same    the same    the same
+
+   Making one, -Os, the worst of the five specs
+
+                                                                  host   m4-softfp         m4f         m33         m55
+the chain's from_spec(), 3 bands LR4                            28,777     434,743      58,787      58,410      25,163
+the chain's, 5 bands LR4                                        85,734   1,266,167     132,981     131,775      73,244
+the chain's, 3 bands LR8                                        48,223     775,566      78,242      77,440      42,558
+one band's compressor_design::from_spec()                          623      11,566      10,757      10,761         618
+
+   host: of 158 rows 158 print at -Os the checksum they print at Release
+   m4-softfp: of 127 rows 127 print at -Os the checksum they print at Release
+   m4f: of 127 rows 119 print at -Os the checksum they print at Release; not catedyn_compressor_f32, catedyn_dynamics, mb3_const, mb3_const_one, mb3_gain_const, mb5_const, mb5_const_one, mb5_gain_const
+   m33: of 127 rows 119 print at -Os the checksum they print at Release; not catedyn_compressor_f32, catedyn_dynamics, mb3_const, mb3_const_one, mb3_gain_const, mb5_const, mb5_const_one, mb5_gain_const
+   m55: of 127 rows 119 print at -Os the checksum they print at Release; not catedyn_compressor_f32, catedyn_dynamics, mb3_const, mb3_const_one, mb3_gain_const, mb5_const, mb5_const_one, mb5_gain_const
+
+14. Where every band is a chain, compressor | gain, the gain a level of 1 at rest: instructions a stereo frame, LR4,
+    calls of 64 frames, less the harness, and what the levels add to the chain of section 2
+
+Release                                                           host   m4-softfp         m4f         m33         m55
+3 bands, every band compressing                                  857.6     18238.4       895.2       890.2       578.3
+   over the same with no level                                   +0.8%       +0.9%       +3.1%       +2.8%       +1.5%
+   instructions a band                                            +2.3       +57.0        +9.0        +8.0        +2.9
+3 bands, every band at rest                                      865.2     17278.5       878.1       879.1       590.0
+   over the same with no level                                   +0.2%       +1.0%       +3.2%       +3.2%       +2.0%
+   instructions a band                                            +0.7       +58.1        +9.0        +9.0        +3.9
+3 bands, a constant the compiler sees, compressing               787.3     17871.9       897.7       890.4       569.6
+   over the same with no level                                   +1.8%       +1.0%       +5.1%       +4.2%       +2.2%
+   instructions a band                                            +4.5       +56.4       +14.4       +12.0        +4.1
+5 bands, every band compressing                                 1606.5     35049.5      1640.8      1644.2      1136.5
+   over the same with no level                                   -0.4%       +0.8%       +2.9%       +2.6%       +2.3%
+   instructions a band                                            -1.3       +58.2        +9.2        +8.4        +5.0
+5 bands, every band at rest                                     1630.3     33494.7      1614.6      1627.8      1160.5
+   over the same with no level                                   -0.3%       +0.9%       +2.9%       +3.0%       +3.1%
+   instructions a band                                            -1.0       +59.1        +9.2        +9.4        +7.0
+5 bands, a constant the compiler sees, compressing              1522.5     34471.0      1647.1      1644.0      1114.9
+   over the same with no level                                   +2.5%       +0.9%       +4.8%       +3.7%       +2.0%
+   instructions a band                                            +7.4       +62.6       +15.0       +11.8        +4.3
+
+-Os                                                               host   m4-softfp         m4f         m33         m55
+3 bands, every band compressing                                  874.8     18428.5       974.8       968.8       682.1
+   over the same with no level                                   +6.4%       +1.2%       +4.9%       +5.0%       +6.3%
+   instructions a band                                           +17.5       +73.1       +15.3       +15.3       +13.4
+3 bands, every band at rest                                      877.4     17550.0       954.5       948.5       684.6
+   over the same with no level                                   +6.4%       +1.3%       +5.1%       +5.1%       +6.2%
+   instructions a band                                           +17.5       +73.1       +15.3       +15.3       +13.4
+3 bands, a constant the compiler sees, compressing               874.8     18428.5       974.8       968.8       682.1
+   over the same with no level                                   +6.4%       +1.2%       +4.9%       +5.0%       +6.3%
+   instructions a band                                           +17.5       +73.1       +15.3       +15.3       +13.4
+5 bands, every band compressing                                 1604.0     35341.8      1815.9      1805.9      1333.7
+   over the same with no level                                   +5.7%       +1.0%       +4.0%       +4.0%       +4.8%
+   instructions a band                                           +17.2       +71.5       +14.0       +14.0       +12.1
+5 bands, every band at rest                                     1607.9     33918.1      1784.1      1774.1      1337.4
+   over the same with no level                                   +5.7%       +1.1%       +4.1%       +4.1%       +4.7%
+   instructions a band                                           +17.2       +71.5       +14.0       +14.0       +12.1
+5 bands, a constant the compiler sees, compressing              1604.0     35341.8      1815.9      1805.9      1333.7
+   over the same with no level                                   +5.7%       +1.0%       +4.0%       +4.0%       +4.8%
+   instructions a band                                           +17.2       +71.5       +14.0       +14.0       +12.1
+
+15. The size and stack probes, -Os, by catenae's scripts/ceilings.py: the bytes of stack a call takes, its static bound
+    and what a painted stack shows, and the bytes of code it reaches; stereo LR4, float, buffers of 64 frames
+
+stack, bound/painted                                         m4-softfp         m4f         m33         m55
+both chains' reset                                               28/28       28/28       32/32       32/32
+a call, 3 bands, a table                                       296/264     232/216     232/220     224/208
+a call, 5 bands, a table                                       424/392     360/344     360/348     352/336
+3 bands, redesign::ramps: a crossover's design set               12/12       12/12       12/12       12/12
+   the call that ramps to it                                   360/328     280/264     280/268     272/256
+a call, 3 bands of compressor | gain, held                     344/312     280/264     280/268     272/256
+a call, 5 of them                                              488/456     424/408     424/412     416/400
+   set_band(), a compressor's design                             24/16       24/16       24/16       24/16
+   set_band(), a gain's                                           16/8        16/8        16/8        16/8
+   reductions()                                                  32/32         0/0         0/0         0/0
+the chain's from_spec(), 3 bands                           1,216/1,016 1,440/1,424 1,440/1,424 1,376/1,352
+the chain's, 5 bands                                       1,640/1,440 1,600/1,436 1,600/1,436 1,600/1,436
+one band's compressor_design::from_spec()                      520/504     528/512     528/512     464/440
+
+code reached                                                 m4-softfp         m4f         m33         m55
+both chains' reset                                                 298         298         298         298
+a call, 3 bands, a table                                         4,966       2,642       2,630       1,952
+a call, 5 bands, a table                                         6,374       3,866       3,854       3,218
+3 bands, redesign::ramps: a crossover's design set                  28          28          28          28
+   the call that ramps to it                                     6,362       3,552       3,530       2,852
+a call, 3 bands of compressor | gain, held                       5,502       3,072       3,064       2,428
+a call, 5 of them                                                6,934       4,332       4,324       3,726
+   set_band(), a compressor's design                                90          90          90          90
+   set_band(), a gain's                                             82          82          82          82
+   reductions()                                                    452          76          76          76
+the chain's from_spec(), 3 bands                                19,498      16,550      16,344      11,560
+the chain's, 5 bands                                            19,594      16,326      16,120      11,342
+one band's compressor_design::from_spec()                        7,370       7,024       6,964       2,934
+
+the probes                                                   m4-softfp         m4f         m33         m55
+the set multiband: the image's .text                            15,256      12,440      12,296      11,640
+the set multiband: the image's .rodata                             524         524         524       1,116
+the set multiband: the image's .data                             1,372       1,372       1,372       1,372
+the set multiband: the image's .bss                              8,676       8,676       8,676       8,676
+the set moving: the image's .text                               13,784      11,160      11,028      10,296
+the set moving: the image's .rodata                                164         164         164         756
+the set moving: the image's .data                                1,532       1,532       1,532       1,532
+the set moving: the image's .bss                                 4,792       4,792       4,792       4,792
+the set bands: the image's .text                                16,152      13,272      13,148      12,548
+the set bands: the image's .rodata                                 160         160         160         748
+the set bands: the image's .data                                 1,844       1,844       1,844       1,844
+the set bands: the image's .bss                                 13,012      13,012      13,012      13,012
+the set designers: the image's .text                            27,928      25,304      24,960      20,244
+the set designers: the image's .rodata                           2,600       2,592       2,592       5,292
+the set designers: the image's .data                             1,844       1,844       1,844       1,844
+the set designers: the image's .bss                              1,528       1,528       1,528       1,528
 
 Checks: every row that must print another's output does, and every image ran

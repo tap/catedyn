@@ -155,8 +155,9 @@ namespace {
     // How wide it is: from the closed form alone.
     void section_width() {
         std::printf(
-            "E. How wide it is, by the closed form: two bands alike crossing at 1 kHz, 12 dB over a hard knee: the\n"
-            "   octaves about the crossover over which a tone is reduced by at least so much less than by one.\n\n"
+            "E. How wide it is, by the closed form: two bands alike crossing at 1 kHz, the tone 12 dB over a hard\n"
+            "   knee: the octaves about the crossover over which a tone is reduced by at least so much less than by one\n"
+            "   (out/wide.txt, D, at other corners and levels).\n\n"
             "   ratio    order    the most   1 dB less   0.5 dB less   0.1 dB less\n");
         for (const double ratio : {2.0, 4.0, HUGE_VAL}) {
             const auto one = compressor_spec{}.with_threshold_db(-24.0).with_ratio(ratio);
@@ -186,18 +187,22 @@ namespace {
     // How wide a band must be for its middle to be its compressor's alone: from the closed form.
     void section_middle() {
         std::printf(
-            "F. How near its own compressor a band's middle is, by the closed form: the middle of three bands alike, 4:1,\n"
-            "   12 dB over a hard knee, about 1 kHz, by its width in octaves: how much less a tone at its centre is\n"
-            "   reduced than by one compressor, dB.\n\n"
-            "   octaves    LR4    LR8\n");
-        const auto one = compressor_spec{}.with_threshold_db(-24.0);
+            "F. How near its own compressor a band's middle is, by the closed form: the middle of three bands alike, 4:1, a\n"
+            "   hard knee, about 1 kHz, by its width in octaves and how far the tone is over the threshold: how much less a\n"
+            "   tone at its centre is reduced than by one compressor, dB.\n\n"
+            "              12 dB over      24 dB over      36 dB over\n"
+            "   octaves    LR4    LR8      LR4    LR8      LR4    LR8\n");
         for (const double octaves : {0.5, 1.0, 1.66, 2.0, 3.0, 4.0, 5.0}) {
             const double half = std::exp2(octaves / 2.0);
-            const auto   spec =
-                multiband_compressor_spec<3>{}.with_crossover(cycles<2>({1000.0 / half, 1000.0 * half})).with_band(one);
-            std::printf("   %7.2f  %5.2f  %5.2f\n", octaves,
-                        said<3, 4>(spec, 1000.0, k_peak_db) - curve(one, k_peak_db),
-                        said<3, 8>(spec, 1000.0, k_peak_db) - curve(one, k_peak_db));
+            const auto spec = multiband_compressor_spec<3>{}.with_crossover(cycles<2>({1000.0 / half, 1000.0 * half}));
+            std::printf("   %7.2f", octaves);
+            for (const double over : {12.0, 24.0, 36.0}) {
+                const auto one = compressor_spec{}.with_threshold_db(k_peak_db - over);
+                std::printf(over > 12.0 ? "    %5.2f  %5.2f" : "  %5.2f  %5.2f",
+                            said<3, 4>(spec.with_band(one), 1000.0, k_peak_db) - curve(one, k_peak_db),
+                            said<3, 8>(spec.with_band(one), 1000.0, k_peak_db) - curve(one, k_peak_db));
+            }
+            std::printf("\n");
         }
         std::printf("\n");
     }
@@ -247,6 +252,7 @@ namespace {
     }
 
 } // namespace
+
 
 int main() {
     example::flush_subnormals_on_this_thread();

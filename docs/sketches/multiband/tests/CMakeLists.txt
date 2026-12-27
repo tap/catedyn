@@ -4,7 +4,7 @@
 
 mb_add_tests(tests
     SOURCES test_generic_float.cpp test_generic_double.cpp test_chain.cpp test_design.cpp test_reaching.cpp
-            test_two_bands.cpp test_observer.cpp test_sizes.cpp
+            test_band_chains.cpp test_two_bands.cpp test_observer.cpp test_sizes.cpp
     TIMEOUT 600 EMULATED_TIMEOUT 3600)
 
 # What writes three_bands_tables.h (../README.md).
@@ -22,5 +22,8 @@ foreach(_bands IN ITEMS 3 6)
     foreach(_does IN ITEMS nothing place number read)
         string(TOUPPER ${_does} _DOES)
         mb_add_workload(tests ${_does}_b${_bands} SOURCES set_band_main.cpp DEFINITIONS MB_BANDS=${_bands} MB_DOES=MB_${_DOES})
+        # The same where each band is a compressor and a level, a chain.
+        mb_add_workload(tests ${_does}_muted_b${_bands} SOURCES set_band_main.cpp
+            DEFINITIONS MB_BANDS=${_bands} MB_DOES=MB_${_DOES} MB_MUTED)
     endforeach()
 endforeach()

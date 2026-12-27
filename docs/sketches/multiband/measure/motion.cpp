@@ -122,7 +122,8 @@ namespace {
         std::printf(
             "A. One step by its size: the lower crossover from 250 Hz up, the upper at 6 kHz, LR4, the static form's\n"
             "   redesign: peak, jump and click, dB, the first two each with the tone it was at. A jump holds the slope\n"
-            "   of a tone that passes louder; a click has the tone taken out, whatever its level.\n\n");
+            "   of a tone that passes louder; a click has the tone taken out, whatever its level. Here and below: 25 tones from\n"
+            "   40 Hz to 16 kHz, each at four phases, and the worst; out/moves.txt, A, goes on to 23.9 kHz.\n\n");
         header("the step, octaves");
         for (const double octaves : {1.0 / 48.0, 1.0 / 12.0, 1.0 / 3.0, 1.0, 2.0, 4.0}) {
             char what[40];
@@ -366,6 +367,7 @@ namespace {
     }
 
 } // namespace
+
 
 int main() {
     example::flush_subnormals_on_this_thread();

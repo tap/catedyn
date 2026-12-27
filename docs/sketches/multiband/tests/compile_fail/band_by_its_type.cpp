@@ -1,6 +1,6 @@
 // Copyright 2026 Timothy Place
 //
-// Expect: this each_band<> has more than one band of type T or named T: reach it by position
+// Expect: than one band of type T, named T, or holding a T or a stage named T: reach it by position
 //
 // Every band of a multiband compressor is one type, so its type finds none: its place does.
 

@@ -11,7 +11,7 @@ nothing of `catenae::detail`.
 | `include/catedyn_sketch/multiband_design.h` | `multiband_compressor_spec<Bands>` |
 | `include/catedyn_sketch/multiband_compressor.h` | the parts' types, the alias, the designer, `set_band()` and `reductions()` |
 | `include/catedyn_sketch/reduction.h` | the observer as a free function |
-| `patch/` | the observer as a member of `compressor`, `limiter`, `expander` and `gate`: `reduction.patch`, over catedyn's tree, and `prove.sh`, which proves it over a copy. And the line of catenae's that `reductions(state)` needs: `chain_type.patch`, over catenae's tree, and `prove_chain_type.sh` |
+| `patch/` | the observer as a member of `compressor`, `limiter`, `expander` and `gate`: `reduction.patch`, over catedyn's tree, and `prove.sh`, which proves it over a copy. And MC44's line of catenae's, by which a chain's state names its chain: `chain_type.patch`, over catenae's tree, and `prove_chain_type.sh` |
 | `tests/` | the tests, the compile-fail cases, the table the constant chain is made of, and what `set_band()` costs |
 | `measure/`, `count/` | parts of their own, where they are present, each with a README |
 | `*/out/` | what each program printed |
@@ -42,14 +42,13 @@ mb_add_program(<part> <name> SOURCES a.cpp ... [DEFINITIONS X=1 ...] [RUN])  # m
 mb_add_workload(<part> <name> SOURCES a.cpp ... [DEFINITIONS X=1 ...])       # <tree>/icount/<part>/mb_icount_<name>
 ```
 
-and needs no other line: each target has the sketch's headers, catenae's sketch and catedyn, C++17,
-no exceptions, no RTTI, and `-Wall -Wextra -Wpedantic` as errors. A program and a test are built with
-contraction off; a workload at the compiler's default, as catedyn's rows are. A test's lines that open
-`[ PART ]` are what `RECORD=1` keeps, in `PART/out/PART-<tree>.txt`. `MB_PARTS` configures only the
-parts named, so one half written stops no other. A workload runs its
-calls in an `extern "C" CATENAE_PROBE_NOINLINE std::uint64_t catenae_host_counted() noexcept` and prints
-the ratchet's `CATENAE_ICOUNT_DONE` line, as `bench/icount/gate_main.cpp` does (that directory,
-`examples/` and catenae's `tools/probe/` are on its path); it is counted, from a Release tree, by
+and needs no other line: each target has the sketch's headers, catenae's sketch and catedyn, C++17, no exceptions, no
+RTTI, and `-Wall -Wextra -Wpedantic` as errors. A program and a test are built with contraction off; a workload at the
+compiler's default, as catedyn's rows are. A test's lines that open `[ PART ]` are what `RECORD=1` keeps, in
+`PART/out/PART-<tree>.txt`. `MB_PARTS` configures only the parts named, so one half written stops no other. A workload
+runs its calls in an `extern "C" CATENAE_PROBE_NOINLINE std::uint64_t catenae_host_counted() noexcept` and prints the
+ratchet's `CATENAE_ICOUNT_DONE` line, as `bench/icount/gate_main.cpp` does (that directory, `examples/` and catenae's
+`tools/probe/` are on its path); it is counted, from a Release tree, by
 
 ```sh
 tree=$(KEY=m4f TYPE=Release ./build.sh -t); KEY=m4f TYPE=Release TESTS=0 ./build.sh count
@@ -71,15 +70,17 @@ wrapper (MC2). `multiband_compressor_types<...>` names what a chain's stages are
 `crossover`, `bands` (the holder), `compressor` (every band's type), `chain`, and `work`, the format
 the stages run in.
 
-Refused, each in catedyn's words and printing alone, of the alias and of the designer, first to last: a
-format that is not `float` or `double`, no channel, bands outside 2 to 16 (catenae's sketch's limit, MB50),
-an order that is not even from 2 to 16 (MC3). A shape within these can still be refused in catenae's words,
-its crossover's design being past a stage's 512 bytes
-(`tests/compile_fail/design_past_512_bytes.cpp`). With `steps` that is 5 of the 120 shapes in `float`, from 14
-bands at order 14 and 15 at 16, and 41 in `double`, from 12 bands at order 6, 14 at 8, 9 at 10, 10 at 12 and 8
-at 14 and 16. With `ramps`, whose design holds the length too, it is the same on the boards; on the host it is 7
-in `float`, from 16 bands at order 10 and 13 at 14, and 45 in `double`, from 16 at order 2, 11 at 6, 13 at 8 and
-7 at 14, the other orders as with `steps` (`tests/out/`, "a design past 512 bytes").
+Refused, each in catedyn's words and printing alone, of the alias and of the designer, first to last: a format that is
+not `float` or `double`, no channel, bands outside 2 to 16 (catenae's sketch's limit, MB50), an order that is not even
+from 2 to 16 (MC3). A shape within these can still be refused in catenae's words, its crossover's design being past a
+stage's 512 bytes (`tests/compile_fail/design_past_512_bytes.cpp`). That one does not print alone: g++ adds that a
+stage's configuration is at most 512 bytes, which is so, and clang++-18 four more, that the checks of catenae's
+`multiband` are then no constant expressions. The first error in both is the cause (`tests/out/compile-fail.txt`
+counts them). With `steps` such shapes are 5 of the 120 in `float`, from 14 bands at order 14 and 15 at 16, and 41 in
+`double`, from 12 bands at order 6, 14 at 8, 9 at 10, 10 at 12 and 8 at 14 and 16. With `ramps`, whose design holds
+the length too, they are the same on the boards; on the host they are 7 in `float`, from 16 bands at order 10 and 13
+at 14, and 45 in `double`, from 16 at order 2, 11 at 6, 13 at 8 and 7 at 14, the other orders as with `steps`
+(`tests/out/`, "a design past 512 bytes").
 
 ```cpp
 template <std::size_t Bands>
@@ -88,22 +89,38 @@ struct multiband_compressor_spec {
     std::array<compressor_spec, Bands>     band;       // the lowest band first
     // each constexpr and const, returning a copy
     with_crossover(const std::array<double, Bands - 1>&)
+    template <std::size_t N> with_crossover(const double (&)[N])      // a list in braces, whole
+    template <std::size_t N> with_crossover(const double (&)[1][N])   // in two pairs of them, N above 1
     with_crossover(std::size_t split, double value)
     with_crossover(const sketch::normalized_bands<R, Bands>& list)   // the geometric means of neighbours
     with_band(const std::array<compressor_spec, Bands>&)
+    template <std::size_t N> with_band(const compressor_spec (&)[N])  // a list in braces, whole
+    template <std::size_t N> with_band(const compressor_spec (&)[1][N])  // in two pairs of them, N above 1
     with_band(const compressor_spec&)                                 // every band
     with_band(std::size_t index, const compressor_spec&)              // one
     template <typename S> sketch::crossover_spec<S, Bands> crossovers_in() const;
 };
 ```
 
-A place past the last reaches `check_failed` with `argument_out_of_range`, and is no constant
-expression. The default is `Bands` of `compressor_spec{}` between the crossovers of catenae's
-`crossover_spec{}` (MB47).
+A place past the last reaches `check_failed` with `argument_out_of_range`, and is no constant expression. A list given
+to either in braces, in one pair or in two, of another length than the bands ask does not compile: `with_band({c, c})`
+and `with_band({{c, c}})` of three bands, `with_crossover({f})` of three and `with_crossover({{f, g}})` of four, where
+an array's own rule would fill the rest, a band with the default and a crossover with 0 (`tests/test_design.cpp`,
+`tests/compile_fail/spec_*.cpp`). One spec in one pair of braces, `with_band({c})`, is every band's; in two pairs,
+`with_band({{c}})`, it is a list of one, and refused. What names no list to the function is filled as C++ fills it, in
+silence: a member assigned, `spec.band = {c, c}`, the spec written as an aggregate with a short inner list, and an
+array named by its type, `std::array<compressor_spec, 3>{c, c}`. Crossovers short in those ways, and empty braces,
+hold a 0, which `from_spec()` refuses. Six numbers in braces could be one band's spec or a list of them, which the
+compiler calls ambiguous: a band's spec is written by its name. The default is `Bands` of `compressor_spec{}` between
+the crossovers of catenae's `crossover_spec{}` (MB47).
 
 ```cpp
 template <typename S, std::size_t Ch, std::size_t Bands, std::size_t Order = 4, sketch::redesign Redesign = steps>
 class multiband_compressor_designer {
+    // spec_type, chain_type; work and crossover_type, as multiband_compressor_types names them;
+    // filter_design, the split's words in either form; crossover_design, the crossover's whole design, filter_design
+    // itself with steps and {filter, ramp_frames} with ramps; band_design, a compressor's; band_designs, gs_type,
+    // band_numbers
     static std::size_t refused_band(const spec_type&) noexcept;                    // Bands where none is
     static constexpr chain_type from_designs(const crossover_design&, const band_designs&) noexcept;
 
@@ -119,13 +136,13 @@ class multiband_compressor_designer {
 ```
 
 `band_designs` is `std::array<compressor_design<S>, Bands>` and `band_numbers` the same of
-`compressor_numbers<S>`. `from_spec()` returns the first refusal's status, in this order: the length
-of a ramp; the crossovers, in catenae's order (not finite or not ascending `invalid_argument`, then
-beyond the format's corners or two that are one word `out_of_range`); each band's compressor from the
-lowest. The crossovers are rounded to S first, so two that differ in `double` and are one `float` are
-refused in `float` as not ascending. `refused_band()` designs the bands again and names the lowest one refused,
-whatever `from_spec()` returned: a spec with a crossover past the corners and a bad band 0 gives the crossover's
-status and band 0 (`tests/test_design.cpp`). The status is the band's only where
+`compressor_numbers<S>`. `from_spec()` returns the first refusal's status, in this order: the length of a ramp;
+the crossovers, in catenae's order (not finite or not ascending `invalid_argument`, then outside the crossover's
+corners, at most 0.49 of the rate in every format, or two that are one word `out_of_range`); each band's
+compressor from the lowest. The crossovers are rounded to S first, so two that differ in `double` and are one
+`float` are refused in `float` as not ascending. `refused_band()` designs the bands again and names the lowest
+one refused, whatever `from_spec()` returned: a spec with a crossover past the corners and a bad band 0 gives
+the crossover's status and band 0 (`tests/test_design.cpp`). The status is the band's only where
 `crossover_design::from_spec()` takes the length and the crossovers.
 
 **A ramp's length is always written** (MC40, MC21, catenae's MB41). On the form that ramps `from_spec()` and
@@ -137,12 +154,18 @@ nobody wrote. Two ways stay, since a length was written in each, as in catenae's
 length's place, `from_spec(spec, {})` or `{filter, {}}`, are a written 0, and `with_filter()` keeps the length its
 design has (`tests/test_design.cpp` holds both). On the form that steps a length is refused in all three.
 `tests/compile_fail/ramps_*.cpp` and `steps_*.cpp` hold each. A length its designer refuses, past 2^24 frames, is
-a status from `from_spec()` and a table that fails in `from_table()`.
+a status from `from_spec()` and a table that fails in `from_table()`. A length is checked where a designer makes
+it: `from_designs()` takes the parts as they are, and catenae's aggregate with more than 2^24 frames written into it by
+hand is made, says its length and runs as 2^24 (`tests/test_design.cpp`).
+
+catenae's own `crossover` ramps by default and this alias steps, so a chain written out by hand is the alias's type
+where the crossover's last argument is written: `sketch::multiband<sketch::crossover<float, 2, 3>, ...>` is
+`multiband_compressor<float, 2, 3, 4, redesign::ramps>` (`tests/test_design.cpp`).
 
 Every maker but `from_spec()` is a constant expression in either form: `k_steps`, `k_jumps`, whose length is
 0, `k_ramps`, a table's of 480 frames, and `k_ten_ms`, the same of designs, are `constexpr` chains of
 `tests/test_design.cpp`, their numbers in `tests/three_bands_tables.h`, which `mb_tests_tables` writes
-from `tests/tables_spec.h`:
+from `tests/tables_spec.h` in the layout `clang-format` holds:
 
 ```sh
 ./build.sh tests && $(./build.sh -t)/tests/mb_tests_tables | diff - tests/three_bands_tables.h
@@ -209,13 +232,16 @@ constexpr void set_band(Chain& chain, std::size_t band, const Design& design) no
 
 template <typename Chain>
 constexpr auto reductions(const catenae::state_of<Chain>& state) noexcept;   // std::array<float or double, Bands>
+
+template <typename State>
+constexpr auto reductions(const State& state) noexcept;                      // where the state names its chain
 ```
 
-Two free functions beside the alias, in its header and namespace (MC22): the alias is a type of catenae's, so
-it can have no member of catedyn's. In the library that namespace is `catedyn`, a compressor's design's own, so a
-call would find `set_band` by the design it is given with no `using`; here it is `catedyn_sketch`, and the call is
-written `catedyn_sketch::set_band`. `reductions` is written with its namespace, or a `using`, in either: its one
-argument is a state, a type of catenae's, by which a call finds nothing of catedyn's.
+Free functions beside the alias, in its header and namespace (MC22): the alias is a type of catenae's, so it can have
+no member of catedyn's. In the library that namespace is `catedyn`, a compressor's design's own, so a call would find
+`set_band` by the design it is given with no `using`; here it is `catedyn_sketch`, and the call is written
+`catedyn_sketch::set_band`. `reductions` is written with its namespace, or a `using`, in either: its one argument is a
+state, a type of catenae's, by which a call finds nothing of catedyn's.
 
 - `set_band()` is `catenae::apply_design<b>()` of the holder for the `b` it is given: the output is that
   setter's bit for bit, in `float` and `double`, both forms, 2 to 6 bands at LR4 and 3 at LR8, at every place,
@@ -223,42 +249,95 @@ argument is a state, a type of catenae's, by which a call finds nothing of cated
   `argument_out_of_range`, as the spec's `with_band()` does, with nothing set, and is no constant expression.
 - `reductions()` is each band's `reduction_db()`, the lowest band first, of the element type `reduction_db()`
   has (MC23).
-- **`reductions` is told its chain, or catenae's state names it.** MC22's words are `reductions(state)`. A chain's
-  state is a type nested in the chain and does not say which chain, and C++ deduces none from it (g++:
-  "couldn't deduce template parameter"). So what catedyn can write alone is
-  `reductions<types::chain>(memory.state)`, as `reduction_db<Stage>(state)` and `stage_state<T>(state)` are told
-  theirs. The words as they stand need one line of catenae's, below.
 - Both find the chain's one holder themselves, so they serve more than the alias: a multiband written by hand
   of compressors, named or not and aligned either way, in a chunk of its own, with a level before it or a
   limiter after it; one that was given a name or a chunk and then joined to another stage, which is one stage
-  of that chain, however deep; and section 7's fixed-point shape, a convert at each end, where the design is the work
-  format's, `compressor_design<q4_27>`. `reductions()` also reads a gate in the low band and a limiter in the
-  high one, each by its own (`tests/test_reaching.cpp`, `tests/test_chain.cpp`).
-- Refused in words, each alone: a chain that holds no bands; a multiband inside a stage that is no chain, an arm
-  of a `parallel`, which is passed itself, `set_band(catenae::stage<I>(chain).arm<0>(), b, design)`; two
-  multibands, told apart by the holder or by the chain of its own that is meant,
-  `set_band(catenae::stage<I>(chain), b, design)`; `set_band()` of a chain that is const; `set_band()` where some
-  band is not set by that type of design, another format's or a gate's, since which band is meant is known at run
-  time only; and `reductions()` where a band has no reading, such as a compressor and a level after it.
+  of that chain, however deep; and section 7's fixed-point shape, a convert at each end, with a limiter ahead of the
+  convert back or none, where the design is the work format's, `compressor_design<q4_27>`
+  (`tests/test_reaching.cpp`, `tests/test_chain.cpp`).
 
-**The line that `reductions(state)` needs.** `patch/chain_type.patch` has a chain's state name its chain,
-`using chain_type = chain_body;` in each of its two forms, the one an audit build has for a chain with a backing among
-them. Over it the header's second `reductions` takes the state alone, of the alias, of one with a name or a chunk of its
-own, and of one between a level and a limiter; over catenae as it stands that overload takes no call. An alias is no
-member, and the proof says so: every line the sketch's tests print, the bytes of each state among them, is the same
-under both compilers at both levels, the code of catenae's own chain tests is the same, and its main and control images
-and its compile-fail cases pass at both levels (`patch/out/chain-type.txt`). But the line is in a contract header of
-catenae's, so it is the maintainer's to decide and not a change made here. The other ways were these:
+**Both look into a band that is a chain**, by the same walk: the band's one stage that the design sets, or its one
+stage that has a reading (`tests/test_band_chains.cpp`, each to the bits and the numbers of the hops written out by
+hand). So they serve the page's `compressor | gain`: `set_band(chain, b, design)` sets the compressor of band b, and
+with a `gain_design` it is band b's mute. A name on the stage or on the band's chain, a chunk of the band's own, a
+chain in the band's chain and a convert at each end of it are looked through, and bands may be of unlike types, one a
+compressor alone and the next a level and a compressor. The number is known at run time only, so the design sets one
+stage of every band or the call does not compile. A gate ahead of a compressor in a band is set by either's design,
+which says which is meant, and has two readings, which are refused.
 
-| Call | What it asks |
-|---|---|
-| `reductions(memory.state)` | the line in catenae's chain state |
-| `reductions<types::chain>(memory.state)` | nothing; what this sketch's programs write |
-| `types::reductions(memory.state)`, a member of the parts' types | nothing, and it serves the alias alone: a chain with a limiter after it has a state of another type |
-| `reductions(chain, memory.state)` | an argument that is not read |
+What stands inside a `parallel` or another holder is not looked for and **not counted**. A compressor with
+a dry level beside it in a `parallel`, and a band's channels compressed apart by a `parallel` of two, are refused by
+both, and are reached by hand:
 
-A fifth, walking the state by the names of its members to the bands, compiles with no line of catenae's and names nothing
-of `catenae::detail`, but those members are the layout of a private type of catenae's, which is what the rule keeps out.
+```cpp
+// band 1's first channel, and its reading
+catenae::stage<1>(catenae::stage<bands_t>(chain)).template arm<0>().set_design(design);
+const float first = reduction_db<mono>(bands_t::stage_state<1>(chain_t::stage_state<bands_t>(memory.state)).a);
+```
+
+`a` and `b` are the arms' members in a `parallel`'s state, public and documented; it has no function that gives an
+arm's state, as a chain has `stage_state<I>()`.
+
+**A `steady` is where the two part.** catenae's takes the design of the one stage it holds (its CAT-STEADY-007 and 008),
+so it is a stage the design sets: `set_band()` sets a band that is `steady{compressor}`, and refuses `compressor |
+steady{compressor}` as having two. It has no reading of its own: `reductions()` refuses the first, and of the second
+reads the open compressor. The reading inside is taken by hand, `reduction_db<T>(steady_type::inner_state(state))`. A
+`steady` of a chain has no design either, and neither function sees into it. A compressor is frame by frame already, so
+nothing here needs one in a `steady` (`tests/test_band_chains.cpp`,
+`ASteadyIsSetByTheDesignOfWhatItHoldsAndHasNoReading`; `tests/compile_fail/set_band_of_a_stage_and_a_steady.cpp` and
+`reductions_of_a_steady.cpp`).
+
+And a multiband inside a `steady` or a `parallel` beside an open one is not seen: the open one is set and read, and
+nothing is said of the other.
+
+Refused in words, each alone, naming what to write. `Band` in the compiler's note is the lowest band refused:
+
+| Function | Refused | The words end |
+|---|---|---|
+| `set_band()` | a chain that holds no bands, or whose multiband is in an arm of a `parallel` | one inside another stage, a parallel, is passed itself |
+| `set_band()` | two multibands in one chain | write `set_band(catenae::stage<I>(chain), band, design)` |
+| `set_band()` | some band has no stage that this type of design sets: another format's, a gate, a stage in a `parallel` | is set by its place, `catenae::stage<Band>(catenae::stage<bands>(chain))` |
+| `set_band()` | some band has two, a `steady` of such a stage among them | write `catenae::apply_design<I>(catenae::stage<Band>(catenae::stage<bands>(chain)), design)` |
+| `set_band()` | a chain that is const | and this one is const |
+| `reductions()` | a chain that holds no bands | write `reductions<T>(state)`, T the type whose state it is |
+| `reductions()` | two multibands in one chain | write `reductions<T>(chain_type::stage_state<I>(state))` |
+| `reductions()` | some band has no stage with a reading: a level, a `steady`, a `parallel` | is read from its own state, `reduction_db<T>(state)` |
+| `reductions()` | some band has two | read each from its own state, `reduction_db<T>(band_type::stage_state<I>(state))` |
+| `reductions()` | a state that names no chain, a holder's or a stage's | write `reductions<T>(state)` |
+
+**`reductions(state)`, and the form that is told.** MC22's words are `reductions(state)`. A chain's state is a type
+nested in the chain and does not say which chain, and C++ deduces none from it. So a chain's state names its chain by a
+line of catenae's (MC44), which `patch/chain_type.patch` puts in each of the state's two forms, the one an audit build
+has for a chain with a backing among them:
+
+```cpp
+using chain_type = std::conditional_t<Chunk == default_chunk, chain<Stages...>, chunked_chain<Chunk, Stages...>>;
+```
+
+It is the type a caller wrote and not a base of it: a stage, whose traits are read, in the default chunk and in one of
+its own (`tests/test_chain.cpp`, `AStateNamesTheChainThatWasWritten`, over the patched copy). One type is named by
+another: `with_chunk<64>`, the default's length, makes a `chunked_chain<64, ...>` whose state names the `chain<...>`,
+which runs alike and reads alike. The state of a chain with a name is the chain's, and names it without the name.
+
+Over catenae as it stands the short form does not compile and says to tell the chain, and
+`reductions<types::chain>(state)` is what this sketch's programs write. That form **stays beside the short one**: a
+holder's state names no chain, and two multibands in a row lie flat in one chain, so which is meant is said by it:
+
+```cpp
+const auto two   = low_bus | high_bus; // two holders, at 1 and at 4
+// told the holder, and given its state
+const auto lower = reductions<types::bands>(two_t::stage_state<1>(memory.state));
+const auto upper = reductions<types::bands>(two_t::stage_state<4>(memory.state));
+```
+
+Each given a name before they are joined, `catenae::chain(catenae::name<low_name>(low_bus),
+catenae::name<high_name>(high_bus))`, they are two chains with states of their own in a third, `named_t`, and the short
+form reads each: `reductions(named_t::stage_state<low_name>(memory.state))` (`tests/test_reaching.cpp`, where the short
+form runs over the patched copy).
+
+The proof of the line: every line the sketch's tests print, the bytes of each state among them, is the same under both
+compilers at both levels, the code of catenae's own chain tests is the same, and its main and control images and its
+compile-fail cases pass at both levels (`patch/out/chain-type.txt`).
 
 ```sh
 BATTERY=1 patch/prove_chain_type.sh   # writes patch/out/chain-type.txt; without BATTERY=1 catenae's images are not run
@@ -269,15 +348,16 @@ What they cost, instructions a call on a stereo chain in `float` that the compil
 
 | | Host | M4, no FPU | M4F | M33 | M55 |
 |---|---|---|---|---|---|
-| `apply_design<1>()` of the holder, 3 bands | 6 | 9 | 9 | 9 | 9 |
-| `apply_design<1>()` of the holder, 6 bands | 6 | 9 | 9 | 9 | 9 |
+| `apply_design` by the band's place, 3 bands | 6 | 9 | 9 | 9 | 9 |
+| `apply_design` by the band's place, 6 bands | 6 | 9 | 9 | 9 | 9 |
 | `set_band()`, 3 bands | 13 | 17 | 17 | 17 | 18 |
 | `set_band()`, 6 bands | 13 | 16 | 16 | 16 | 17 |
 | `reductions()`, 3 bands | 8 | 72 | 9 | 9 | 9 |
 | `reductions()`, 6 bands | 10 | 148 | 18 | 18 | 17 |
 
 So a number costs 7 to 9 instructions over a place in the code, the check among them, and no more at six bands than
-at three. There is no Hexagon figure.
+at three. Where each band is a chain, `compressor | gain`, every figure is the same but one, `reductions()` of six
+bands on the host, 14: what the walk finds is found by the compiler. There is no Hexagon figure.
 
 ```sh
 PLUGIN=insn_count.so tests/set_band_cost.sh
@@ -316,15 +396,27 @@ Two things it does not say, each a Limit the card would have, measured by `tests
 
 - **A limiter whose ceiling was lowered.** The frames already in its line were levelled for the old
   ceiling, and the last hold cuts them to the new one. The number leaves that out: with the ceiling 12 dB
-  lower under a signal it was up to 11.05 dB short, 7.51 at true peak, for the stage's latency (48 and 60
-  frames), and exact from then on, in all five formats. A raised ceiling does nothing of the kind. Adding
+  lower it is up to 12 dB short, all that the ceiling moved, in either form of the peak: 11.9989 dB under steps of
+  30 frames at the sample peak and 11.9982 under a click every 60 at the true peak, over 120 places of the change
+  (`tests/out/`, "a ceiling lowered 12 dB, no release"). That lasts the stage's latency (48 and 60 frames), and the
+  number is exact from then on, in all five formats. A raised ceiling does nothing of the kind. Adding
   the hold to it would need the hold's gain kept in the state on every frame, which MC13 does not ask.
 - **A sample that is not finite**, in `float` and `double`. After an infinite one a compressor's number is
-  infinite until a reset, as its gain is 0; a limiter's falls at its release, 1,110 dB after 60 frames and
-  0.50 after 48,000. An expander and a gate open on one and read as they do on any loud frame. A detector
-  takes a NaN as silence, so a band all of whose channels are NaN reads near 0 while its output is not a
-  number. In this chain the first is met at two bands, whose low one an infinity reaches as one
-  (`measure/README.md`, "Not finite"). `sanitize` ahead of the chain prevents both.
+  infinite until a reset, as its gain is 0, where its ratio is above 1 and its attack or its release above 0; at a
+  ratio of 1, a bypass, and with both times 0 the infinity is over in its frame (CDY-COMPRESSOR-007). A limiter's falls
+  at its release, 1,110 dB after 60 frames and 0.50 after 48,000. An expander and a gate open on one and read as they
+  do on any loud frame, but behind a recursive filter in the detector, `detect::input<biquad<...>>`, it stays in the
+  filter as something that is not a number, which the detector takes for silence: the stage shuts, reads its range and
+  stays so until a reset. A detector takes a NaN as silence too, so the number does not show a channel that is not a
+  number: three bands in mono that read 11.027, 0 and 0 dB read 0.001, 0 and 0 a second after one, their output not a
+  number. In this chain the first is met at two bands, whose low one an infinity reaches as one (`measure/README.md`,
+  "Not finite"). `sanitize` ahead of the chain prevents all of it.
+
+And how near it is. In `float` it is within 4.1e-06 dB of the gain, the most over 200,000 ranges of a closed gate from
+0.0002 to 40 dB and over 200,001 from 39.5 to 40. In q31 the reading is the finer of the two as the cut deepens, Q7.24
+beside a gain in Q4.27: the most over 20,001 ranges in the half decibel below each is 0.000340 dB at 80 dB, 0.001071 at
+90, 0.003412 at 100 and 0.033728 at 120. At 120 itself it reads 119.999992 and cuts by 120.012301, at 160 it cuts by
+162.468902, and at 170 its output is 0 (`tests/out/`, "a closed gate").
 
 That a reduction shorter than a buffer passes unread is measured too: 200 frames of a cut inside one call of
 4,800 read 0.000 dB after it, and 17.706, 11.086, 12.000 and 12.000 where a call was cut at them, in the
@@ -344,8 +436,11 @@ without its FPU: the same code, so no instruction and no bit of a stage moves.
 `tests/out/` has a file a tree and `compile-fail.txt`:
 
 ```sh
-for cxx in g++ clang++-18; do for level in boundary audit; do RECORD=1 CXX=$cxx LEVEL=$level ./build.sh tests; done; done
+for cxx in g++ clang++-18; do
+    for level in boundary audit; do RECORD=1 CXX=$cxx LEVEL=$level ./build.sh tests; done
+done
 for key in m4f m4-softfp m33 m55; do RECORD=1 KEY=$key ./build.sh tests; done
+RECORD=1 KEY=m4f LEVEL=audit ./build.sh tests
 RECORD=1 tests/compile_fail.sh
 PLUGIN=insn_count.so tests/set_band_cost.sh
 ```
@@ -357,10 +452,17 @@ PLUGIN=insn_count.so tests/set_band_cost.sh
   crossover's (`test_chain.cpp`).
 - A crossover moved on the ramping form: over silence it ends as the chain made afresh, bit for bit, and at
   a length of 0 it is the static form's step (`test_reaching.cpp`).
+- A corner at 0.49 of the rate is taken and one past it refused, in a spec and in a table (`test_design.cpp`).
 - `set_band()` at every place is the setter whose place is in the code, bit for bit, and moves no other band;
   a place past the last is the handler's and leaves the chain as it was; both functions over chains the alias
   is not, a multiband that is a stage of another chain among them (`test_reaching.cpp`, and between converts in
   `test_chain.cpp`).
+- Both functions over bands that are chains, to the bits and numbers of the hops written out by hand, what neither
+  looks into, reached by hand, and a `steady`, which one sets and the other does not read (`test_band_chains.cpp`).
+- A list in braces is whole or refused, and what C++ fills in silence is what the README says (`test_design.cpp`).
+- Between converts of q31 and of q15 idle bands whose sum passes full scale clip at the word's end, and a limiter ahead
+  of the convert back holds them, both functions finding the bands there (MC9, MC39; `test_chain.cpp`, over the
+  stand-in below).
 - Two bands against `tests/test_multiband.cpp`'s composition: near, and not bit for bit, since the
   cookbook's direct-form sections and the crossover's state-variable ones round apart. That it is
   rounding and not another filter shows in `double`, where the difference falls with the format
@@ -377,15 +479,20 @@ PLUGIN=insn_count.so tests/set_band_cost.sh
   there. So the alias refuses a fixed format. The shape is written, `detail::multiband_compressor_shape`,
   and `test_chain.cpp` forms and runs it in q31 and q15 with two matrices in Q4.27 standing for the
   crossover and the sum.
-- **`reductions(state)`, MC22's own words.** It waits for one line in catenae's chain state, the maintainer's to
-  decide; until then a call names its chain ("A band by its number", above).
+- **`reductions(state)`, MC22's own words.** It waits for MC44's line in catenae's chain state; until a pin holds it a
+  call names its chain ("A band by its number", above).
 - **What `steps` saves** (MC4). Not a fold: in a chain a constant crossover counts what a hidden one counts, on
   every key; what a constant multiband saves is in the holder with its compressors (`count/README.md`).
   `steps` is the cheaper form in memory and code, and by one comparison a run, since each form's resting loop
   is a function of its own (MB42) and the one that ramps asks first whether it does. What a ramp adds to a
   state here is in `tests/out/`.
-- **What a step can do.** A tone has met 6.68 times its peak at the sum, in `double`, two bands of LR8 sent from
-  15,000 to 100 Hz, which is no bound, and a step can pass a Q4.27 port's 16 full scales (catenae's design, 10.1
-  and 11, whose commands print both). catenae's audit of 2026-12-25 has more from higher up (its finding 1).
+- **What a step can do.** Down from high up it is loud: at two bands of LR4 and 48 kHz a step from 20 kHz reaches 12.65
+  times the input's peak at the sum and one from the highest corner, 0.49, 99.1, more with more bands, and such a step
+  passes a Q4.27 port's 16 full scales (catenae's design, 10.1 and 11, whose commands print them).
+- **What the audit found and this sketch does not hold.** Four of its findings ask nothing of these sources but a
+  sentence. 19, the places the library's pull requests must also touch, and 32, the two dates, are the design
+  document's alone. 20, the second line a design past 512 bytes prints, is catenae's to stop, and "The types" says what
+  is printed. 35, the make-up a fixed-point compressor refuses, is measured in `measure/README.md`, "The make-up left in
+  Q4.27".
 - **catedyn's size exemption.** A compressor whose detector filter is a holder would follow MB32's
   trait; nothing here needs it.

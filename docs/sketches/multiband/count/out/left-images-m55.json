@@ -1,0 +1,368 @@
+{
+  "comp_spec": {
+    "bss_over_none": 528,
+    "called_by": [
+      "catedyn::boundary::detail::(anonymous namespace)::dynamics_one_pole(double, double&, double&)"
+    ],
+    "data_over_none": 0,
+    "returned": 0,
+    "rodata_over_none": 3132,
+    "runtime_text": 2278,
+    "software_double": [
+      "exp",
+      "expm1"
+    ],
+    "text": 11500,
+    "text_over_none": 4188
+  },
+  "comp_table": {
+    "bss_over_none": 528,
+    "called_by": [],
+    "data_over_none": 0,
+    "returned": 0,
+    "rodata_over_none": 620,
+    "runtime_text": 590,
+    "software_double": [],
+    "text": 8336,
+    "text_over_none": 1024
+  },
+  "mb3_gain_held_nothing": {
+    "bss_over_none": 4856,
+    "called_by": [],
+    "data_over_none": 216,
+    "returned": 0,
+    "rodata_over_none": 620,
+    "runtime_text": 682,
+    "software_double": [],
+    "text": 10516,
+    "text_over_none": 3204
+  },
+  "mb3_gain_held_number": {
+    "bss_over_none": 4856,
+    "called_by": [],
+    "data_over_none": 216,
+    "returned": 0,
+    "rodata_over_none": 620,
+    "runtime_text": 682,
+    "software_double": [],
+    "text": 10576,
+    "text_over_none": 3264
+  },
+  "mb3_gain_held_place": {
+    "bss_over_none": 4856,
+    "called_by": [],
+    "data_over_none": 216,
+    "returned": 0,
+    "rodata_over_none": 620,
+    "runtime_text": 682,
+    "software_double": [],
+    "text": 10532,
+    "text_over_none": 3220
+  },
+  "mb3_gain_held_read": {
+    "bss_over_none": 4856,
+    "called_by": [],
+    "data_over_none": 216,
+    "returned": 0,
+    "rodata_over_none": 620,
+    "runtime_text": 682,
+    "software_double": [],
+    "text": 10564,
+    "text_over_none": 3252
+  },
+  "mb3_gain_table": {
+    "bss_over_none": 4856,
+    "called_by": [],
+    "data_over_none": 0,
+    "returned": 0,
+    "rodata_over_none": 796,
+    "runtime_text": 682,
+    "software_double": [],
+    "text": 10504,
+    "text_over_none": 3192
+  },
+  "mb3_held_nothing": {
+    "bss_over_none": 3236,
+    "called_by": [],
+    "data_over_none": 192,
+    "returned": 0,
+    "rodata_over_none": 620,
+    "runtime_text": 590,
+    "software_double": [],
+    "text": 9960,
+    "text_over_none": 2648
+  },
+  "mb3_held_number": {
+    "bss_over_none": 3236,
+    "called_by": [],
+    "data_over_none": 192,
+    "returned": 0,
+    "rodata_over_none": 620,
+    "runtime_text": 590,
+    "software_double": [],
+    "text": 10020,
+    "text_over_none": 2708
+  },
+  "mb3_held_place": {
+    "bss_over_none": 3236,
+    "called_by": [],
+    "data_over_none": 192,
+    "returned": 0,
+    "rodata_over_none": 620,
+    "runtime_text": 590,
+    "software_double": [],
+    "text": 9976,
+    "text_over_none": 2664
+  },
+  "mb3_held_read": {
+    "bss_over_none": 3236,
+    "called_by": [],
+    "data_over_none": 192,
+    "returned": 0,
+    "rodata_over_none": 620,
+    "runtime_text": 590,
+    "software_double": [],
+    "text": 10012,
+    "text_over_none": 2700
+  },
+  "mb3_ramps_spec": {
+    "bss_over_none": 3264,
+    "called_by": [
+      "catedyn::boundary::detail::(anonymous namespace)::dynamics_one_pole(double, double&, double&)"
+    ],
+    "data_over_none": 0,
+    "returned": 0,
+    "rodata_over_none": 4692,
+    "runtime_text": 5928,
+    "software_double": [
+      "exp",
+      "expm1"
+    ],
+    "text": 22444,
+    "text_over_none": 15132
+  },
+  "mb3_ramps_table": {
+    "bss_over_none": 3264,
+    "called_by": [],
+    "data_over_none": 0,
+    "returned": 0,
+    "rodata_over_none": 780,
+    "runtime_text": 590,
+    "software_double": [],
+    "text": 11180,
+    "text_over_none": 3868
+  },
+  "mb3_spec": {
+    "bss_over_none": 3236,
+    "called_by": [
+      "catedyn::boundary::detail::(anonymous namespace)::dynamics_one_pole(double, double&, double&)"
+    ],
+    "data_over_none": 0,
+    "returned": 0,
+    "rodata_over_none": 4692,
+    "runtime_text": 5928,
+    "software_double": [
+      "exp",
+      "expm1"
+    ],
+    "text": 21068,
+    "text_over_none": 13756
+  },
+  "mb3_table": {
+    "bss_over_none": 3236,
+    "called_by": [],
+    "data_over_none": 0,
+    "returned": 0,
+    "rodata_over_none": 772,
+    "runtime_text": 590,
+    "software_double": [],
+    "text": 9948,
+    "text_over_none": 2636
+  },
+  "mb5_gain_held_nothing": {
+    "bss_over_none": 7120,
+    "called_by": [],
+    "data_over_none": 328,
+    "returned": 0,
+    "rodata_over_none": 620,
+    "runtime_text": 682,
+    "software_double": [],
+    "text": 12148,
+    "text_over_none": 4836
+  },
+  "mb5_gain_held_number": {
+    "bss_over_none": 7120,
+    "called_by": [],
+    "data_over_none": 328,
+    "returned": 0,
+    "rodata_over_none": 620,
+    "runtime_text": 682,
+    "software_double": [],
+    "text": 12224,
+    "text_over_none": 4912
+  },
+  "mb5_gain_held_place": {
+    "bss_over_none": 7120,
+    "called_by": [],
+    "data_over_none": 328,
+    "returned": 0,
+    "rodata_over_none": 620,
+    "runtime_text": 682,
+    "software_double": [],
+    "text": 12164,
+    "text_over_none": 4852
+  },
+  "mb5_gain_held_read": {
+    "bss_over_none": 7120,
+    "called_by": [],
+    "data_over_none": 328,
+    "returned": 0,
+    "rodata_over_none": 620,
+    "runtime_text": 682,
+    "software_double": [],
+    "text": 12244,
+    "text_over_none": 4932
+  },
+  "mb5_gain_table": {
+    "bss_over_none": 7120,
+    "called_by": [],
+    "data_over_none": 0,
+    "returned": 0,
+    "rodata_over_none": 908,
+    "runtime_text": 682,
+    "software_double": [],
+    "text": 12136,
+    "text_over_none": 4824
+  },
+  "mb5_held_nothing": {
+    "bss_over_none": 4424,
+    "called_by": [],
+    "data_over_none": 288,
+    "returned": 0,
+    "rodata_over_none": 620,
+    "runtime_text": 590,
+    "software_double": [],
+    "text": 11560,
+    "text_over_none": 4248
+  },
+  "mb5_held_number": {
+    "bss_over_none": 4424,
+    "called_by": [],
+    "data_over_none": 288,
+    "returned": 0,
+    "rodata_over_none": 620,
+    "runtime_text": 590,
+    "software_double": [],
+    "text": 11636,
+    "text_over_none": 4324
+  },
+  "mb5_held_place": {
+    "bss_over_none": 4424,
+    "called_by": [],
+    "data_over_none": 288,
+    "returned": 0,
+    "rodata_over_none": 620,
+    "runtime_text": 590,
+    "software_double": [],
+    "text": 11576,
+    "text_over_none": 4264
+  },
+  "mb5_held_read": {
+    "bss_over_none": 4424,
+    "called_by": [],
+    "data_over_none": 288,
+    "returned": 0,
+    "rodata_over_none": 620,
+    "runtime_text": 590,
+    "software_double": [],
+    "text": 11648,
+    "text_over_none": 4336
+  },
+  "mb5_ramps_spec": {
+    "bss_over_none": 4476,
+    "called_by": [
+      "catedyn::boundary::detail::(anonymous namespace)::dynamics_one_pole(double, double&, double&)"
+    ],
+    "data_over_none": 0,
+    "returned": 0,
+    "rodata_over_none": 4900,
+    "runtime_text": 5928,
+    "software_double": [
+      "exp",
+      "expm1"
+    ],
+    "text": 25092,
+    "text_over_none": 17780
+  },
+  "mb5_ramps_table": {
+    "bss_over_none": 4476,
+    "called_by": [],
+    "data_over_none": 0,
+    "returned": 0,
+    "rodata_over_none": 876,
+    "runtime_text": 590,
+    "software_double": [],
+    "text": 13608,
+    "text_over_none": 6296
+  },
+  "mb5_spec": {
+    "bss_over_none": 4424,
+    "called_by": [
+      "catedyn::boundary::detail::(anonymous namespace)::dynamics_one_pole(double, double&, double&)"
+    ],
+    "data_over_none": 0,
+    "returned": 0,
+    "rodata_over_none": 4900,
+    "runtime_text": 5928,
+    "software_double": [
+      "exp",
+      "expm1"
+    ],
+    "text": 22932,
+    "text_over_none": 15620
+  },
+  "mb5_table": {
+    "bss_over_none": 4424,
+    "called_by": [],
+    "data_over_none": 0,
+    "returned": 0,
+    "rodata_over_none": 868,
+    "runtime_text": 590,
+    "software_double": [],
+    "text": 11548,
+    "text_over_none": 4236
+  },
+  "none": {
+    "bss_over_none": 0,
+    "called_by": [],
+    "data_over_none": 0,
+    "returned": 0,
+    "rodata_over_none": 0,
+    "runtime_text": 0,
+    "software_double": [],
+    "text": 7312,
+    "text_over_none": 0
+  },
+  "sum3_table": {
+    "bss_over_none": 2688,
+    "called_by": [],
+    "data_over_none": 0,
+    "returned": 0,
+    "rodata_over_none": 48,
+    "runtime_text": 0,
+    "software_double": [],
+    "text": 8588,
+    "text_over_none": 1276
+  },
+  "sum5_table": {
+    "bss_over_none": 3856,
+    "called_by": [],
+    "data_over_none": 0,
+    "returned": 0,
+    "rodata_over_none": 72,
+    "runtime_text": 0,
+    "software_double": [],
+    "text": 9788,
+    "text_over_none": 2476
+  }
+}

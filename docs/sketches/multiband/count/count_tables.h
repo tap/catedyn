@@ -24,8 +24,7 @@ namespace mb_count {
 
     template <>
     inline constexpr split_table<float, 3> split<float, 3, 4> = {
-        {{0x1.532628p-6f, 0x1.ae08a8p-3f}},
-        {0x1.2c37d4p+6f, 0x1.2ae9c6p+6f, 6276u, 811u, 0x1.9db838p-110f}};
+        {{0x1.532628p-6f, 0x1.ae08a8p-3f}}, {0x1.2c37d4p+6f, 0x1.2ae9c6p+6f, 6276u, 811u, 0x1.9db838p-110f}};
 
     template <>
     inline constexpr split_table<float, 5> split<float, 5, 4> = {
@@ -34,13 +33,11 @@ namespace mb_count {
 
     template <>
     inline constexpr split_table<float, 3> split<float, 3, 8> = {
-        {{0x1.532628p-6f, 0x1.ae08a8p-3f}},
-        {0x1.155d86p+7f, 0x1.1428e6p+7f, 12228u, 2139u, 0x1.5c459p-106f}};
+        {{0x1.532628p-6f, 0x1.ae08a8p-3f}}, {0x1.155d86p+7f, 0x1.1428e6p+7f, 12228u, 2139u, 0x1.5c459p-106f}};
 
     template <>
     inline constexpr split_table<double, 3> split<double, 3, 4> = {
-        {{0x1.5326278e6de33p-6, 0x1.ae08a730d66a4p-3}},
-        {0x1.2c37d4p+6f, 0x1.2ae9c6p+6f, 48824u, 811u, 0x1p-149f}};
+        {{0x1.5326278e6de33p-6, 0x1.ae08a730d66a4p-3}}, {0x1.2c37d4p+6f, 0x1.2ae9c6p+6f, 48824u, 811u, 0x1p-149f}};
 
     /// By count_spec.h's kind of compressor: 0 the rows', 1 with no make-up, 2 a bypass.
     template <typename T, int Kind = 0>
@@ -48,19 +45,24 @@ namespace mb_count {
 
     template <>
     inline constexpr catedyn::compressor_numbers<float> band<float, 0> = {
-        -0x1.26bb1cp+2f, 0x1.61ad54p-2f, 0x1.8p-1f, 0x1.15f2cep-1f, 0x1.61ad54p-1f, 0x1.fddfp-1f, 0x1.107fa2p-8f, 0x1.ffe4b2p-1f, 0x1.b4dc74p-13f};
+        -0x1.26bb1cp+2f, 0x1.61ad54p-2f, 0x1.8p-1f,      0x1.15f2cep-1f, 0x1.61ad54p-1f,
+        0x1.fddfp-1f,    0x1.107fa2p-8f, 0x1.ffe4b2p-1f, 0x1.b4dc74p-13f};
 
     template <>
     inline constexpr catedyn::compressor_numbers<float> band<float, 1> = {
-        -0x1.26bb1cp+2f, 0x1.61ad54p-2f, 0x1.8p-1f, 0x1.15f2cep-1f, 0x0p+0f, 0x1.fddfp-1f, 0x1.107fa2p-8f, 0x1.ffe4b2p-1f, 0x1.b4dc74p-13f};
+        -0x1.26bb1cp+2f, 0x1.61ad54p-2f, 0x1.8p-1f,      0x1.15f2cep-1f, 0x0p+0f,
+        0x1.fddfp-1f,    0x1.107fa2p-8f, 0x1.ffe4b2p-1f, 0x1.b4dc74p-13f};
 
     template <>
     inline constexpr catedyn::compressor_numbers<float> band<float, 2> = {
-        -0x1.26bb1cp+2f, 0x1.61ad54p-2f, 0x0p+0f, 0x0p+0f, 0x0p+0f, 0x1.fddfp-1f, 0x1.107fa2p-8f, 0x1.ffe4b2p-1f, 0x1.b4dc74p-13f};
+        -0x1.26bb1cp+2f, 0x1.61ad54p-2f, 0x0p+0f,        0x0p+0f,        0x0p+0f,
+        0x1.fddfp-1f,    0x1.107fa2p-8f, 0x1.ffe4b2p-1f, 0x1.b4dc74p-13f};
 
     template <>
     inline constexpr catedyn::compressor_numbers<double> band<double, 0> = {
-        -0x1.26bb1bbb55515p+2, 0x1.61ad547a6661ap-2, 0x1.8p-1, 0x1.15f2ced384f29p-1, 0x1.61ad547a6661ap-1, 0x1.fddf00bbd0dacp-1, 0x1.107fa21792a11p-8, 0x1.ffe4b238b1a37p-1, 0x1.b4dc74e5c964p-13};
+        -0x1.26bb1bbb55515p+2, 0x1.61ad547a6661ap-2, 0x1.8p-1,
+        0x1.15f2ced384f29p-1,  0x1.61ad547a6661ap-1, 0x1.fddf00bbd0dacp-1,
+        0x1.107fa21792a11p-8,  0x1.ffe4b238b1a37p-1, 0x1.b4dc74e5c964p-13};
 
     /// q31's and Q4.27's, one table.
     template <>

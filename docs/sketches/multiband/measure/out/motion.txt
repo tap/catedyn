@@ -2,7 +2,8 @@ A design set under a signal, 48 kHz
 
 A. One step by its size: the lower crossover from 250 Hz up, the upper at 6 kHz, LR4, the static form's
    redesign: peak, jump and click, dB, the first two each with the tone it was at. A jump holds the slope
-   of a tone that passes louder; a click has the tone taken out, whatever its level.
+   of a tone that passes louder; a click has the tone taken out, whatever its level. Here and below: 25 tones from
+   40 Hz to 16 kHz, each at four phases, and the worst; out/moves.txt, A, goes on to 23.9 kHz.
 
                                     every band idle                          every band compressing
    the step, octaves                  peak    (Hz)    jump    (Hz)   click     peak    (Hz)    jump    (Hz)   click

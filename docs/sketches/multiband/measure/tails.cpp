@@ -131,7 +131,7 @@ namespace {
     template <std::size_t Order>
     void margins() {
         std::printf("   LR%lu  ", count(Order));
-        for (const double hz : {20.0, 100.0, 1000.0, 3000.0, 10000.0}) {
+        for (const double hz : {4.8, 20.0, 100.0, 1000.0, 3000.0, 10000.0, 20000.0, 23520.0}) {
             const auto spec  = multiband_compressor_spec<2>{}.with_crossover(cycles<1>({hz}));
             const auto chain = of<double, 2, Order>::make(spec);
             std::printf("  %7.1f", -120.0 - most_left<2, Order>(spec, chain.practical_tail_frames()));
@@ -148,10 +148,36 @@ namespace {
         std::printf(
             "C. How much make-up the practical tail has room for: how far under -120 dBFS any input within full scale is\n"
             "   left after it at no make-up, dB, two bands by their crossover and then the default's of 3, 4 and 6.\n\n"
-            "            20 Hz   100 Hz    1 kHz    3 kHz   10 kHz     3 bands  4 bands  6 bands\n");
+            "           4.8 Hz    20 Hz   100 Hz    1 kHz    3 kHz   10 kHz   20 kHz   23,520     3 bands  4 bands  6 bands\n");
         margins<2>();
         margins<4>();
         margins<8>();
+        std::printf("\n");
+    }
+
+    template <std::size_t Order>
+    void deviations() {
+        std::printf("   LR%lu", count(Order));
+        for (const double hz : {100.0, 1000.0, 3000.0, 5000.0, 10000.0, 12000.0, 15000.0, 20000.0, 23520.0}) {
+            const auto l =
+                of<double, 2, Order>::make(multiband_compressor_spec<2>{}.with_crossover(cycles<1>({hz}))).latency();
+            std::printf("  %5.2f", static_cast<double>(l.deviation) / static_cast<double>(l.nominal));
+        }
+        std::printf("\n");
+    }
+
+    void section_deviations() {
+        std::printf(
+            "D. The latency's deviation as a part of its nominal, two bands by the crossover: near 1 to some kilohertz, less\n"
+            "   about 10 kHz, and many times the nominal at the top, where the nominal itself is small: at 20 kHz and LR4\n");
+        const auto top =
+            of<double, 2, 4>::make(multiband_compressor_spec<2>{}.with_crossover(cycles<1>({20000.0}))).latency();
+        std::printf("   %.3f frames and %.3f.\n\n"
+                    "        100 Hz  1 kHz  3 kHz  5 kHz 10 kHz 12 kHz 15 kHz 20 kHz  23,520\n",
+                    static_cast<double>(top.nominal), static_cast<double>(top.deviation));
+        deviations<2>();
+        deviations<4>();
+        deviations<8>();
         std::printf("\n");
     }
 
@@ -253,7 +279,7 @@ namespace {
 
     void section_not_finite() {
         std::printf(
-            "D. One sample that is not finite on the left of a stereo programme (noise of peak 0.5, 4:1 above -24 dB):\n"
+            "E. One sample that is not finite on the left of a stereo programme (noise of peak 0.5, 4:1 above -24 dB):\n"
             "   each of the crossover's bands on each channel at the end (x not finite), frames from it to the first\n"
             "   output that is not finite, and the right channel's level over the last half second against the same run\n"
             "   without it. The channels of a band share its compressor.\n\n");
@@ -266,7 +292,7 @@ namespace {
         broken<float, 4>("a NaN", static_cast<float>(nan));
         broken<float, 4>("infinity", static_cast<float>(inf));
         std::printf(
-            "\nE. The same sample by the count of bands: a tone of 100 Hz at a peak of 0.1 on both channels, under every\n"
+            "\nF. The same sample by the count of bands: a tone of 100 Hz at a peak of 0.1 on both channels, under every\n"
             "   threshold of a default chain, and one sample of the left not finite. The right channel over the second\n"
             "   half of two seconds, dB re the same without it, and its peak; the infinities the crossover puts out;\n"
             "   and each band's reduction at the end, dB.\n\n"
@@ -287,12 +313,14 @@ namespace {
 
 } // namespace
 
+
 int main() {
     example::flush_subnormals_on_this_thread();
     std::printf("Latency, tails, and samples that are not finite, 48 kHz\n\n");
     section_reported();
     section_release();
     section_margins();
+    section_deviations();
     section_not_finite();
     return 0;
 }

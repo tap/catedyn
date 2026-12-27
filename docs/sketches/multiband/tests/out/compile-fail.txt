@@ -1,8 +1,8 @@
 == g++ (Ubuntu 13.3.0-6ubuntu2~24.04.2) 13.3.0
-  ok      band_by_its_type: refused with "this each_band<> has more than one band of type T or named T: reach it by position"; its control compiles
-  ok      band_from_the_chain: refused with "has no stage of type T"; its control compiles
-  ok      band_past_the_last: refused with "this each_band<> has fewer bands"; its control compiles
-  ok      design_past_512_bytes: refused with "a crossover's design is at most 512 bytes"; its control compiles
+  ok      band_by_its_type: refused with "than one band of type T, named T, or holding a T or a stage named T: reach it by position", errors printed: 1; its control compiles
+  ok      band_from_the_chain: refused with "has no stage of type T", errors printed: 2; its control compiles
+  ok      band_past_the_last: refused with "this each_band<> has fewer bands", errors printed: 1; its control compiles
+  ok      design_past_512_bytes: refused with "a crossover's design is at most 512 bytes", errors printed: 2; its control compiles
   ok      designer_format_fixed: refused with "catedyn: a multiband compressor runs in float or double; q15, q31 and Q4.27 wait", alone; its control compiles
   ok      designer_no_channel: refused with "catedyn: a multiband compressor has at least one channel", alone; its control compiles
   ok      designer_one_band: refused with "catedyn: a multiband compressor has 2 to 16 bands", alone; its control compiles
@@ -17,25 +17,40 @@
   ok      ramps_from_spec_without_a_length: refused with "catedyn: .* takes its ramps. length: write from_spec\(spec, ramp_frames\); 0 jumps", alone; its control compiles
   ok      ramps_from_table_without_a_length: refused with "catedyn: .* takes its ramps. length: write from_table\(g, numbers, bands, ramp_frames\); 0 jumps", alone; its control compiles
   ok      ramps_set_a_filter_alone: refused with "sketch: a crossover that ramps takes its ramp.s length: write \{filter, ramp_frames\}; 0 jumps", alone; its control compiles
-  ok      reductions_of_no_reading: refused with "catedyn: reductions\(\) reads bands that are each a compressor, a limiter, an expander or a gate", alone; its control compiles
-  ok      set_band_in_a_parallel: refused with "catedyn: set_band\(\) and reductions\(\) are of a chain that holds .* a parallel, is passed itself", alone; its control compiles
+  ok      reductions_of_a_state_that_names_no_chain: refused with "catedyn: reductions\(state\) is given the state of a chain, .* write reductions<T>\(state\)", alone; its control compiles
+  ok      reductions_of_a_steady: refused with "has none: one inside a parallel or another holder is read from its own state", alone; its control compiles
+  ok      reductions_of_channels_apart: refused with "has none: one inside a parallel or another holder is read from its own state", alone; its control compiles
+  ok      reductions_of_no_multiband: refused with "catedyn: reductions\(\) is of a chain that holds a multiband", alone; its control compiles
+  ok      reductions_of_no_reading: refused with "catedyn: reductions\(\) reads one stage of every band, .* and band `Band` has none", alone; its control compiles
+  ok      reductions_of_two_multibands: refused with "two multibands: reductions\(\) .*write reductions<T>\(chain_type::stage_state<I>\(state\)\)", alone; its control compiles
+  ok      reductions_of_two_readings: refused with "reads one stage of a band, and band `Band` has more than one with a reading: read each", alone; its control compiles
+  ok      set_band_beside_a_dry_level: refused with "in band `Band` it sets none: .* a stage inside a parallel or another holder, is set by its place", alone; its control compiles
+  ok      set_band_in_a_parallel: refused with "catedyn: set_band\(\) is of a chain that holds a multiband, .* a parallel, is passed itself", alone; its control compiles
   ok      set_band_of_a_const_chain: refused with "catedyn: set_band\(\) changes the chain it is given, and this one is const", alone; its control compiles
-  ok      set_band_of_another_format: refused with "catedyn: set_band\(\) sets whichever band its number says", alone; its control compiles
-  ok      set_band_of_no_multiband: refused with "catedyn: set_band\(\) and reductions\(\) are of a chain that holds a multiband", alone; its control compiles
-  ok      set_band_of_two_multibands: refused with "catedyn: a chain of two multibands", alone; its control compiles
-  ok      set_band_of_unlike_bands: refused with "catedyn: set_band\(\) sets whichever band its number says", alone; its control compiles
-  ok      set_band_past_the_last: refused with "constant expression|non-.?constexpr"; its control compiles
+  ok      set_band_of_a_stage_and_a_steady: refused with "catedyn: set_band\(\) sets one stage of a band, and in band `Band` this type of design sets more than one", alone; its control compiles
+  ok      set_band_of_another_format: refused with "in band `Band` it sets none: a compressor is set by compressor_design<W>, W the format it runs in", alone; its control compiles
+  ok      set_band_of_no_multiband: refused with "catedyn: set_band\(\) is of a chain that holds a multiband", alone; its control compiles
+  ok      set_band_of_two_multibands: refused with "catedyn: a chain of two multibands: set_band\(\) .*write set_band\(catenae::stage<I>\(chain\), band, design\)", alone; its control compiles
+  ok      set_band_of_two_stages: refused with "catedyn: set_band\(\) sets one stage of a band, and in band `Band` this type of design sets more than one", alone; its control compiles
+  ok      set_band_of_unlike_bands: refused with "catedyn: set_band\(\) sets whichever band its number says, .* in band `Band` it sets none", alone; its control compiles
+  ok      set_band_past_the_last: refused with "constant expression|non-.?constexpr", errors printed: 1; its control compiles
   ok      seventeen_bands: refused with "catedyn: a multiband compressor has 2 to 16 bands", alone; its control compiles
-  ok      spec_band_past_the_last: refused with "constant expression|non-.?constexpr"; its control compiles
+  ok      spec_band_of_six_numbers: refused with "ambiguous", alone; its control compiles
+  ok      spec_band_past_the_last: refused with "constant expression|non-.?constexpr", errors printed: 1; its control compiles
+  ok      spec_bands_short: refused with "catedyn: with_band\(\{...\}\) of a multiband compressor lists a spec for every band", alone; its control compiles
+  ok      spec_bands_short_in_two_braces: refused with "catedyn: with_band\(\{...\}\) of a multiband compressor lists a spec for every band", alone; its control compiles
+  ok      spec_crossovers_short: refused with "catedyn: with_crossover\(\{...\}\) of a multiband compressor lists every crossover, one fewer than its bands", alone; its control compiles
+  ok      spec_crossovers_short_in_two_braces: refused with "catedyn: with_crossover\(\{...\}\) of a multiband compressor lists every crossover, one fewer than its bands", alone; its control compiles
+  ok      spec_one_band_in_two_braces: refused with "catedyn: with_band\(\{...\}\) of a multiband compressor lists a spec for every band", alone; its control compiles
   ok      steps_from_designs_with_a_ramp: refused with "catedyn: a multiband compressor that steps takes no ramp", alone; its control compiles
   ok      steps_from_table_with_a_ramp: refused with "catedyn: a multiband compressor that steps takes no ramp", alone; its control compiles
   ok      steps_with_a_ramp: refused with "catedyn: a multiband compressor that steps takes no ramp", alone; its control compiles
-  ok      table_not_a_design: refused with "constant expression|non-.?constexpr"; its control compiles
+  ok      table_not_a_design: refused with "constant expression|non-.?constexpr", errors printed: 1; its control compiles
 == Ubuntu clang version 18.1.3 (1ubuntu1)
-  ok      band_by_its_type: refused with "this each_band<> has more than one band of type T or named T: reach it by position"; its control compiles
-  ok      band_from_the_chain: refused with "has no stage of type T"; its control compiles
-  ok      band_past_the_last: refused with "this each_band<> has fewer bands"; its control compiles
-  ok      design_past_512_bytes: refused with "a crossover's design is at most 512 bytes"; its control compiles
+  ok      band_by_its_type: refused with "than one band of type T, named T, or holding a T or a stage named T: reach it by position", errors printed: 2; its control compiles
+  ok      band_from_the_chain: refused with "has no stage of type T", errors printed: 2; its control compiles
+  ok      band_past_the_last: refused with "this each_band<> has fewer bands", errors printed: 2; its control compiles
+  ok      design_past_512_bytes: refused with "a crossover's design is at most 512 bytes", errors printed: 5; its control compiles
   ok      designer_format_fixed: refused with "catedyn: a multiband compressor runs in float or double; q15, q31 and Q4.27 wait", alone; its control compiles
   ok      designer_no_channel: refused with "catedyn: a multiband compressor has at least one channel", alone; its control compiles
   ok      designer_one_band: refused with "catedyn: a multiband compressor has 2 to 16 bands", alone; its control compiles
@@ -50,18 +65,33 @@
   ok      ramps_from_spec_without_a_length: refused with "catedyn: .* takes its ramps. length: write from_spec\(spec, ramp_frames\); 0 jumps", alone; its control compiles
   ok      ramps_from_table_without_a_length: refused with "catedyn: .* takes its ramps. length: write from_table\(g, numbers, bands, ramp_frames\); 0 jumps", alone; its control compiles
   ok      ramps_set_a_filter_alone: refused with "sketch: a crossover that ramps takes its ramp.s length: write \{filter, ramp_frames\}; 0 jumps", alone; its control compiles
-  ok      reductions_of_no_reading: refused with "catedyn: reductions\(\) reads bands that are each a compressor, a limiter, an expander or a gate", alone; its control compiles
-  ok      set_band_in_a_parallel: refused with "catedyn: set_band\(\) and reductions\(\) are of a chain that holds .* a parallel, is passed itself", alone; its control compiles
+  ok      reductions_of_a_state_that_names_no_chain: refused with "catedyn: reductions\(state\) is given the state of a chain, .* write reductions<T>\(state\)", alone; its control compiles
+  ok      reductions_of_a_steady: refused with "has none: one inside a parallel or another holder is read from its own state", alone; its control compiles
+  ok      reductions_of_channels_apart: refused with "has none: one inside a parallel or another holder is read from its own state", alone; its control compiles
+  ok      reductions_of_no_multiband: refused with "catedyn: reductions\(\) is of a chain that holds a multiband", alone; its control compiles
+  ok      reductions_of_no_reading: refused with "catedyn: reductions\(\) reads one stage of every band, .* and band `Band` has none", alone; its control compiles
+  ok      reductions_of_two_multibands: refused with "two multibands: reductions\(\) .*write reductions<T>\(chain_type::stage_state<I>\(state\)\)", alone; its control compiles
+  ok      reductions_of_two_readings: refused with "reads one stage of a band, and band `Band` has more than one with a reading: read each", alone; its control compiles
+  ok      set_band_beside_a_dry_level: refused with "in band `Band` it sets none: .* a stage inside a parallel or another holder, is set by its place", alone; its control compiles
+  ok      set_band_in_a_parallel: refused with "catedyn: set_band\(\) is of a chain that holds a multiband, .* a parallel, is passed itself", alone; its control compiles
   ok      set_band_of_a_const_chain: refused with "catedyn: set_band\(\) changes the chain it is given, and this one is const", alone; its control compiles
-  ok      set_band_of_another_format: refused with "catedyn: set_band\(\) sets whichever band its number says", alone; its control compiles
-  ok      set_band_of_no_multiband: refused with "catedyn: set_band\(\) and reductions\(\) are of a chain that holds a multiband", alone; its control compiles
-  ok      set_band_of_two_multibands: refused with "catedyn: a chain of two multibands", alone; its control compiles
-  ok      set_band_of_unlike_bands: refused with "catedyn: set_band\(\) sets whichever band its number says", alone; its control compiles
-  ok      set_band_past_the_last: refused with "constant expression|non-.?constexpr"; its control compiles
+  ok      set_band_of_a_stage_and_a_steady: refused with "catedyn: set_band\(\) sets one stage of a band, and in band `Band` this type of design sets more than one", alone; its control compiles
+  ok      set_band_of_another_format: refused with "in band `Band` it sets none: a compressor is set by compressor_design<W>, W the format it runs in", alone; its control compiles
+  ok      set_band_of_no_multiband: refused with "catedyn: set_band\(\) is of a chain that holds a multiband", alone; its control compiles
+  ok      set_band_of_two_multibands: refused with "catedyn: a chain of two multibands: set_band\(\) .*write set_band\(catenae::stage<I>\(chain\), band, design\)", alone; its control compiles
+  ok      set_band_of_two_stages: refused with "catedyn: set_band\(\) sets one stage of a band, and in band `Band` this type of design sets more than one", alone; its control compiles
+  ok      set_band_of_unlike_bands: refused with "catedyn: set_band\(\) sets whichever band its number says, .* in band `Band` it sets none", alone; its control compiles
+  ok      set_band_past_the_last: refused with "constant expression|non-.?constexpr", errors printed: 1; its control compiles
   ok      seventeen_bands: refused with "catedyn: a multiband compressor has 2 to 16 bands", alone; its control compiles
-  ok      spec_band_past_the_last: refused with "constant expression|non-.?constexpr"; its control compiles
+  ok      spec_band_of_six_numbers: refused with "ambiguous", alone; its control compiles
+  ok      spec_band_past_the_last: refused with "constant expression|non-.?constexpr", errors printed: 1; its control compiles
+  ok      spec_bands_short: refused with "catedyn: with_band\(\{...\}\) of a multiband compressor lists a spec for every band", alone; its control compiles
+  ok      spec_bands_short_in_two_braces: refused with "catedyn: with_band\(\{...\}\) of a multiband compressor lists a spec for every band", alone; its control compiles
+  ok      spec_crossovers_short: refused with "catedyn: with_crossover\(\{...\}\) of a multiband compressor lists every crossover, one fewer than its bands", alone; its control compiles
+  ok      spec_crossovers_short_in_two_braces: refused with "catedyn: with_crossover\(\{...\}\) of a multiband compressor lists every crossover, one fewer than its bands", alone; its control compiles
+  ok      spec_one_band_in_two_braces: refused with "catedyn: with_band\(\{...\}\) of a multiband compressor lists a spec for every band", alone; its control compiles
   ok      steps_from_designs_with_a_ramp: refused with "catedyn: a multiband compressor that steps takes no ramp", alone; its control compiles
   ok      steps_from_table_with_a_ramp: refused with "catedyn: a multiband compressor that steps takes no ramp", alone; its control compiles
   ok      steps_with_a_ramp: refused with "catedyn: a multiband compressor that steps takes no ramp", alone; its control compiles
-  ok      table_not_a_design: refused with "constant expression|non-.?constexpr"; its control compiles
+  ok      table_not_a_design: refused with "constant expression|non-.?constexpr", errors printed: 1; its control compiles
 every case is refused as expected, and every control compiles

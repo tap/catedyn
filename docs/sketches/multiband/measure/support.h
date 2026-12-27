@@ -5,7 +5,8 @@
 /// phase in an output, a response from an impulse, and the shapes the design promises.
 ///
 /// Throwaway (docs/sketches/multiband). Everything is at 48 kHz, in buffers of 64 frames unless a table
-/// says otherwise, contraction off and subnormals flushed.
+/// says otherwise, contraction off and subnormals flushed. A table at another rate gives each frequency
+/// through `at_rate()` and each time as so many frames there: the chain knows neither hertz nor seconds.
 
 #ifndef MB_MEASURE_SUPPORT_H
 #define MB_MEASURE_SUPPORT_H
@@ -58,6 +59,7 @@ namespace mb_measure {
     class player {
       public:
         using value                         = typename Chain::input_port::value_type;
+        using out_value                     = typename Chain::output_port::value_type; // a convert's is its own
         static constexpr std::size_t in_ch  = Chain::input_port::values_per_frame;
         static constexpr std::size_t out_ch = Chain::output_port::values_per_frame;
 
@@ -69,27 +71,27 @@ namespace mb_measure {
 
         /// The output of `in`, in buffers of `buffer` frames, `before(frame)` called ahead of each.
         template <typename Before>
-        std::vector<value> run(const std::vector<value>& in, std::size_t buffer, Before before) {
-            const std::size_t  frames = in.size() / in_ch;
-            std::vector<value> out(frames * out_ch);
+        std::vector<out_value> run(const std::vector<value>& in, std::size_t buffer, Before before) {
+            const std::size_t      frames = in.size() / in_ch;
+            std::vector<out_value> out(frames * out_ch);
             for (std::size_t at = 0; at < frames; at += buffer) {
                 before(at);
                 const std::size_t n = std::min(buffer, frames - at);
                 static_cast<void>(chain.process(*m_memory,
                                                 catenae::span<const value>(in.data() + at * in_ch, n * in_ch),
-                                                catenae::span<value>(out.data() + at * out_ch, n * out_ch)));
+                                                catenae::span<out_value>(out.data() + at * out_ch, n * out_ch)));
             }
             return out;
         }
 
-        std::vector<value> run(const std::vector<value>& in, std::size_t buffer = k_buffer) {
+        std::vector<out_value> run(const std::vector<value>& in, std::size_t buffer = k_buffer) {
             return run(in, buffer, [](std::size_t) {});
         }
 
         /// The tail, to its end.
-        std::vector<value> flush(catenae::tail which) {
-            std::vector<value> out;
-            std::vector<value> part(k_buffer * out_ch);
+        std::vector<out_value> flush(catenae::tail which) {
+            std::vector<out_value> out;
+            std::vector<out_value> part(k_buffer * out_ch);
             while (chain.flush_remaining(m_memory->state, which) != 0) {
                 const std::size_t n = chain.flush(*m_memory, part, which);
                 out.insert(out.end(), part.begin(), part.begin() + static_cast<std::ptrdiff_t>(n * out_ch));
@@ -190,6 +192,42 @@ namespace mb_measure {
             weight += w;
         }
         return sum * 2.0 / weight;
+    }
+
+    /// The frequency that is at 48 kHz what `hz` is at `rate`: the same cycles per sample.
+    inline double at_rate(double hz, double rate) {
+        return hz * k_rate / rate;
+    }
+
+    /// A square of `amplitude`, its first half up.
+    template <typename S>
+    std::vector<S> square(double hz, double amplitude, std::size_t frames) {
+        std::vector<S> v(frames);
+        for (std::size_t f = 0; f < frames; ++f) {
+            const bool up = std::fmod(hz / k_rate * static_cast<double>(f) + 1e-7, 1.0) < 0.5;
+            v[f]          = static_cast<S>(up ? amplitude : -amplitude);
+        }
+        return v;
+    }
+
+    /// A signal driven `by_db` into a clip at `at`.
+    template <typename S>
+    std::vector<S> clipped(std::vector<S> v, double by_db, double at) {
+        const double gain = level(by_db);
+        for (S& x : v) {
+            x = static_cast<S>(std::clamp(static_cast<double>(x) * gain, -at, at));
+        }
+        return v;
+    }
+
+    /// The level of a signal from frame `from`, dB of its RMS.
+    template <typename S>
+    double rms_db(const std::vector<S>& v, std::size_t from = 0) {
+        double s = 0.0;
+        for (std::size_t i = from; i < v.size(); ++i) {
+            s += static_cast<double>(v[i]) * static_cast<double>(v[i]);
+        }
+        return 10.0 * std::log10(s / static_cast<double>(v.size() - from));
     }
 
     template <typename S>
@@ -370,6 +408,12 @@ namespace mb_measure {
                                      catedyn::compressor_design<S>::from_spec(spec).value());
         }
     };
+
+    /// One compressor of a spec, as a chain, to run beside.
+    template <typename S = double>
+    auto alone(const compressor_spec& each) {
+        return catenae::chain(catedyn::compressor<S, 1>::from_spec(each).value());
+    }
 
     /// The bands' centres: the geometric means of neighbouring crossovers, the outer two an octave and a half
     /// past the outer crossovers, below 0.4 of the rate.

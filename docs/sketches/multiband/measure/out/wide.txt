@@ -1,0 +1,98 @@
+One spec in every band beside one compressor, 48 kHz
+
+A. One `compressor_spec{}`, 4:1 above -18 dB, in every band at the default's crossovers beside one compressor
+   of it, 96,000 frames: the one's mean reading and the most reduced band's; by how much the RMS falls with
+   the one and with the bands; and how much more it falls with the bands. dB. The noise is pink, -18.00 dBFS
+   RMS before it is driven into a clip at 0.5.
+
+                                     bands       one   band      falls:  bands     more
+   pink noise                        2 LR4     6.43   3.97      6.42   3.60    -2.82
+   pink noise                        3 LR4     6.43   2.87      6.42   2.37    -4.05
+   pink noise                        5 LR4     6.43   2.07      6.42   0.97    -5.45
+   pink noise                        3 LR8     6.43   2.96      6.42   2.57    -3.85
+   pink noise, 6 dB into a clip      2 LR4     8.86   7.25      8.86   7.20    -1.66
+   pink noise, 6 dB into a clip      3 LR4     8.86   6.15      8.86   5.92    -2.94
+   pink noise, 6 dB into a clip      5 LR4     8.86   5.26      8.86   4.01    -4.85
+   pink noise, 6 dB into a clip      3 LR8     8.86   6.34      8.86   6.18    -2.68
+   pink noise, 12 dB                 2 LR4     8.98  10.56      8.98   9.17    +0.19
+   pink noise, 12 dB                 3 LR4     8.98   9.42      8.98   8.19    -0.79
+   pink noise, 12 dB                 5 LR4     8.98   8.17      8.98   6.37    -2.61
+   pink noise, 12 dB                 3 LR8     8.98   9.92      8.98   8.53    -0.44
+   pink noise, 18 dB                 2 LR4     8.98  12.60      8.98  10.16    +1.18
+   pink noise, 18 dB                 3 LR4     8.98  11.76      8.98   9.34    +0.36
+   pink noise, 18 dB                 5 LR4     8.98  10.91      8.98   7.59    -1.40
+   pink noise, 18 dB                 3 LR8     8.98  12.13      8.98   9.70    +0.71
+   a square of 100 Hz at 0.5         2 LR4     8.98  12.01      8.98   9.82    +0.83
+   a square of 100 Hz at 0.5         3 LR4     8.98   9.71      8.98   9.66    +0.68
+   a square of 100 Hz at 0.5         5 LR4     8.98   9.65      8.98   8.02    -0.96
+   a square of 100 Hz at 0.5         3 LR8     8.98  10.61      8.98  10.08    +1.10
+   a square of 400 Hz at 0.9         2 LR4    12.81  16.21     12.81  13.95    +1.14
+   a square of 400 Hz at 0.9         3 LR4    12.81  13.92     12.81  11.32    -1.49
+   a square of 400 Hz at 0.9         5 LR4    12.81  12.69     12.81  10.40    -2.42
+   a square of 400 Hz at 0.9         3 LR8    12.81  14.95     12.81  11.72    -1.09
+   a square of 1 kHz at 0.9          2 LR4    12.81  15.10     12.81  12.53    -0.28
+   a square of 1 kHz at 0.9          3 LR4    12.81  15.32     12.81  14.63    +1.82
+   a square of 1 kHz at 0.9          5 LR4    12.81  13.02     12.81  10.02    -2.79
+   a square of 1 kHz at 0.9          3 LR8    12.81  14.57     12.81  13.87    +1.06
+   a tone of 55 Hz, 6 dB into a clip 2 LR4     8.96   9.05      8.96   9.05    +0.09
+   a tone of 55 Hz, 6 dB into a clip 3 LR4     8.96   9.26      8.96   9.15    +0.19
+   a tone of 55 Hz, 6 dB into a clip 5 LR4     8.96   9.47      8.96   8.78    -0.18
+   a tone of 55 Hz, 6 dB into a clip 3 LR8     8.96   9.43      8.96   9.39    +0.43
+
+B. Squares of 0.9 from 40 Hz to 19.3 kHz, a twelfth of an octave apart, the same specs: the most by which the RMS
+   falls more with the bands than with one compressor, and the most by which a band reads over the one. dB.
+
+   bands          falls more             a band reads more
+   2 LR4          4.00 ( 3044 Hz)        5.37 ( 1918 Hz)
+   3 LR4          2.50 (12177 Hz)        3.90 ( 6451 Hz)
+   4 LR4          1.54 (12177 Hz)        3.01 ( 8611 Hz)
+   5 LR4          1.40 (12177 Hz)        3.13 (14482 Hz)
+   6 LR4          1.38 (12177 Hz)        3.44 (13669 Hz)
+   2 LR8          4.94 ( 2712 Hz)        5.15 ( 3620 Hz)
+   3 LR8          2.93 ( 4833 Hz)        4.06 ( 4833 Hz)
+   5 LR8          1.96 ( 8127 Hz)        3.72 (18246 Hz)
+
+C. The order and the level: a tone at the centre of each inner band of the default's five, 1.66 octaves wide,
+   4:1, by how far it is over the threshold: how much less it is reduced than by one compressor, by the closed
+   form and run, dB. The louder tone has its neighbours' skirts over the threshold too.
+
+                       6 dB          12 dB         18 dB         24 dB         36 dB
+   LR4,    316 Hz     1.90  1.90    3.18  3.18    4.98  4.97    6.19  6.18    6.19  6.20
+   LR4,   1000 Hz     1.89  1.89    3.16  3.16    4.96  4.95    6.18  6.18    6.19  6.19
+   LR4,   3162 Hz     1.79  1.79    3.01  3.00    4.73  4.72    6.15  6.14    6.20  6.20
+   LR8,    316 Hz     0.24  0.24    0.43  0.43    0.73  0.74    1.22  1.22    3.14  3.13
+   LR8,   1000 Hz     0.24  0.24    0.42  0.42    0.72  0.72    1.21  1.21    3.10  3.10
+   LR8,   3162 Hz     0.21  0.20    0.37  0.36    0.63  0.63    1.05  1.05    2.74  2.73
+
+D. How wide a crossover's own dip is: two bands alike, 4:1: the octaves over which a tone is less reduced by
+   1 dB or more, by the closed form over the stage's own shares, by how far it is over the threshold.
+
+                        6 dB     12 dB     24 dB     36 dB
+   LR4,    100 Hz       1.70      2.16      2.97      3.74
+   LR8,    100 Hz       0.86      1.08      1.48      1.87
+   LR4,   1000 Hz       1.70      2.15      2.96      3.72
+   LR8,   1000 Hz       0.85      1.07      1.48      1.87
+   LR4,   5000 Hz       1.56      1.97      2.66      3.27
+   LR8,   5000 Hz       0.79      1.00      1.37      1.71
+   LR4,  10000 Hz       1.23      1.55      2.09      2.57
+   LR8,  10000 Hz       0.63      0.80      1.08      1.35
+   LR4,  16000 Hz       0.72      0.93      1.31      1.68
+   LR8,  16000 Hz       0.36      0.45      0.63      0.80
+
+E. A tone at a simple fraction of the rate meets the same few places of its cycle for ever, so its samples can
+   miss its peak, and the bands turn its phase: two bands alike, 4:1 above -18 dB, a tone of peak -6 dBFS, the
+   most of 16 phases and of 17 crossovers within half an octave by which it is less reduced than by one
+   compressor, dB, and the same 0.03 % away from the fraction. The bound of the levels heard is 4.52 dB.
+
+                                              crossing at  less reduced    0.03 % off
+   LR4, 1/3  of the rate,  16000 Hz at 48 kHz     14672       5.30            4.33
+   LR4, 1/4  of the rate,  12000 Hz at 48 kHz     13086       6.15            4.37
+   LR4, 1/5  of the rate,   9600 Hz at 48 kHz      8803       4.80            4.47
+   LR4, 1/6  of the rate,   8000 Hz at 48 kHz      7025       5.19            4.39
+   LR4, 1/8  of the rate,   6000 Hz at 48 kHz      5269       4.95            4.44
+   LR4, 1/10 of the rate,   4800 Hz at 48 kHz      5466       4.76            4.46
+   LR4, 1/12 of the rate,   4000 Hz at 48 kHz      4362       4.71            4.49
+   LR4, 2/5  of the rate,  19200 Hz at 48 kHz     18386       4.67            4.40
+   LR8, 1/4  of the rate,  12000 Hz at 48 kHz     11491       5.63            4.38
+   LR8, 1/6  of the rate,   8000 Hz at 48 kHz      8354       5.35            4.44
+

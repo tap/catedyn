@@ -67,8 +67,9 @@ D. A tone at the crossover of two bands alike, 1 kHz: how much less it is reduce
 
    The two are at most 0.01 dB apart.
 
-E. How wide it is, by the closed form: two bands alike crossing at 1 kHz, 12 dB over a hard knee: the
-   octaves about the crossover over which a tone is reduced by at least so much less than by one.
+E. How wide it is, by the closed form: two bands alike crossing at 1 kHz, the tone 12 dB over a hard
+   knee: the octaves about the crossover over which a tone is reduced by at least so much less than by one
+   (out/wide.txt, D, at other corners and levels).
 
    ratio    order    the most   1 dB less   0.5 dB less   0.1 dB less
      2:1      LR4        3.01         1.73          2.29          3.48
@@ -78,18 +79,19 @@ E. How wide it is, by the closed form: two bands alike crossing at 1 kHz, 12 dB 
    inf:1      LR4        6.02         2.48          3.01          4.17
    inf:1      LR8        6.02         1.24          1.51          2.10
 
-F. How near its own compressor a band's middle is, by the closed form: the middle of three bands alike, 4:1,
-   12 dB over a hard knee, about 1 kHz, by its width in octaves: how much less a tone at its centre is
-   reduced than by one compressor, dB.
+F. How near its own compressor a band's middle is, by the closed form: the middle of three bands alike, 4:1, a
+   hard knee, about 1 kHz, by its width in octaves and how far the tone is over the threshold: how much less a
+   tone at its centre is reduced than by one compressor, dB.
 
-   octaves    LR4    LR8
-      0.50   6.86   5.60
-      1.00   5.60   2.21
-      1.66   3.17   0.42
-      2.00   2.21   0.17
-      3.00   0.64   0.01
-      4.00   0.16   0.00
-      5.00   0.04   0.00
+              12 dB over      24 dB over      36 dB over
+   octaves    LR4    LR8      LR4    LR8      LR4    LR8
+      0.50   6.86   5.60     7.09   6.83     7.09   6.83
+      1.00   5.60   2.21     6.83   5.44     6.83   5.78
+      1.66   3.17   0.42     6.18   1.21     6.18   3.11
+      2.00   2.21   0.17     5.43   0.49     5.78   1.35
+      3.00   0.64   0.01     1.80   0.03     4.41   0.09
+      4.00   0.16   0.00     0.48   0.00     1.32   0.01
+      5.00   0.04   0.00     0.12   0.00     0.34   0.00
 
 G. The most any tone is reduced less than by one compressor, the bands alike, 4:1, a hard knee, by how far
    the tone is over the threshold: the worst of 120 tones a twelfth of an octave apart from 20 Hz, by the

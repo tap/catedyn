@@ -244,7 +244,62 @@ namespace {
         std::printf("\n");
     }
 
+    /// The most a limiter's reading is short of the gain in the frames it looks ahead, after a ceiling `by` dB lower
+    /// than -3 dB: over 120 places of the change in a signal, no release.
+    template <typename Stage, typename Signal>
+    double short_by(double by, Signal signal) {
+        const auto        high = catedyn::limiter_spec{}.with_threshold_db(-3.0).with_release_frames(0.0);
+        const auto        from = Stage::from_spec(high).value();
+        const auto        goal = Stage::from_spec(high.with_threshold_db(-3.0 - by)).value().design();
+        const std::size_t late = from.tail_frames();
+        double            most = 0.0;
+        for (std::size_t change = 480; change < 600; ++change) {
+            player<catenae::chain<Stage>> p{catenae::chain<Stage>(from)};
+            std::vector<double>           in(change);
+            for (std::size_t f = 0; f < change; ++f) {
+                in[f] = signal(f);
+            }
+            static_cast<void>(p.run(in));
+            catenae::apply_design<0>(p.chain, goal);
+            for (std::size_t f = change; f < change + late; ++f) {
+                in.push_back(signal(f));
+                const double out = p.run({in.back()}).front();
+                const double read =
+                    catedyn_sketch::reduction_db<Stage>(catenae::chain<Stage>::template stage_state<0>(p.state()));
+                most = std::max(most, -db(std::fabs(out / in[f - late])) - read);
+            }
+        }
+        return most;
+    }
+
+    template <std::size_t Lookahead>
+    void short_rows() {
+        using plain      = catedyn::limiter<double, 1, Lookahead>;
+        using tall       = catedyn::limiter<double, 1, Lookahead, catedyn::peak::true_peak>;
+        const auto click = [](std::size_t f) { return f % 60 == 0 ? 1.7 : 0.05; };
+        const auto steps = [](std::size_t f) { return f / 30 % 2 != 0 ? 1.5 : 0.05; };
+        for (const double by : {3.0, 12.0, 24.0}) {
+            std::printf("   %7lu   %7.0f      %8.4f %8.4f      %8.4f %8.4f\n", count(Lookahead), by,
+                        short_by<plain>(by, click), short_by<plain>(by, steps), short_by<tall>(by, click),
+                        short_by<tall>(by, steps));
+        }
+    }
+
+    void section_lowered() {
+        std::printf(
+            "E. The limiter's reading after a ceiling lowered by a new design: the most it is short of the gain over the\n"
+            "   frames it looks ahead, dB, over 120 places of the change, no release, for a click every 60 frames and for\n"
+            "   steps of 30: near all that the ceiling moved, at either peak and any look-ahead, and never more.\n\n"
+            "                              sample peak            true peak\n"
+            "   frames    lowered dB      click    steps         click    steps\n");
+        short_rows<12>();
+        short_rows<48>();
+        short_rows<120>();
+        std::printf("\n");
+    }
+
 } // namespace
+
 
 int main() {
     example::flush_subnormals_on_this_thread();
@@ -253,5 +308,6 @@ int main() {
     section_after();
     section_compressed();
     section_compressed_and_limited();
+    section_lowered();
     return 0;
 }

@@ -162,14 +162,16 @@ namespace {
     void section_programme() {
         std::printf(
             "C. Pink noise of -18 dBFS RMS, ten seconds, through the default spec (-18 dB, 4:1 in every band): what each\n"
-            "   band hears and does. A band hears its own band's level, which is under the whole's: a wideband threshold\n"
-            "   in every band compresses less than it did over the whole.\n\n");
+            "   band hears and does. A band hears its own band's level, which under noise is less than the whole's, so a\n"
+            "   wideband threshold in every band compresses noise less than it did over the whole; a square or a clipped\n"
+            "   programme it can compress more (out/wide.txt, A and B).\n\n");
         programme<2>();
         programme<3>();
         programme<5>();
     }
 
 } // namespace
+
 
 int main() {
     example::flush_subnormals_on_this_thread();

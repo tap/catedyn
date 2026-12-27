@@ -17,20 +17,24 @@
 ///   the stage wrote, which came in its latency earlier; a peak in the line is not in it yet. What
 ///   the last hold takes at the ceiling is left out: a few last bits under one design, and after a
 ///   design with a lower ceiling up to all the ceiling moved by, for the stage's latency, while the
-///   frames levelled for the old one leave the line.
+///   frames levelled for the old one leave the line, in either form of the peak.
 ///
 /// Positive is a cut and 0 is none. After a reset it is 0 for a compressor and a limiter, and the
 /// range for an expander and a gate, which rest closed. A call of no frame and a new design leave it. It
 /// is read between calls on the chain's thread, and a reduction shorter than a buffer may pass unread
 /// (MC13).
 ///
-/// An infinite sample is held as the detector holds it: a compressor's number is infinite until a
-/// reset, a limiter's falls from above 1,000 dB at its release, and an expander and a gate open on it.
-/// A detector takes a NaN as silence, so the number then says nothing of an output that is not one.
-/// `sanitize` ahead of the chain prevents both.
+/// An infinite sample is held as the detector holds it. A compressor's number is infinite until a reset
+/// where its ratio is above 1 and its attack or its release above 0; at a ratio of 1, or with both times
+/// 0, the infinity is over in its frame. A limiter's falls from above 1,000 dB at its release. An
+/// expander and a gate open on it, but behind a recursive filter in the detector (`detect::input<F>`)
+/// they shut, and read their range, until a reset. A detector takes a NaN as silence, so the number
+/// says nothing of an output that is not a number. `sanitize` ahead of the chain prevents all of it.
 ///
 /// `double` for a stage in `double` and `float` for every other, so reading one links no software
-/// `double`; on a core with no FPU it is a software `float` multiply.
+/// `double`; on a core with no FPU it is a software `float` multiply. In `float` it is within 5e-6 dB
+/// of the gain at 40 dB. In fixed point it is finer than the gain past some 100 dB: in q31 a range of
+/// 120 dB reads 120.000 and cuts 120.012, and at 170 the output is 0.
 
 #ifndef CATEDYN_SKETCH_REDUCTION_H
 #define CATEDYN_SKETCH_REDUCTION_H

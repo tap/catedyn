@@ -4,9 +4,9 @@
 
     python3 -B table.py          prints them and writes out/tables.txt; 1 where a check fails
 
-Throwaway (docs/sketches/multiband/count). A cost is a row's count less its harness row's, over its
-frames. The checks: every row that must print another's output does, the row made as catenae's sketch's
-mb_comp_steps_b3 among them, and every image ran."""
+Throwaway (docs/sketches/multiband/count). A cost is a row's count less its harness row's of the same build,
+over its frames. The checks: every row that must print another's output does, the row made as catenae's
+sketch's mb_comp_steps_b3 among them, and every image ran."""
 
 import json
 import os
@@ -38,19 +38,22 @@ def read(name, key=None):
 
 
 counts = {k: read(HERE / "out" / f"counts-{k}.json", k)[k] for k in KEYS}
+small = {k: read(HERE / "out" / f"small-{k}.json", k)[k] for k in KEYS}
+left_small = {k: read(HERE / "out" / f"left-small-{k}.json", k)[k] for k in KEYS}
 images = {k: read(HERE / "out" / f"images-{k}.json", k) for k in BOARDS}
+probes = {k: read(HERE / "out" / f"probes-{k}.json", k)[k] for k in BOARDS}
 baselines = read(CATEDYN / "bench" / "baselines.json")
 sketch = {k: read(CATENAE / "docs/sketches/multiband/bench/out" / f"counts-{k}.json")[k] for k in KEYS}
 
 
-def insns(key, row):
-    return counts[key][row]["insns"] if row in counts[key] else None
+def insns(key, row, of=counts):
+    return of[key][row]["insns"] if row in of[key] else None
 
 
-def frame(key, row, harness, frames=64):
-    if insns(key, row) is None:
+def frame(key, row, harness, frames=64, of=counts):
+    if insns(key, row, of) is None:
         return None
-    return (insns(key, row) - insns(key, harness)) / (CALLS * frames)
+    return (insns(key, row, of) - insns(key, harness, of)) / (CALLS * frames)
 
 
 def show(value, form="{:.1f}"):
@@ -70,12 +73,15 @@ def named(function):
 
 
 def same(a, b):
-    for k in KEYS:
-        if a in counts[k] and counts[k][a]["checksum"] != counts[k][b]["checksum"]:
-            failures.append(f"{k}: {a} and {b} print different checksums")
+    for build, of in (("Release", counts), ("MinSizeRel", small)):
+        for k in KEYS:
+            if a in of[k] and of[k][a]["checksum"] != of[k][b]["checksum"]:
+                failures.append(f"{k}, {build}: {a} and {b} print different checksums")
 
 
-out("The multiband compressor, counted (table.py). No Hexagon: there is no toolchain for it here.")
+out("The multiband compressor, counted (table.py). No Hexagon: there is no toolchain for it here. Sections 1 to 9 and")
+out("12 count Release, -O3, as the ratchet does; 10, 13 and 15 are of MinSizeRel, -Os, as catedyn's boards and sizes are")
+out("built; 14 has both.")
 out()
 
 # --- 1 -----------------------------------------------------------------------------------------------
@@ -126,7 +132,9 @@ chains = [
     ("3 bands LR8, every band at rest", "mb3_o8_quiet", Q),
     ("3 bands LR8, redesign::ramps at rest, compressing", "mb3_o8_ramps_rest", H),
     ("3 bands LR4, mono, compressing", "mb3_mono", "harness_mono"),
+    ("   redesign::ramps at rest", "mb3_mono_ramps_rest", "harness_mono"),
     ("5 bands LR4, mono, compressing", "mb5_mono", "harness_mono"),
+    ("   redesign::ramps at rest", "mb5_mono_ramps_rest", "harness_mono"),
 ]
 beside = [
     ("crossover | band_sum, 3 bands LR4", "sum3_loud", H),
@@ -144,8 +152,14 @@ beside = [
     ("one compressor, mono", "comp_mono", "harness_mono"),
 ]
 for name in ("mb3", "mb5"):
-    for reach in ("place", "number", "read"):
+    for reach in ("place", "number", "read", "hops"):
         same(f"{name}_{reach}", f"{name}_loud")
+        same(f"{name}_gain_{reach}", f"{name}_loud")
+    for reach in ("gain_mute_place", "gain_mute_number", "gain_loud"):
+        same(f"{name}_{reach}", f"{name}_loud")
+    same(f"{name}_gain_quiet", f"{name}_quiet")
+    same(f"{name}_mono_ramps_rest", f"{name}_mono")
+same("mb3_mono_n1_ramps_rest", "mb3_mono_n1")
 for name in ("mb3_loud", "mb3_ramps_rest", "mb3_const", "mb5_loud", "mb5_ramps_rest", "mb5_const", "mb3_o8_loud",
              "mb3_o8_ramps_rest", "mb3_n1", "mb3_n1_ramps_rest"):
     same(f"{name}_one", name)
@@ -157,7 +171,7 @@ for a, b in [("mb3_const_nofuse", "mb3_steps_nofuse"), ("mb5_const_nofuse", "mb5
              ("mb3_ramps_rest", "mb3_loud"), ("mb5_ramps_rest", "mb5_loud"), ("mb3_o8_ramps_rest", "mb3_o8_loud"), ("mb3_n1_ramps_rest", "mb3_n1"),
              ("comp_const", "comp_loud")]:
     same(a, b)
-out("2. Instructions a frame, stereo but where said, float, calls of 64 frames, less the harness")
+out("2. Instructions a frame, Release, stereo but where said, float, calls of 64 frames, less the harness")
 out()
 table([(n, [show(frame(k, r, h)) for k in KEYS]) for n, r, h in chains], "the chain")
 table([(n, [show(frame(k, r, h)) for k in KEYS]) for n, r, h in beside], "beside it")
@@ -172,8 +186,8 @@ out("   make-up a gain at rest is 1")
 out()
 
 
-def ratio(a, ha, b, hb, frames=64):
-    return [show(100 * (frame(k, a, ha, frames) / frame(k, b, hb, frames) - 1), "{:+.1f}%") for k in KEYS]
+def ratio(a, ha, b, hb, frames=64, of=counts):
+    return [show(100 * (frame(k, a, ha, frames, of) / frame(k, b, hb, frames, of) - 1), "{:+.1f}%") for k in KEYS]
 
 
 table([
@@ -190,6 +204,8 @@ table([
     ("3 bands LR4: ramps at rest over steps", ratio("mb3_ramps_rest", H, "mb3_loud", H)),
     ("5 bands LR4: ramps at rest over steps", ratio("mb5_ramps_rest", H, "mb5_loud", H)),
     ("3 bands LR8: ramps at rest over steps", ratio("mb3_o8_ramps_rest", H, "mb3_o8_loud", H)),
+    ("3 bands LR4, mono: ramps at rest over steps", ratio("mb3_mono_ramps_rest", "harness_mono", "mb3_mono", "harness_mono")),
+    ("5 bands LR4, mono: ramps at rest over steps", ratio("mb5_mono_ramps_rest", "harness_mono", "mb5_mono", "harness_mono")),
     ("3 bands LR4: a constant over it hidden", ratio("mb3_const", H, "mb3_loud", H)),
     ("5 bands LR4: a constant over it hidden", ratio("mb5_const", H, "mb5_loud", H)),
     ("one compressor: a constant over it hidden", ratio("comp_const", H, "comp_loud", H)),
@@ -230,18 +246,21 @@ table([(n, [show(frame(k, "comp_" + r, "harness_" + r)) for k in KEYS]) for n, r
     ("in the knee", "knee"), ("above it, one level", "above"), ("above it, noise", "loud")]])
 
 # --- 5 -----------------------------------------------------------------------------------------------
-out("5. Where it goes: the holder with its compressors, in place (the chain less crossover | band_sum), a stereo frame")
+out("5. Where it goes: the holder with its compressors, in place (the chain less crossover | band_sum), a frame,\n   stereo but where said")
 out()
 rows = []
-for name, chain, split, bands in [("3 bands LR4", "mb3_loud", "sum3_loud", 3), ("5 bands LR4", "mb5_loud", "sum5_loud", 5),
-                                  ("3 bands LR8", "mb3_o8_loud", "sum3_o8_loud", 3)]:
-    held = {k: frame(k, chain, H) - frame(k, split, H) for k in KEYS}
+for name, chain, split, one, h, bands in [("3 bands LR4", "mb3_loud", "sum3_loud", "comp_loud", H, 3),
+                                          ("5 bands LR4", "mb5_loud", "sum5_loud", "comp_loud", H, 5),
+                                          ("3 bands LR8", "mb3_o8_loud", "sum3_o8_loud", "comp_loud", H, 3),
+                                          ("3 bands LR4, mono", "mb3_mono", "sum3_mono", "comp_mono", "harness_mono", 3),
+                                          ("5 bands LR4, mono", "mb5_mono", "sum5_mono", "comp_mono", "harness_mono", 5)]:
+    held = {k: frame(k, chain, h) - frame(k, split, h) for k in KEYS}
     rows.append((f"{name}: in place", [show(held[k]) for k in KEYS]))
-    rows.append(("   as a part of the chain", [show(100 * held[k] / frame(k, chain, H), "{:.0f}%") for k in KEYS]))
+    rows.append(("   as a part of the chain", [show(100 * held[k] / frame(k, chain, h), "{:.0f}%") for k in KEYS]))
     rows.append((f"   over {bands} of one compressor alone",
-                 [show(held[k] / (bands * frame(k, "comp_loud", H)), "{:.2f}") for k in KEYS]))
+                 [show(held[k] / (bands * frame(k, one, h)), "{:.2f}") for k in KEYS]))
     rows.append(("   the chain over one compressor alone",
-                 [show(frame(k, chain, H) / frame(k, "comp_loud", H), "{:.1f}") for k in KEYS]))
+                 [show(frame(k, chain, h) / frame(k, one, h), "{:.1f}") for k in KEYS]))
 table(rows)
 
 # --- 6 -----------------------------------------------------------------------------------------------
@@ -256,39 +275,62 @@ for name, one, whole in [("the chain", "mb3_n1", "mb3_loud"), ("the chain, redes
     rows.append(("   over calls of 64", [show(cost[k] / frame(k, whole, H), "{:.2f}") for k in KEYS]))
 table(rows)
 
+
+def at_rest(of):
+    """ramps at rest over steps in one build."""
+    rows = []
+    for name, ramps, steps, n, h in [
+            ("calls of 64 frames, 3 bands LR4", "mb3_ramps_rest", "mb3_loud", 64, H),
+            ("calls of 64 frames, 5 bands LR4", "mb5_ramps_rest", "mb5_loud", 64, H),
+            ("calls of 64 frames, 3 bands LR8", "mb3_o8_ramps_rest", "mb3_o8_loud", 64, H),
+            ("calls of 64 frames, 3 bands LR4, mono", "mb3_mono_ramps_rest", "mb3_mono", 64, "harness_mono"),
+            ("calls of 64 frames, 5 bands LR4, mono", "mb5_mono_ramps_rest", "mb5_mono", 64, "harness_mono"),
+            ("calls of one frame, 3 bands LR4", "mb3_n1_ramps_rest", "mb3_n1", 1, "harness_n1"),
+            ("calls of one frame, 3 bands LR4, mono", "mb3_mono_n1_ramps_rest", "mb3_mono_n1", 1, "harness_mono_n1")]:
+        rows.append((name, ratio(ramps, h, steps, h, n, of)))
+        rows.append(("   instructions a call", [show((insns(k, ramps, of) - insns(k, steps, of)) / CALLS, "{:+.1f}")
+                                                for k in KEYS]))
+    table(rows)
+
+
 out("   ramps at rest over steps, by the length of a call, and in instructions a call")
 out()
-rows = []
-for name, ramps, steps, n in [("calls of 64 frames, 3 bands LR4", "mb3_ramps_rest", "mb3_loud", 64),
-                              ("calls of 64 frames, 5 bands LR4", "mb5_ramps_rest", "mb5_loud", 64),
-                              ("calls of 64 frames, 3 bands LR8", "mb3_o8_ramps_rest", "mb3_o8_loud", 64),
-                              ("calls of one frame, 3 bands LR4", "mb3_n1_ramps_rest", "mb3_n1", 1)]:
-    h = H if n == 64 else "harness_n1"
-    rows.append((name, ratio(ramps, h, steps, h, n)))
-    rows.append(("   instructions a call", [show((insns(k, ramps) - insns(k, steps)) / CALLS, "{:+.1f}") for k in KEYS]))
-table(rows)
+at_rest(counts)
 
 out("   What a host does to the bands around a call, instructions a call over the chain that does nothing else: one band's")
 out("   design set, by a place in the code, apply_design<1>() of the holder, or by a number, set_band(); and every band's")
 out("   reduction read, reductions(). A call and a return is in each; in Q4.27 two readings less one")
 out()
-rows = []
-for name, row, whole in [("3 bands LR4: a band's design by its place", "mb3_place", "mb3_loud"),
-                         ("   by a number", "mb3_number", "mb3_loud"),
-                         ("   every reduction read", "mb3_read", "mb3_loud"),
-                         ("5 bands LR4: a band's design by its place", "mb5_place", "mb5_loud"),
-                         ("   by a number", "mb5_number", "mb5_loud"),
-                         ("   every reduction read", "mb5_read", "mb5_loud"),
-                         ("the holder of 3 in Q4.27: every reduction read", "holder3_q427_twice", "holder3_q427_read"),
-                         ("the holder of 5 in Q4.27", "holder5_q427_twice", "holder5_q427_read")]:
-    rows.append((name, [show((insns(k, row) - insns(k, whole)) / CALLS) for k in KEYS]))
-table(rows)
+
+def reached(of):
+    """What reaching the bands costs in one build, where a band is a compressor and where it is `compressor | gain`."""
+    rows = []
+    for name, row, whole in [
+            entry for b in (3, 5) for entry in (
+                (f"{b} bands LR4: a band's design by its place", f"mb{b}_place", f"mb{b}_loud"),
+                ("   by a number", f"mb{b}_number", f"mb{b}_loud"),
+                ("   every reduction read, reductions()", f"mb{b}_read", f"mb{b}_loud"),
+                ("   by the hops written out", f"mb{b}_hops", f"mb{b}_loud"),
+                (f"{b} bands of compressor | gain: a compressor's by the hops", f"mb{b}_gain_place", f"mb{b}_gain_loud"),
+                ("   by a number", f"mb{b}_gain_number", f"mb{b}_gain_loud"),
+                ("   a level's by the hops", f"mb{b}_gain_mute_place", f"mb{b}_gain_loud"),
+                ("   by a number", f"mb{b}_gain_mute_number", f"mb{b}_gain_loud"),
+                ("   every reduction read, reductions()", f"mb{b}_gain_read", f"mb{b}_gain_loud"),
+                ("   by the hops written out", f"mb{b}_gain_hops", f"mb{b}_gain_loud"))] + [
+            ("the holder of 3 in Q4.27: every reduction read", "holder3_q427_twice", "holder3_q427_read"),
+            ("the holder of 5 in Q4.27", "holder5_q427_twice", "holder5_q427_read")]:
+        rows.append((name, [show((insns(k, row, of) - insns(k, whole, of)) / CALLS) for k in KEYS]))
+    table(rows)
+
+
+reached(counts)
 
 
 def dearest(key):
     """The largest part of a call of 64 frames that one of those in float is, percent."""
-    return max(100 * (insns(key, f"mb{b}_{reach}") - insns(key, f"mb{b}_loud"))
-               / (insns(key, f"mb{b}_loud") - insns(key, H)) for b in (3, 5) for reach in ("place", "number", "read"))
+    return max(100 * (insns(key, f"mb{b}{form}_{reach}") - insns(key, f"mb{b}{form}_loud"))
+               / (insns(key, f"mb{b}{form}_loud") - insns(key, H))
+               for b in (3, 5) for form in ("", "_gain") for reach in ("place", "number", "read"))
 
 
 out("   The dearest of those in float over its call of 64 frames: "
@@ -325,6 +367,10 @@ for bands in (3, 5):
     rows.append(("   millions a second at 48 kHz", [show(held[k] * RATE / 1e6, "{:.2f}") for k in KEYS]))
     rows.append(("   over the whole float chain's", [show(held[k] / frame(k, f"mb{bands}_loud", H), "{:.2f}") for k in KEYS]))
 table(rows)
+table([("one compressor's from_spec() in q31, the ratchet's callmax_design_q31_compressor",
+        [show(baselines[k].get("callmax_design_q31_compressor"), "{:,}") for k in KEYS]),
+       ("   and in float, callmax_design_compressor", [show(baselines[k].get("callmax_design_compressor"), "{:,}") for k in KEYS])],
+      "from catedyn's bench/baselines.json, instructions a call", 84)
 out("   For scale and no estimate: catenae's own svf of four sections, its bench/baselines.json, in q31 over it in float")
 out()
 svf = read(CATENAE / "bench" / "baselines.json")
@@ -364,13 +410,15 @@ kinds = [("one compressor, a table", "comp_table"), ("one compressor, from a spe
          ("the chain, 3 bands, from a spec", "mb3_spec"), ("   redesign::ramps, a table", "mb3_ramps_table"),
          ("   redesign::ramps, from a spec", "mb3_ramps_spec"), ("crossover | band_sum, 5 bands, a table", "sum5_table"),
          ("the chain, 5 bands, a table", "mb5_table"), ("the chain, 5 bands, from a spec", "mb5_spec"),
-         ("   redesign::ramps, a table", "mb5_ramps_table"), ("   redesign::ramps, from a spec", "mb5_ramps_spec")]
+         ("   redesign::ramps, a table", "mb5_ramps_table"), ("   redesign::ramps, from a spec", "mb5_ramps_spec"),
+         ("3 bands of compressor | gain, a table", "mb3_gain_table"), ("5 bands of compressor | gain, a table", "mb5_gain_table")]
 for title, field in [(".text", "text_over_none"), (".text of it, the C library's and the compiler's runtime", "runtime_text"),
                      (".rodata", "rodata_over_none")]:
     table([(n, [f"{images[k][i][field]:,}" for k in BOARDS]) for n, i in kinds], title, keys=BOARDS)
-table([(n, [f"{images[k][f'mb{b}_held_{d}']['text'] - images[k][f'mb{b}_held_nothing']['text']:,}" for k in BOARDS])
-       for b in (3, 5) for n, d in [(f"{b} bands: a band's design set by its place", "place"), ("   by a number", "number"),
-                                    ("   every reduction read", "read")]],
+table([(n, [f"{images[k][f'mb{b}{f}_held_{d}']['text'] - images[k][f'mb{b}{f}_held_nothing']['text']:,}" for k in BOARDS])
+       for b in (3, 5) for f, what in [("", f"{b} bands"), ("_gain", f"{b} of compressor | gain")]
+       for n, d in [(f"{what}: a band's design by its place", "place"), ("   by a number", "number"),
+                    ("   every reduction read", "read")]],
       ".text over a chain held in a variable, a multiple of 32 or 64", keys=BOARDS)
 table([(n, [f"{len(images[k][i]['software_double'])} refused" if images[k][i]["software_double"] else "passes"
             for k in BOARDS]) for n, i in kinds],
@@ -397,6 +445,16 @@ for (form, ch, bands, order, redesign), cells in sizes.items():
     if bands in ("3", "5"):
         rows.append((f"{form}, {bands} bands LR{order}, {redesign}{', mono' if ch == '1' else ''}",
                      [cells.get(k, "-") for k in KEYS]))
+for k in KEYS:
+    for line in (HERE / "out" / f"sizes-{k}.txt").read_text().splitlines():
+        _, what, bands, redesign, cell = line.split()
+        name = f"float, {bands} bands LR4, {redesign}"
+        if what == "leveled":
+            sizes.setdefault((what, bands, redesign), {})[k] = cell
+        elif sizes[("float", "2", bands, "4", redesign)][k] != cell:
+            failures.append(f"{k}: {name} is {cell} here and not the tests'")
+rows += [(f"{bands} of compressor | gain LR4, {redesign}", [sizes[(what, bands, redesign)][k] for k in KEYS])
+         for what, bands, redesign in [s for s in sizes if s[0] == "leveled"]]
 width = 42
 out(f"{'':<{width}}" + "".join(f"{k:>16}" for k in KEYS))
 for name, cells in rows:
@@ -409,6 +467,94 @@ out()
 table([(n, [f"{insns(k, r):,}" if insns(k, r) else "-" for k in KEYS]) for n, r in [
     ("multiband_3_f32", "mb3_const"), ("multiband_5_f32", "mb5_const"), ("callmax_design_multiband", "callmax_design_mb5")]],
       width=30, cell=16)
+# --- 13 ----------------------------------------------------------------------------------------------
+out("13. The rows of section 2 at MinSizeRel, -Os, less that build's harness: instructions a frame, and over Release's")
+out()
+table([(n, [show(frame(k, r, h, of=small)) for k in KEYS]) for n, r, h in chains], "the chain")
+table([(n, [show(frame(k, r, h, of=small)) for k in KEYS]) for n, r, h in beside], "beside it")
+table([(n, [show(frame(k, r, h, of=small) / frame(k, r, h), "{:.2f}") for k in KEYS]) for n, r, h in chains], "the chain, -Os over Release")
+table([(n, [show(frame(k, r, h, of=small) / frame(k, r, h), "{:.2f}") for k in KEYS]) for n, r, h in beside], "beside it")
+table([(n, [show(frame(k, r, h, of=left_small) / frame(k, r, h), "{:.2f}") for k in KEYS]) for n, r, h in chains],
+      "the same, nothing asked inline")
+out("   (the same -Os build over a copy of catenae whose headers ask for nothing inline, run.sh's part `left`)")
+out()
+out("   A call of one frame, 3 bands LR4, compressing, -Os: instructions a frame, and over Release's")
+out()
+rows = []
+for name, row, h in [("stereo", "mb3_n1", "harness_n1"), ("   redesign::ramps at rest", "mb3_n1_ramps_rest", "harness_n1"),
+                     ("mono", "mb3_mono_n1", "harness_mono_n1"),
+                     ("   redesign::ramps at rest", "mb3_mono_n1_ramps_rest", "harness_mono_n1")]:
+    rows.append((name, [show(frame(k, row, h, 1, small)) for k in KEYS]))
+    rows.append(("      over Release's", [show(frame(k, row, h, 1, small) / frame(k, row, h, 1), "{:.2f}") for k in KEYS]))
+table(rows)
+out("   ramps at rest over steps, -Os")
+out()
+at_rest(small)
+out("   Reaching the bands, -Os, instructions a call")
+out()
+reached(small)
+
+
+def design_small(key, name):
+    if key == "host":
+        return max(insns(key, f"design_{name}_s{i}", small) for i in range(SPECS))
+    return insns(key, f"callmax_design_{name}", small)
+
+
+out("   Whether a constant's output is the hidden chain's bits, -Os, at the compiler's default contraction")
+out()
+table([(n, ["the same" if small[k][c]["checksum"] == small[k][h]["checksum"] else "not" for k in KEYS]) for n, c, h in [
+    ("3 bands LR4", "mb3_const", "mb3_loud"), ("5 bands LR4", "mb5_const", "mb5_loud"),
+    ("3 bands of compressor | gain", "mb3_gain_const", "mb3_gain_loud"),
+    ("5 bands of compressor | gain", "mb5_gain_const", "mb5_gain_loud")]])
+out("   Making one, -Os, the worst of the five specs")
+out()
+table([(n, [f"{design_small(k, r):,}" for k in KEYS]) for n, r in [
+    ("the chain's from_spec(), 3 bands LR4", "mb3"), ("the chain's, 5 bands LR4", "mb5"), ("the chain's, 3 bands LR8", "mb3_o8"),
+    ("one band's compressor_design::from_spec()", "band")]])
+for k in KEYS:
+    both = [r for r in counts[k] if r in small[k]]
+    unlike = [r for r in both if counts[k][r]["checksum"] != small[k][r]["checksum"]]
+    out(f"   {k}: of {len(both)} rows {len(both) - len(unlike)} print at -Os the checksum they print at Release"
+        + (f"; not {', '.join(unlike)}" if unlike else ""))
+out()
+
+# --- 14 ----------------------------------------------------------------------------------------------
+out("14. Where every band is a chain, compressor | gain, the gain a level of 1 at rest: instructions a stereo frame, LR4,")
+out("    calls of 64 frames, less the harness, and what the levels add to the chain of section 2")
+out()
+for build, of in (("Release", counts), ("-Os", small)):
+    rows = []
+    for b in (3, 5):
+        for name, tail, h in [("every band compressing", "loud", H), ("every band at rest", "quiet", Q),
+                              ("a constant the compiler sees, compressing", "const", H)]:
+            rows.append((f"{b} bands, {name}", [show(frame(k, f"mb{b}_gain_{tail}", h, of=of)) for k in KEYS]))
+            rows.append(("   over the same with no level", [show(100 * (frame(k, f"mb{b}_gain_{tail}", h, of=of)
+                                                                      / frame(k, f"mb{b}_{tail}", h, of=of) - 1), "{:+.1f}%")
+                                                            for k in KEYS]))
+            rows.append(("   instructions a band", [show((frame(k, f"mb{b}_gain_{tail}", h, of=of)
+                                                         - frame(k, f"mb{b}_{tail}", h, of=of)) / b, "{:+.1f}") for k in KEYS]))
+    table(rows, build)
+
+# --- 15 ----------------------------------------------------------------------------------------------
+out("15. The size and stack probes, -Os, by catenae's scripts/ceilings.py: the bytes of stack a call takes, its static bound")
+out("    and what a painted stack shows, and the bytes of code it reaches; stereo LR4, float, buffers of 64 frames")
+out()
+calls = [("multiband", "reset", "both chains' reset"), ("multiband", "process_3", "a call, 3 bands, a table"),
+         ("multiband", "process_5", "a call, 5 bands, a table"),
+         ("moving", "take", "3 bands, redesign::ramps: a crossover's design set"),
+         ("moving", "process_moving", "   the call that ramps to it"),
+         ("bands", "process_3", "a call, 3 bands of compressor | gain, held"), ("bands", "process_5", "a call, 5 of them"),
+         ("bands", "set_band", "   set_band(), a compressor's design"), ("bands", "set_mute", "   set_band(), a gain's"),
+         ("bands", "reductions", "   reductions()"),
+         ("designers", "chain_3", "the chain's from_spec(), 3 bands"), ("designers", "chain_5", "the chain's, 5 bands"),
+         ("designers", "band", "one band's compressor_design::from_spec()")]
+table([(n, [f"{probes[k][s][f'stack.{c}.static']:,}/{probes[k][s][f'stack.{c}.measured']:,}" for k in BOARDS]) for s, c, n in calls],
+      "stack, bound/painted", keys=BOARDS)
+table([(n, [f"{probes[k][s][f'code.{c}']:,}" for k in BOARDS]) for s, c, n in calls], "code reached", keys=BOARDS)
+table([(f"the set {s}: the image's .{part}", [f"{probes[k][s][f'image.{part}']:,}" for k in BOARDS])
+       for s in ("multiband", "moving", "bands", "designers") for part in ("text", "rodata", "data", "bss")], "the probes", keys=BOARDS)
+
 out("Checks: " + ("; ".join(failures) if failures else "every row that must print another's output does, and every image ran"))
 text = "\n".join(lines) + "\n"
 (HERE / "out" / "tables.txt").write_text(text)

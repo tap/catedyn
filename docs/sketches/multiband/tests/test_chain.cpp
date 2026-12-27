@@ -3,9 +3,13 @@
 // The type is the chain written out, and does what it does, bit for bit; doing nothing, every band
 // leaves the crossover's sum; and the shape in q31 and q15 forms where a split in Q4.27 stands in.
 
+#include <algorithm>
+#include <limits>
 #include <memory>
 
+#include "catedyn/limiter.h"
 #include "catedyn_sketch/reduction.h"
+#include "catenae/delay_line.h"
 #include "catenae/mix.h"
 #include "generic.h"
 
@@ -178,6 +182,58 @@ namespace {
         EXPECT_EQ(every[0], catedyn_sketch::reduction_db<comp>(bands::template stage_state<0>(held)));
         EXPECT_EQ(every[1], catedyn_sketch::reduction_db<comp>(bands::template stage_state<1>(held)));
         EXPECT_EQ(every[2], catedyn_sketch::reduction_db<comp>(bands::template stage_state<2>(held)));
+
+        // Every band idle and the sum above full scale: the shape's own end is the word, which clips. A limiter goes
+        // inside, before the convert back, where Q4.27 still holds the sum (MC9, MC39), and both functions find the
+        // bands there.
+        for (auto& c : fan) {
+            c *= 2;
+        }
+        for (auto& c : join) {
+            c *= 4;
+        }
+        const comp idle     = comp::from_spec(compressor_spec{}.with_ratio(1.0)).value();
+        const auto of_three = work(split{fan, 0}, sketch::each_band{idle, idle, idle}, sum{join, 0});
+        const auto clipping = shape::around(of_three);
+        using limit         = catedyn::limiter<q4_27, 2, 48>;
+        const auto lim      = limit::from_spec(catedyn::limiter_spec{}.with_threshold_db(-1.0)).value();
+        auto       limited  = catenae::convert<S, q4_27, 2>{} | of_three | lim | catenae::convert<q4_27, S, 2>{};
+        generic(limited);
+        const auto loudest = [](const auto& v) {
+            double most = 0.0;
+            for (const auto x : v) {
+                most = std::max(most, std::fabs(static_cast<double>(x)));
+            }
+            return most / -static_cast<double>(std::numeric_limits<catenae::storage_t<S>>::min());
+        };
+        const auto at_rail = [&](const auto& v) {
+            using value = catenae::storage_t<S>;
+            return static_cast<std::size_t>(std::count_if(v.begin(), v.end(), [](value x) {
+                return x == std::numeric_limits<value>::max() || x == std::numeric_limits<value>::min();
+            }));
+        };
+        const auto clipped = run(clipping, in, 64);
+        const auto held_in = run(limited, in, 64);
+        EXPECT_GT(at_rail(clipped), 10u);
+        EXPECT_EQ(at_rail(held_in), 0u);
+        EXPECT_LE(loudest(held_in), std::pow(10.0, -1.0 / 20.0) + 4e-5);
+        EXPECT_GT(loudest(held_in), 0.85);
+        std::printf("[ tests ] a stand-in's idle bands summed to 1.5 times their input, between converts of %s: %lu of"
+                    " %lu samples at the word's end; a limiter at -1 dB ahead of the convert back holds %.4f\n",
+                    std::is_same<S, catenae::q15>::value ? "q15" : "q31", count(at_rail(clipped)),
+                    count(clipped.size()), loudest(held_in));
+        auto by_place = limited;
+        catenae::apply_design<1>(catenae::stage<bands>(by_place), next);
+        set_band(limited, knob, next);
+        EXPECT_TRUE(same_bits(run(limited, in, 64), run(by_place, in, 64)));
+        EXPECT_FALSE(same_bits(run(limited, in, 64), held_in));
+        using limited_t = decltype(limited);
+        auto memory2    = std::make_unique<catenae::memory_of<limited_t>>();
+        limited.reset(memory2->state);
+        EXPECT_EQ(limited.process(*memory2, in, last), in.size() / 2);
+        const auto told = reductions<limited_t>(memory2->state);
+        EXPECT_GT(told[1], 0.0f);
+        EXPECT_EQ(told[0] + told[2], 0.0f);
     }
 
     // MC14's shape: the holder and the compressors run in Q4.27 between two converts today; the
@@ -186,5 +242,54 @@ namespace {
         forms_between_converts<catenae::q31>();
         forms_between_converts<catenae::q15>();
     }
+
+#if defined(MB_STATE_NAMES_CHAIN)
+    /// Whether the chain a state of `Chain` names is `Chain` itself, a stage the library knows, whose traits are read.
+    template <typename Chain>
+    constexpr bool names_itself() {
+        using named = typename catenae::state_of<Chain>::chain_type;
+        return std::is_same<named, Chain>::value && catenae::is_stage<named>::value
+               && std::is_same<typename catenae::stage_traits<named>::input_port, typename Chain::input_port>::value
+               && catenae::stage_traits<named>::has_exact_latency == Chain::has_exact_latency;
+    }
+
+    // Over a catenae whose chain state names its chain (patch/chain_type.patch, MC44), the name is the type a caller
+    // wrote and no base of it: a stage, with traits, in the default chunk and in one of its own.
+    TEST(chain, AStateNamesTheChainThatWasWritten) {
+        using three  = multiband_compressor<float, 2, 3>;
+        using ramps  = multiband_compressor<double, 1, 2, 8, redesign::ramps>;
+        using level  = catenae::gain<float, 2>;
+        using levels = catenae::chain<level, level>;
+        static_assert(names_itself<three>() && names_itself<ramps>() && names_itself<levels>(), "a chain");
+        static_assert(names_itself<catenae::chunked_chain<16, level, level>>(), "one in a chunk of its own");
+        static_assert(names_itself<catenae::chain<catenae::chunked_chain<16, level, level>, level>>(), "one inside");
+        using chunks = std::decay_t<decltype(catenae::with_chunk<16>(std::declval<const three&>()))>;
+        static_assert(names_itself<chunks>(), "with_chunk's");
+        // A name on a chain is not in its state, which is the chain's own.
+        using named = catenae::named<struct bus_name, three>;
+        static_assert(std::is_same<catenae::state_of<named>::chain_type, three>::value, "the chain without its name");
+        // The one type that is not the one written: a chunk of the default's length, whose state has the chain's
+        // name. The two run alike, and each is read by either's name.
+        using same = std::decay_t<decltype(catenae::with_chunk<catenae::default_chunk>(std::declval<const three&>()))>;
+        static_assert(!std::is_same<same, three>::value, "another type");
+        static_assert(std::is_same<catenae::state_of<same>::chain_type, three>::value, "named as the chain is");
+        const auto bus    = multiband_compressor_designer<float, 2, 3>::from_spec(busy<3>()).value();
+        const auto chunk  = catenae::with_chunk<catenae::default_chunk>(bus);
+        const auto in     = noise<float>(1000, 2);
+        auto       memory = std::make_unique<catenae::memory_of<same>>();
+        chunk.reset(memory->state);
+        std::vector<float> out(in.size());
+        EXPECT_EQ(chunk.process(*memory, in, out), 1000u);
+        EXPECT_TRUE(same_bits(out, run(bus, in, 64)));
+        const std::array<float, 3> every = reductions(memory->state);
+        EXPECT_EQ(every, reductions<same>(memory->state));
+        EXPECT_GT(every[1], 0.0f);
+        // A chain that holds a backing has another state at the audit level, which names it too.
+        using backed = catenae::chain<catenae::delay_line<float, 2, catenae::delay_read::truncated>, level>;
+        static_assert(names_itself<backed>(), "and one that holds a backing");
+        static_assert(std::is_aggregate<catenae::state_of<backed>>::value, "an aggregate still");
+        static_assert(std::is_trivially_copyable<catenae::state_of<three>>::value, "and trivially copyable");
+    }
+#endif
 
 } // namespace

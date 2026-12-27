@@ -1,22 +1,26 @@
 #!/bin/sh
 # Copyright 2026 Timothy Place
 #
-# Builds the audit's programs over the sketch and runs them, about a minute (README.md).
+# Builds the audit's programs over the sketch as it was audited, ../as_audited, and runs them, about a
+# minute (README.md).
 #
 #   ./checks.sh        writes out/bands.txt, moves.txt, readings.txt, fixed.txt and cases.txt
 #
 #   AUDIT_BUILD    where the trees go, ${TMPDIR:-/tmp}/catedyn-audit-multiband by default
-#   CATENAE_ROOT   the catenae checkout, the one beside catedyn by default
+#   CATENAE_ROOT   the catenae checkout, the one beside catedyn by default: its library, and its sketch as
+#                  audited, docs/sketches/multiband/as_audited, or the sketch itself where there is none, as
+#                  at 4df664a
 #   JOBS           2 by default
 #
 # Every program is compiled by g++, which runs, and by clang++-18, -Wall -Wextra -Wpedantic as errors.
 set -eu
 
 here=$(cd "$(dirname "$0")" && pwd)
-sketch=$(dirname "$here")
-root=$(cd "$sketch/../../.." && pwd)
+sketch=$(cd "$here/../as_audited" && pwd)
+root=$(cd "$here/../../../.." && pwd)
 catenae=${CATENAE_ROOT:-$(cd "$root/../catenae" && pwd)}
-theirs=$catenae/docs/sketches/multiband
+theirs=$catenae/docs/sketches/multiband/as_audited
+[ -d "$theirs" ] || theirs=$catenae/docs/sketches/multiband
 work=${AUDIT_BUILD:-${TMPDIR:-/tmp}/catedyn-audit-multiband}
 jobs=${JOBS:-2}
 out=$here/out

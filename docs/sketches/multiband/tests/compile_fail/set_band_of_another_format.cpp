@@ -1,6 +1,6 @@
 // Copyright 2026 Timothy Place
 //
-// Expect: catedyn: set_band\(\) sets whichever band its number says
+// Expect: in band `Band` it sets none: a compressor is set by compressor_design<W>, W the format it runs in
 // Alone
 //
 // A band's design in another format than the bands run in.

@@ -8,10 +8,13 @@
 /// and leaves a sum in a volatile. A *table* image's chain is a constant; a *spec* image's is made in
 /// main() from a rate read at run time, so it holds the designers. A *held* image's is a variable, as a
 /// host holds one, and MB_DOES is what else the image does to its bands: one band's design set by a place
-/// in the code or by a number, or every band's reduction read.
+/// in the code or by a number, or every band's reduction read. With MB_LEVELS each band is the chain
+/// `compressor | gain`.
 
 #include <array>
 #include <cstddef>
+#include <type_traits>
+#include <utility>
 
 #include "catenae/compiler.h"
 #include "count_paths.h"
@@ -50,6 +53,14 @@ namespace {
     volatile std::size_t s_band = 1;
 #endif
 
+    [[maybe_unused]] constexpr auto chain_of() noexcept {
+#ifdef MB_LEVELS
+        return mb_count::leveled<float, 2, k_form, mb_count::busy>(std::make_index_sequence<MB_BANDS>{});
+#else
+        return mb_count::multiband<float, 2, MB_BANDS, 4, k_form>();
+#endif
+    }
+
     std::array<float, 64 * 2> s_in{};
     std::array<float, 64 * 2> s_out{};
 
@@ -87,7 +98,7 @@ int main() {
     static constexpr auto path = mb_count::split_sum<float, 2, MB_BANDS, 4, k_form>();
     run(path);
 #elif MB_IMAGE == MB_MB_TABLE
-    static constexpr auto path = mb_count::multiband<float, 2, MB_BANDS, 4, k_form>();
+    static constexpr auto path = chain_of();
     run(path);
 #elif MB_IMAGE == MB_MB_SPEC
     const auto spec = mb_count::at_rate<MB_BANDS>(static_cast<double>(s_rate));
@@ -98,16 +109,17 @@ int main() {
     }
     run(*made);
 #elif MB_IMAGE == MB_MB_HELD
-    using types      = catedyn_sketch::multiband_compressor_types<float, 2, MB_BANDS>;
-    static auto path = mb_count::multiband<float, 2, MB_BANDS, 4, k_form>();
+    static auto path = chain_of();
     static auto next = mb_count::compressor<float, 2>().design();
     __asm__ volatile("" : : "r"(&path), "r"(&next) : "memory");
-#if MB_DOES == MB_PLACE
-    catenae::apply_design<1>(catenae::stage<types::bands>(path), next);
+#if MB_DOES == MB_PLACE && defined(MB_LEVELS)
+    catenae::apply_design<0>(catenae::stage<1>(catenae::stage<1>(path)), next);
+#elif MB_DOES == MB_PLACE
+    catenae::apply_design<1>(catenae::stage<1>(path), next);
 #elif MB_DOES == MB_NUMBER
     catedyn_sketch::set_band(path, s_band, next);
 #endif
-    run<types::chain>(path);
+    run<std::remove_const_t<decltype(path)>>(path);
 #endif
     float sum = 0.0f;
     for (const float v : s_out) {

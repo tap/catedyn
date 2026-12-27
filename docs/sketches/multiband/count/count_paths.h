@@ -15,6 +15,7 @@
 
 #include "catedyn_sketch/multiband_compressor.h"
 #include "catenae/convert.h"
+#include "catenae/gain.h"
 #include "count_tables.h"
 
 namespace mb_count {
@@ -46,6 +47,22 @@ namespace mb_count {
         else {
             return designer::from_table(words.g, words.numbers, every);
         }
+    }
+
+    /// The page's mute after a band's compressor (MC22): a level of 1, a change of it ramped to over 64 frames.
+    template <typename S, std::size_t Ch>
+    constexpr catenae::gain<S, Ch> level() noexcept {
+        return catenae::gain<S, Ch>{catenae::gain_design<S>{1, 64}};
+    }
+
+    /// The chain whose bands are chains, `compressor | gain` each, on the same split and the same sum.
+    template <typename S, std::size_t Ch, redesign Form, int Kind, std::size_t... I>
+    constexpr auto leveled(std::index_sequence<I...>) noexcept {
+        constexpr std::size_t bands = sizeof...(I);
+        using types                 = catedyn_sketch::multiband_compressor_types<S, Ch, bands, 4, Form>;
+        const auto whole            = multiband<S, Ch, bands, 4, Form, Kind>();
+        return sketch::multiband_of(catenae::stage<typename types::crossover>(whole),
+                                    (static_cast<void>(I), compressor<S, Ch, Kind>() | level<S, Ch>())...);
     }
 
     /// Its split and its sum, with nothing between them.

@@ -9,27 +9,11 @@
 /// `compressor<q4_27, 1>`, and summed exactly and saturated once, which is what its section 11 says
 /// `band_sum` will do. What the crossover's own arithmetic adds is not shown.
 
-#include "support.h"
+#include "q4_27.h"
 
 namespace {
 
     using namespace mb_measure;
-
-    constexpr double k_one  = 134217728.0; ///< Q4.27's 1.0
-    constexpr double k_most = 16.0;        ///< and its largest, in a signal's full scales
-
-    std::int32_t rounded(double x, std::size_t& saturated) {
-        const double r = std::floor(x * k_one + 0.5);
-        if (r > 2147483647.0) {
-            ++saturated;
-            return 2147483647;
-        }
-        if (r < -2147483648.0) {
-            ++saturated;
-            return -2147483647 - 1;
-        }
-        return static_cast<std::int32_t>(r);
-    }
 
     /// Each band's impulse response at a layout, through a crossover in S.
     template <std::size_t Bands, std::size_t Order, typename S = double>
@@ -153,7 +137,7 @@ namespace {
         }
         std::printf("  %2lu LR%-2lu  %5.2f %5.2f %5.2f    %5.2f, %-20s %5.2f, %5.2f, %-20s   %5.1f\n", count(Bands),
                     count(Order), plain.port, plain.sum, plain.any, most.port, port_at, most.sum, most.any, any_at,
-                    db(k_most / most.any));
+                    makeup_left(most.any));
     }
 
     void section_headroom() {
@@ -162,7 +146,7 @@ namespace {
             "   port, the sum with the bands at one gain, and the sum under any reductions of any bands, a frame at a\n"
             "   time. At the default's crossovers, then the largest over six layouts (the default's; an octave apart from\n"
             "   44 Hz; a third from 22.4 Hz and from 1 kHz; a sixth from 22.4 Hz; evenly from 40 Hz to 12 kHz). The last\n"
-            "   column is the make-up a Q4.27 sum of 16 has left on that input, dB. The largest over the layouts run,\n"
+            "   column is the make-up a Q4.27 sum of 16 has left on that input, dB, rounded down. Over the layouts run,\n"
             "   and no bound over every layout: one whose top crossover would pass 20 kHz is left out. From 8 bands, and\n"
             "   at order 16, the crossover is float's, whose words are 32 bits as Q4.27's would be: in double some of\n"
             "   those shapes are past a design's 512 bytes.\n\n"
@@ -202,25 +186,10 @@ namespace {
 
     template <std::size_t Bands>
     model<Bands> in_q4_27(const std::vector<double>& split, const std::array<compressor_spec, Bands>& band) {
-        const std::size_t         frames = split.size() / Bands;
-        model<Bands>              m;
-        std::vector<std::int64_t> sum(frames);
-        for (std::size_t b = 0; b < Bands; ++b) {
-            using stage  = catedyn::compressor<catenae::q4_27, 1>;
-            const auto c = catenae::chain(stage::from_spec(band[b]).value());
-            using value  = typename stage::input_port::value_type;
-            std::vector<value> in(frames);
-            for (std::size_t f = 0; f < frames; ++f) {
-                in[f] = static_cast<value>(rounded(split[f * Bands + b], m.ports));
-            }
-            const auto out = player<std::remove_const_t<decltype(c)>>(c).run(in);
-            for (std::size_t f = 0; f < frames; ++f) {
-                sum[f] += static_cast<std::int64_t>(out[f]);
-            }
-        }
-        for (const std::int64_t s : sum) {
-            m.out.push_back(static_cast<double>(rounded(static_cast<double>(s) / k_one, m.sums)) / k_one);
-        }
+        model<Bands> m;
+        const auto   sum = compressed_sum<Bands>(rounded_bands<Bands>(split, m.ports), band);
+        m.out            = in_full_scales<catenae::q4_27>(held(sum));
+        m.sums           = reach_of(sum).past;
         return m;
     }
 
@@ -259,13 +228,15 @@ namespace {
             of += exact[f] * exact[f];
         }
         std::printf("   %lu LR%lu  %-30s %10.1f   %8.1f    %8.1f     %4lu\n", count(Bands), count(Order), what,
-                    most * k_one, db(most), 10.0 * std::log10(power / of), count(fixed.ports + fixed.sums));
+                    most * k_q4_27, db(most), 10.0 * std::log10(power / of), count(fixed.ports + fixed.sums));
     }
 
     void section_error() {
         std::printf(
             "B. The Q4.27 model against the same in double: 48,000 frames: the largest error in the last bit of Q4.27\n"
-            "   (2^-27 of full scale) and in dBFS, the error's power re the output's, and the values that saturated.\n\n"
+            "   (2^-27 of full scale) and in dBFS, the error's power re the output's, and the values that saturated.\n"
+            "   The model's crossover is `double`'s, so this is the bands' own rounding alone: out/ends.txt, C, has the\n"
+            "   crossover's, which is the larger.\n\n"
             "   bands   every band                      last bits       dBFS   re output  saturated\n");
         const auto noisy = noise<double>(1.0, 48000);
         const auto quiet = noise<double>(level(-60.0), 48000);
@@ -419,6 +390,7 @@ namespace {
     }
 
 } // namespace
+
 
 int main() {
     example::flush_subnormals_on_this_thread();

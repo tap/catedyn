@@ -2,20 +2,20 @@
 # Copyright 2026 Timothy Place
 """The code images of one key at MinSizeRel (run.sh calls it):
 
-    python3 -B images.py CATENAE_ROOT KEY DIR
+    python3 -B images.py images CATENAE_ROOT KEY DIR OUT
+    python3 -B images.py sizes CATENAE_ROOT KEY PROGRAM OUT
 
 Throwaway (docs/sketches/multiband/count). For each mb_image_* of DIR: its .text and .rodata over those of
 the image that holds no chain, how much of the code gained is the C library's and the compiler's runtime,
 what catenae's link-stage gate finds in it and which functions call that, and that it runs. The reading is
-catenae's sketch's own (docs/sketches/multiband/bench/code.py), taken by path. Writes out/images-KEY.json."""
+catenae's sketch's own (docs/sketches/multiband/bench/code.py), taken by path. Writes them to OUT. With
+`sizes` it runs PROGRAM on the key and writes the lines it prints of each type."""
 
 import importlib.util
 import json
 import pathlib
 import subprocess
 import sys
-
-HERE = pathlib.Path(__file__).resolve().parent
 
 
 def load(name, path):
@@ -26,8 +26,15 @@ def load(name, path):
 
 
 def main():
-    root, key, where = pathlib.Path(sys.argv[1]), sys.argv[2], pathlib.Path(sys.argv[3])
+    root, key, where, to = pathlib.Path(sys.argv[2]), sys.argv[3], pathlib.Path(sys.argv[4]), pathlib.Path(sys.argv[5])
     code = load("sketch_code", root / "docs/sketches/multiband/bench/code.py")
+    if sys.argv[1] == "sizes":
+        run = [] if key == "host" else ["qemu-system-arm", "-M", code.MACHINES[key], "-nographic", "-semihosting", "-kernel"]
+        lines = code.output(*run, where).replace("\r", "").splitlines()
+        if "SIZEOF_DONE" not in lines:
+            raise SystemExit(f"{where} did not finish")
+        to.write_text("\n".join(line for line in lines if line.startswith("SIZEOF ")) + "\n")
+        return 0
     gate = load("link_gate", root / "scripts/link_gate.py")
     images = sorted(i for i in where.glob("mb_image_*") if i.is_file() and "." not in i.name)
     none = where / "mb_image_none"
@@ -50,7 +57,7 @@ def main():
         print(f"{name}: .text {one['text']} (+{one['text_over_none']}, runtime {one['runtime_text']}), .rodata "
               f"+{one['rodata_over_none']}, returned {ran}, "
               + ("the gate passes" if not double else "the gate REFUSES: " + ", ".join(double)))
-    (HERE / "out" / f"images-{key}.json").write_text(json.dumps(record, indent=2, sort_keys=True) + "\n")
+    to.write_text(json.dumps(record, indent=2, sort_keys=True) + "\n")
     return 0
 
 

@@ -4,7 +4,7 @@ A. The most a node reaches under any input within full scale, in full scales, at
    port, the sum with the bands at one gain, and the sum under any reductions of any bands, a frame at a
    time. At the default's crossovers, then the largest over six layouts (the default's; an octave apart from
    44 Hz; a third from 22.4 Hz and from 1 kHz; a sixth from 22.4 Hz; evenly from 40 Hz to 12 kHz). The last
-   column is the make-up a Q4.27 sum of 16 has left on that input, dB. The largest over the layouts run,
+   column is the make-up a Q4.27 sum of 16 has left on that input, dB, rounded down. Over the layouts run,
    and no bound over every layout: one whose top crossover would pass 20 kHz is left out. From 8 bands, and
    at order 16, the crossover is float's, whose words are 32 bits as Q4.27's would be: in double some of
    those shapes are past a design's 512 bytes.
@@ -12,29 +12,31 @@ A. The most a node reaches under any input within full scale, in full scales, at
    bands    port   sum   any     over the layouts: port, sum, any                                       left
    2 LR4    2.63  3.36  3.36     2.95, a third from 22 Hz    3.69,  3.69, a third from 22 Hz      12.7
    3 LR4    2.14  4.72  4.72     3.62, a sixth from 22 Hz    4.93,  4.93, an octave from 44 Hz    10.2
-   4 LR4    1.97  5.69  5.69     4.19, a sixth from 22 Hz    6.02,  6.02, an octave from 44 Hz     8.5
-   5 LR4    1.98  6.46  6.46     4.50, a sixth from 22 Hz    7.01,  7.01, an octave from 44 Hz     7.2
-   6 LR4    1.99  7.16  7.16     4.84, a sixth from 22 Hz    7.87,  7.87, an octave from 44 Hz     6.2
-   8 LR4    2.02  8.30  8.30     5.40, a sixth from 22 Hz    9.14,  9.14, an octave from 44 Hz     4.9
-  10 LR4    1.94  9.15  9.15     5.63, a sixth from 22 Hz   10.02, 10.02, an octave from 44 Hz     4.1
+   4 LR4    1.97  5.69  5.69     4.19, a sixth from 22 Hz    6.02,  6.02, an octave from 44 Hz     8.4
+   5 LR4    1.98  6.46  6.46     4.50, a sixth from 22 Hz    7.01,  7.01, an octave from 44 Hz     7.1
+   6 LR4    1.99  7.16  7.16     4.84, a sixth from 22 Hz    7.87,  7.87, an octave from 44 Hz     6.1
+   8 LR4    2.02  8.30  8.30     5.40, a sixth from 22 Hz    9.14,  9.14, an octave from 44 Hz     4.8
+  10 LR4    1.94  9.15  9.15     5.63, a sixth from 22 Hz   10.02, 10.02, an octave from 44 Hz     4.0
   12 LR4    2.12 10.25 10.25     5.88, a sixth from 22 Hz   11.03, 11.03, wide, 40 to 12000 Hz     3.2
-  14 LR4    2.00 10.90 10.90     6.12, a sixth from 22 Hz   12.05, 12.05, a third from 22 Hz       2.5
-  16 LR4    2.23 11.79 11.79     6.23, a sixth from 22 Hz   13.05, 13.05, a third from 22 Hz       1.8
+  14 LR4    2.00 10.90 10.90     6.12, a sixth from 22 Hz   12.05, 12.05, a third from 22 Hz       2.4
+  16 LR4    2.23 11.79 11.79     6.23, a sixth from 22 Hz   13.05, 13.05, a third from 22 Hz       1.7
    2 LR8    3.50  4.26  4.26     4.06, a third from 22 Hz    4.82,  4.82, a third from 22 Hz      10.4
-   3 LR8    2.91  6.07  6.07     5.18, a sixth from 22 Hz    6.53,  6.53, an octave from 44 Hz     7.8
-   4 LR8    2.77  7.55  7.55     6.01, a sixth from 22 Hz    8.05,  8.05, an octave from 44 Hz     6.0
+   3 LR8    2.91  6.07  6.07     5.18, a sixth from 22 Hz    6.53,  6.53, an octave from 44 Hz     7.7
+   4 LR8    2.77  7.55  7.55     6.01, a sixth from 22 Hz    8.05,  8.05, an octave from 44 Hz     5.9
    5 LR8    2.68  8.79  8.79     6.58, a sixth from 22 Hz    9.41,  9.41, an octave from 44 Hz     4.6
-   6 LR8    2.65  9.74  9.74     7.07, a sixth from 22 Hz   10.58, 10.58, an octave from 44 Hz     3.6
-   8 LR8    2.66 11.30 11.30     7.83, a sixth from 22 Hz   12.72, 12.72, an octave from 44 Hz     2.0
-  10 LR8    2.71 12.71 12.71     8.25, a sixth from 22 Hz   13.95, 13.95, an octave from 44 Hz     1.2
-  12 LR8    2.79 13.96 13.96     8.58, a sixth from 22 Hz   15.13, 15.13, wide, 40 to 12000 Hz     0.5
-  14 LR8    2.87 15.08 15.08     8.85, a sixth from 22 Hz   16.44, 16.44, a third from 22 Hz      -0.2
-  16 LR8    2.96 16.11 16.11     8.98, a sixth from 22 Hz   17.85, 17.85, a third from 22 Hz      -0.9
-   3 LR16   3.98  8.15  8.15     7.37, a sixth from 22 Hz    9.22,  9.22, a sixth from 22 Hz       4.8
+   6 LR8    2.65  9.74  9.74     7.07, a sixth from 22 Hz   10.58, 10.58, an octave from 44 Hz     3.5
+   8 LR8    2.66 11.30 11.30     7.83, a sixth from 22 Hz   12.72, 12.72, an octave from 44 Hz     1.9
+  10 LR8    2.71 12.71 12.71     8.25, a sixth from 22 Hz   13.95, 13.95, an octave from 44 Hz     1.1
+  12 LR8    2.79 13.96 13.96     8.58, a sixth from 22 Hz   15.13, 15.13, wide, 40 to 12000 Hz     0.4
+  14 LR8    2.87 15.08 15.08     8.85, a sixth from 22 Hz   16.44, 16.44, a third from 22 Hz      -0.3
+  16 LR8    2.96 16.11 16.11     8.98, a sixth from 22 Hz   17.85, 17.85, a third from 22 Hz      -1.0
+   3 LR16   3.98  8.15  8.15     7.37, a sixth from 22 Hz    9.22,  9.22, a sixth from 22 Hz       4.7
    6 LR16   3.62 13.17 13.17    10.11, a sixth from 22 Hz   14.51, 14.51, an octave from 44 Hz     0.8
 
 B. The Q4.27 model against the same in double: 48,000 frames: the largest error in the last bit of Q4.27
    (2^-27 of full scale) and in dBFS, the error's power re the output's, and the values that saturated.
+   The model's crossover is `double`'s, so this is the bands' own rounding alone: out/ends.txt, C, has the
+   crossover's, which is the larger.
 
    bands   every band                      last bits       dBFS   re output  saturated
    2 LR4  idle, noise of peak 1                 1.0     -162.6      -165.5        0

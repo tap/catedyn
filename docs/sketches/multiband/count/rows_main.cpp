@@ -11,10 +11,10 @@
 /// alone the compiler sees the chain as the constant it is. MB_KIND is count_spec.h's compressor.
 /// MB_DOES is what is done to the bands around each call: one band's design set before it, by a place in
 /// the code or by a number read from memory, the design it has, so the output is the row's that sets none;
-/// or every band's reduction read after it. Each is out of line, a call and a return in its cost, so that
-/// the loop around it is the plain row's: inlined into it, GCC allocates the chain's registers again, and
-/// the difference of two rows is of that. MB_ONE_LOOP builds catenae's crossover with one resting loop
-/// for both its forms, as its sketch was before MB42's answer. Nothing is designed in a count.
+/// or every band's reduction read after it, by reductions() or by the hops written out. Each is out of line, a call and
+/// a return in its cost, so that the loop around it is the plain row's: inlined into it, GCC allocates the chain's
+/// registers again, and the difference of two rows is of that. MB_ONE_LOOP builds catenae's crossover with one resting
+/// loop for both its forms, as its sketch was before MB42's answer. Nothing is designed in a count.
 
 #ifdef MB_ONE_LOOP
 #define SKETCH_CROSSOVER_SHARED_REST 2
@@ -41,16 +41,20 @@
 #define MB_AGREE 4      // catenae's sketch's row mb_comp_steps_b3
 #define MB_CONVERTS 5   // q31 into Q4.27 and out again
 #define MB_HOLDER 6     // the holder of MB_BANDS compressors over a frame of every band
+#define MB_LEVELED 7    // multiband_compressor's split and sum over bands that are chains, compressor | gain
 
 #define MB_STEPS 0
 #define MB_CONST 1 // steps, seen by the compiler
 #define MB_RAMPS 2 // at rest: no design is set
 
 #define MB_NOTHING 0
-#define MB_PLACE 1  // catenae::apply_design<1>() of the holder
-#define MB_NUMBER 2 // set_band() at a number
-#define MB_READ 3   // reductions()
-#define MB_TWICE 4  // reductions(), and again: this row less that one is a reading, the rest of both one code
+#define MB_PLACE 1       // catenae::apply_design<1>() of the holder, or of a stage of the chain band 1 is
+#define MB_NUMBER 2      // set_band() at a number
+#define MB_READ 3        // reductions()
+#define MB_TWICE 4       // reductions(), and again: this row less that one is a reading, the rest of both one code
+#define MB_HOPS 5        // each band's reduction_db() of its own state, reached a stage at a time
+#define MB_MUTE_PLACE 6  // the level of band 1 of MB_LEVELED, a stage at a time
+#define MB_MUTE_NUMBER 7 // the same by set_band(), given a gain's design
 
 #define MB_F32 0
 #define MB_F64 1
@@ -96,6 +100,8 @@ namespace {
     constexpr auto path() noexcept {
 #if MB_WHAT == MB_MULTIBAND
         return mb_count::multiband<sample, MB_CH, MB_BANDS, MB_ORDER, k_form, MB_KIND>();
+#elif MB_WHAT == MB_LEVELED
+        return mb_count::leveled<sample, MB_CH, k_form, MB_KIND>(std::make_index_sequence<MB_BANDS>{});
 #elif MB_WHAT == MB_SPLIT_SUM
         return mb_count::split_sum<sample, MB_CH, MB_BANDS, MB_ORDER, k_form>();
 #elif MB_WHAT == MB_COMPRESSOR
@@ -135,28 +141,62 @@ namespace {
         __asm__ volatile("" : : "r"(&at) : "memory");
     }
 
+#if MB_DOES == MB_PLACE || MB_DOES == MB_NUMBER || MB_DOES == MB_MUTE_PLACE || MB_DOES == MB_MUTE_NUMBER
+#define MB_SETS 1
 #if MB_DOES == MB_PLACE || MB_DOES == MB_NUMBER
-    using types = catedyn_sketch::multiband_compressor_types<sample, MB_CH, MB_BANDS, MB_ORDER, k_form>;
-
-    typename types::compressor::design_type s_next = mb_count::compressor<sample, MB_CH, MB_KIND>().design();
-    std::size_t                             s_band = 1;
+    auto s_next = mb_count::compressor<sample, MB_CH, MB_KIND>().design();
+#else
+    auto s_next = mb_count::level<sample, MB_CH>().design();
+#endif
+    std::size_t s_band = 1;
 
     /// One band's design, before a call.
     CATENAE_PROBE_NOINLINE void before() noexcept {
         opaque(s_next);
         opaque(s_band);
-#if MB_DOES == MB_PLACE
-        catenae::apply_design<1>(catenae::stage<typename types::bands>(s_path), s_next);
+#if MB_WHAT == MB_LEVELED && MB_DOES == MB_PLACE
+        catenae::apply_design<0>(catenae::stage<1>(catenae::stage<1>(s_path)), s_next);
+#elif MB_DOES == MB_MUTE_PLACE
+        catenae::apply_design<1>(catenae::stage<1>(catenae::stage<1>(s_path)), s_next);
+#elif MB_DOES == MB_PLACE
+        catenae::apply_design<1>(catenae::stage<1>(s_path), s_next);
 #else
         catedyn_sketch::set_band(s_path, s_band, s_next);
 #endif
     }
-#elif MB_DOES == MB_READ || MB_DOES == MB_TWICE
-    decltype(catedyn_sketch::reductions<path_t>(s_state)) s_read{};
+#elif MB_DOES == MB_READ || MB_DOES == MB_TWICE || MB_DOES == MB_HOPS
+#define MB_READS 1
+#if MB_WHAT == MB_HOLDER
+    constexpr std::size_t k_holder = 0;
+#else
+    constexpr std::size_t k_holder = 1;
+#endif
+    using compressor_t = catedyn::compressor<sample, MB_CH>;
+    using holder_t     = std::decay_t<decltype(catenae::stage<k_holder>(s_path))>;
+
+    std::array<float, MB_BANDS> s_read{};
+
+    /// Every band's reduction with no function that finds it: the chain's state, the holder's, the band's,
+    /// and where the band is a chain its compressor's.
+    template <std::size_t... B>
+    [[maybe_unused]] std::array<float, MB_BANDS> by_hops(std::index_sequence<B...>) noexcept {
+        const auto& bands = path_t::template stage_state<k_holder>(s_state);
+#if MB_WHAT == MB_LEVELED
+        return {{catedyn_sketch::reduction_db<compressor_t>(
+            std::decay_t<decltype(catenae::stage<B>(catenae::stage<k_holder>(s_path)))>::template stage_state<0>(
+                holder_t::template stage_state<B>(bands)))...}};
+#else
+        return {{catedyn_sketch::reduction_db<compressor_t>(holder_t::template stage_state<B>(bands))...}};
+#endif
+    }
 
     /// Every band's reduction, after a call.
     CATENAE_PROBE_NOINLINE void after() noexcept {
+#if MB_DOES == MB_HOPS
+        s_read = by_hops(std::make_index_sequence<MB_BANDS>{});
+#else
         s_read = catedyn_sketch::reductions<path_t>(s_state);
+#endif
         opaque(s_read);
     }
 #endif
@@ -196,12 +236,12 @@ extern "C" CATENAE_PROBE_NOINLINE std::uint64_t catenae_host_counted() noexcept 
         fold(hash, s_in.front());
         fold(hash, s_in.back());
 #else
-#if MB_DOES == MB_PLACE || MB_DOES == MB_NUMBER
+#if defined(MB_SETS)
         before();
 #endif
         s_path.process(s_state, s_workspace, s_in, s_out);
         opaque(s_out);
-#if MB_DOES == MB_READ || MB_DOES == MB_TWICE
+#if defined(MB_READS)
         after();
 #endif
 #if MB_DOES == MB_TWICE
