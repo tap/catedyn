@@ -720,8 +720,9 @@ The cards say of it:
   attack or release is above 0 reads infinite until a reset, as its gain is 0; with neither time, or
   at 1:1, it does not. In this chain that is the low band of two (section 3.2). A limiter falls from
   1,110 dB at its release. An expander and a gate read as on any loud frame, unless a recursive
-  filter in their detector keeps the infinity: they then stay shut at their range until a reset,
-  which `sanitize` ahead prevents;
+  filter in their detector keeps the infinity: that channel is then unheard until a reset, which
+  `sanitize` ahead prevents, and the stage stays shut at its range where no other channel is loud (as
+  built, CDY-EXPANDER-020 and CDY-GATE-030; a loud one still opens it, and every channel passes);
 - it does not show a channel that is not a number: a second after one NaN, a mono band that read
   11.027 dB reads 0.001, and its output is not a number;
 - in fixed point a deep reading is finer than the gain, whose last bit is 2^-27: a closed gate in q31
@@ -915,7 +916,8 @@ alone, and the tail's case at LR2, where the room is least.
 The four stages' cards gain Limits of the reading: in each that a reduction shorter than a buffer
 passes unread and that it does not show a channel that is not a number; in the compressor's and the
 limiter's what is read after an infinite sample, and in the expander's and the gate's that one
-behind a recursive filter in the detector shuts them until a reset; in the limiter's that after a
+behind a recursive filter in the detector leaves its channel unheard until a reset, and shuts them
+where no other is loud; in the limiter's that after a
 lowered ceiling it is short by up to all that the ceiling moved; and in all four how far a
 fixed-point reading is the gain's (section 6). That a make-up steps with its design
 (`MakeUpStepsAtOnce`) is the compressor's, a Limit or a ramp as issue 15 is answered. What the
