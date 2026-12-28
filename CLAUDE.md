@@ -125,7 +125,7 @@ written, the reading: `reduction_db(state)`, a static member of `compressor`, `l
 `gate` in every format and form, the reduction of the last frame written in dB, positive for a cut, the
 make-up left out, a `double` for a stage in `double` and a `float` otherwise. It is what each state held
 already (`detail::reduction_in_db` in the kernel), so no state was added and no `run()` changed. Its
-requirements are CDY-COMPRESSOR-018 to 022 (its limits from 019), CDY-LIMITER-019 to 024 (from 020),
+requirements are CDY-COMPRESSOR-018 to 023 (its limits from 019), CDY-LIMITER-019 to 024 (from 020),
 CDY-EXPANDER-018 to 022 (from 019) and CDY-GATE-027 to 032 (from 029), its tests
 `tests/test_dynamics_reading.cpp` and `tests/test_gate_reading.cpp` over `tests/reading_support.h`, in the
 dynamics' image and the gate's. The second, the chain in float and double with `set_band()` and

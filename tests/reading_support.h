@@ -105,7 +105,7 @@ namespace reading_test {
         return key;
     }
 
-    /// `n` frames of a chain of one stage, with the key where the stage takes one.
+    /// `n` frames of a chain of one stage, with `n` frames of the key where the stage takes one.
     template <typename Stage, typename V>
     void process(const catenae::chain<Stage>& chain, catenae::memory_of<catenae::chain<Stage>>& m, const V* in, V* out,
                  const V* key, std::size_t n) {
@@ -113,7 +113,9 @@ namespace reading_test {
         const catenae::span<const V> from(in, ch * n);
         const catenae::span<V>       to(out, ch * n);
         if constexpr (catenae::stage_traits<Stage>::has_key) {
-            EXPECT_EQ(chain.process(m, from, to, catenae::key<Stage>(catenae::span<const V>(key, n))), n);
+            EXPECT_EQ(chain.process(m, from, to,
+                                    catenae::key<Stage>(catenae::span<const V>(key, Stage::key_port::channels * n))),
+                      n);
         }
         else {
             static_cast<void>(key);
@@ -129,7 +131,7 @@ namespace reading_test {
 
     /// `stage` in a chain from reset, in calls of many lengths, a call of none among them: after each,
     /// the reading is the reduction of the last frame written, `late` frames behind the input, the
-    /// design's `makeup` dB left out, and a call of no frame leaves it.
+    /// design's `makeup` dB left out, and a call of no frame leaves it, the chain's and the stage's own.
     template <typename S, typename Stage>
     void is_the_last_frames_reduction(const std::string& what, const Stage& stage, std::size_t late = 0,
                                       double makeup = 0.0) {
@@ -172,6 +174,19 @@ namespace reading_test {
             least = std::min(least, y);
             ++checked;
         }
+        // The chain hands a stage no call of no frame, so the stage's is made here.
+        const double                      before = read<Stage>(*m);
+        auto                              ws     = std::make_unique<catenae::workspace_of<Stage>>();
+        const catenae::span<const raw<S>> none;
+        const catenae::span<raw<S>>       to_none;
+        auto&                             state = catenae::chain<Stage>::template stage_state<0>(m->state);
+        if constexpr (catenae::stage_traits<Stage>::has_key) {
+            EXPECT_EQ(stage.run(state, *ws, none, to_none, none), 0u);
+        }
+        else {
+            EXPECT_EQ(stage.run(state, *ws, none, to_none), 0u);
+        }
+        EXPECT_EQ(read<Stage>(*m), before) << what << ": a run of no frame moved it";
         std::printf("[ measured ] %s, %s: %lu calls read %.3f to %.3f dB, within %.1e dB of the last frame's gain%s\n",
                     what.c_str(), format_name<S>(), static_cast<unsigned long>(checked), least, most,
                     std::max(worst, 0.0), catenae::format_traits<S>::is_fixed_point ? " beyond its last bit" : "");
@@ -314,9 +329,10 @@ namespace reading_test {
         EXPECT_NEAR(r[1], there, 0.0005) << what;
     }
 
-    /// What `stage`, stereo and floating, reads over a tone whose first channel is not a number from
-    /// frame 1000 on, a call of 48 frames at a time, is bit for bit what it reads where that channel
-    /// is 0 instead; and what it writes there is not a number.
+    /// What `stage`, stereo and floating with no filter in its detector, reads over a tone whose first
+    /// channel is not a number from frame 1000 on, a call of 48 frames at a time, is bit for bit what it
+    /// reads where that channel is 0 instead. The tone is the key's of a stage keyed by two channels, whose
+    /// output, of a steady input, is then a number throughout; any other's is not one there.
     template <typename S, typename Stage>
     void does_not_show_a_nan(const char* what, const Stage& stage) {
         constexpr std::size_t       frames = 4800;
@@ -336,29 +352,139 @@ namespace reading_test {
         auto b = std::make_unique<catenae::memory_of<catenae::chain<Stage>>>();
         chain.reset(a->state);
         chain.reset(b->state);
-        std::vector<S> out(bad.size());
-        std::vector<S> as_silent(bad.size());
-        double         loud = 0.0;
+        constexpr bool       is_keyed = catenae::stage_traits<Stage>::has_key;
+        const std::vector<S> steady(2 * frames, S(0.25));
+        const S* const       bad_in    = is_keyed ? steady.data() : bad.data();
+        const S* const       silent_in = is_keyed ? steady.data() : silent.data();
+        std::vector<S>       out(bad.size());
+        std::vector<S>       as_silent(bad.size());
+        double               loud = 0.0;
         for (std::size_t at = 0; at < frames; at += 48) {
-            process<Stage, S>(chain, *a, bad.data() + 2 * at, out.data() + 2 * at, nullptr, 48);
-            process<Stage, S>(chain, *b, silent.data() + 2 * at, as_silent.data() + 2 * at, nullptr, 48);
+            process<Stage, S>(chain, *a, bad_in + 2 * at, out.data() + 2 * at, bad.data() + 2 * at, 48);
+            process<Stage, S>(chain, *b, silent_in + 2 * at, as_silent.data() + 2 * at, silent.data() + 2 * at, 48);
             EXPECT_EQ(read<Stage>(*a), read<Stage>(*b)) << what << ", after frame " << at + 48;
             loud = at + 48 == 960 ? read<Stage>(*a) : loud;
         }
         const double after = read<Stage>(*a);
+        if (is_keyed) {
+            EXPECT_EQ(out, as_silent) << what << ": the output, no NaN in it";
+        }
 #if defined(__hexagon__)
         const bool is_kept = stage.tail_frames() == 0; // there a limiter's last hold returns the ceiling for one
 #else
         const bool is_kept = true;
 #endif
-        EXPECT_TRUE(!is_kept || std::isnan(out[out.size() - 2])) << what;
+        EXPECT_TRUE(is_keyed || !is_kept || std::isnan(out[out.size() - 2])) << what;
         std::printf("[ measured ] %s, %s: a channel that is not a number reads as a silent one, %.3f dB before it and "
                     "%.3f after 3800 frames of it\n",
                     what, format_name<S>(), loud, after);
         EXPECT_GT(std::fabs(loud - after), 3.0) << what << ": the channel was the loud one";
     }
 
-    /// What `stage`, mono, reads after `frames` frames of `x`, and the cut its output's last frame
+    /// What a stereo stage with a recursive filter in its detector reads, dB, over a loud first channel
+    /// and a second 40 dB under it, after one sample of the first that is not finite.
+    struct past_one_sample {
+        double before;  ///< under the loud channel, before the sample
+        double after;   ///< 48,000 frames past it, the channel as loud
+        double without; ///< there, had the sample been finite
+        double other;   ///< and 48,000 on, the second channel as loud too
+        double cleared; ///< after a reset, under the first channel alone
+    };
+
+    /// `stage`, unkeyed or keyed by two channels, run so with `sample` in the first channel of what it
+    /// detects; at the end of `other` both channels of its output are cut by what it reads.
+    template <typename S, typename Stage>
+    past_one_sample run_past_one_sample(const char* what, const Stage& stage, S sample) {
+        constexpr std::size_t       n = 480;
+        const catenae::chain<Stage> chain(stage);
+        std::vector<S>              loud(2 * n);
+        std::vector<S>              both(2 * n);
+        for (std::size_t f = 0; f < n; ++f) {
+            const S x       = f % 2 == 0 ? S(0.7) : S(-0.7);
+            loud[2 * f]     = x;
+            loud[2 * f + 1] = S(0.01) * x;
+            both[2 * f] = both[2 * f + 1] = x;
+        }
+        const std::vector<S> steady(2 * n, S(0.25));
+        std::vector<S>       out(2 * n);
+        constexpr bool       is_keyed = catenae::stage_traits<Stage>::has_key;
+        auto                 m        = std::make_unique<catenae::memory_of<catenae::chain<Stage>>>();
+        const auto           run      = [&](const std::vector<S>& heard, int calls) {
+            for (int i = 0; i < calls; ++i) {
+                process<Stage, S>(chain, *m, is_keyed ? steady.data() : heard.data(), out.data(), heard.data(), n);
+            }
+            return read<Stage>(*m);
+        };
+        past_one_sample r{};
+        chain.reset(m->state);
+        run(loud, 20);
+        r.without = run(loud, 101);
+        chain.reset(m->state);
+        r.before = run(loud, 20);
+        loud[0]  = sample;
+        run(loud, 1);
+        loud[0] = S(0.7);
+        r.after = run(loud, 100);
+        r.other = run(both, 100);
+        for (const std::size_t c : {2 * n - 2, 2 * n - 1}) {
+            const double in = static_cast<double>(is_keyed ? steady[c] : both[c]);
+            EXPECT_NEAR(cut_db(in, static_cast<double>(out[c])), r.other, 1e-5) << what;
+        }
+        chain.reset(m->state);
+        r.cleared = run(loud, 20);
+        std::printf("[ measured ] %s, %s, behind a high-pass in its detector, one sample that is %s in its loud "
+                    "channel: %.4f dB read before it, %.4f 48,000 frames after, where %.4f without it, and %.4f "
+                    "with the other channel loud\n",
+                    what, format_name<S>(), std::isnan(sample) ? "not a number" : "infinite", r.before, r.after,
+                    r.without, r.other);
+        return r;
+    }
+
+    /// Behind that filter the first channel is unheard after `sample` until a reset: the stage reads
+    /// `unheard` dB to `within`, and the other channel is heard.
+    template <typename S, typename Stage>
+    void leaves_its_channel_unheard(const char* what, const Stage& stage, S sample, double unheard, double within) {
+        const past_one_sample r = run_past_one_sample<S>(what, stage, sample);
+        EXPECT_NEAR(r.after, unheard, within) << what;
+        EXPECT_GT(std::fabs(r.before - unheard), 10.0) << what << ": the channel was heard";
+        EXPECT_NEAR(r.without, r.before, 0.01) << what;
+        EXPECT_NEAR(r.other, r.before, 0.01) << what << ": the other channel is heard";
+        EXPECT_NEAR(r.cleared, r.before, 0.01) << what << ": a reset lets it go";
+    }
+
+    /// Over a tone at 200 Hz whose first channel is not a number from frame 1000 on, a stereo stage with
+    /// a high-pass at 100 Hz in its detector reads otherwise than where that channel is 0, whose filter
+    /// rings on: by at least `least` dB on some frame, and by nothing to speak of 5000 frames later.
+    template <typename S, typename Stage>
+    void has_no_ring_of_a_nan(const char* what, const Stage& stage, double least) {
+        const catenae::chain<Stage> chain(stage);
+        auto                        a = std::make_unique<catenae::memory_of<catenae::chain<Stage>>>();
+        auto                        b = std::make_unique<catenae::memory_of<catenae::chain<Stage>>>();
+        chain.reset(a->state);
+        chain.reset(b->state);
+        double most = 0.0;
+        double last = 0.0;
+        for (std::size_t f = 0; f < 6000; ++f) {
+            const double x       = 0.7 * std::sin(2.0 * detect_test::k_pi * 200.0 * static_cast<double>(f) / 48000.0);
+            const S      quiet   = static_cast<S>(0.01 * x);
+            const bool   is_over = f >= 1000;
+            const std::array<S, 2> bad{{is_over ? std::numeric_limits<S>::quiet_NaN() : static_cast<S>(x), quiet}};
+            const std::array<S, 2> silent{{is_over ? S(0) : static_cast<S>(x), quiet}};
+            std::array<S, 2>       out{};
+            process<Stage, S>(chain, *a, bad.data(), out.data(), nullptr, 1);
+            process<Stage, S>(chain, *b, silent.data(), out.data(), nullptr, 1);
+            last = std::fabs(read<Stage>(*a) - read<Stage>(*b));
+            most = std::max(most, last);
+            EXPECT_TRUE(is_over || !(last > 0.0)) << what << ", frame " << f;
+        }
+        std::printf("[ measured ] %s, %s, behind a high-pass in its detector: a channel that is not a number reads "
+                    "up to %.3f dB from a silent one, whose filter rings\n",
+                    what, format_name<S>(), most);
+        EXPECT_GT(most, least) << what;
+        EXPECT_LT(last, 1e-3) << what;
+    }
+
+    /// What `stage`, mono, reads after `late` + 1 frames of `x`, and the cut its output's last frame
     /// shows, `late` frames behind the input.
     template <typename S, typename Stage>
     std::array<double, 2> read_and_cut(const Stage& stage, raw<S> x, std::size_t late = 0) {

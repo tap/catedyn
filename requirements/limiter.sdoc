@@ -315,9 +315,9 @@ KIND: Limit
 WHEN: A design of a lower ceiling is set between calls while a signal passes.
 THEN: >>>
 Until the latency has passed the reading is short of the gain, by up to all that the ceiling moved: for a
-ceiling 12 dB lower at 48 frames, 11.9989 dB short at most over 120 places of the change under three
-signals, and 11.9982 in the true-peak form. From then on it is the gain's. After a raised ceiling it is
-not short.
+ceiling 12 dB lower at a look-ahead of 48 frames and no release, 11.9989 dB short at most, and 11.9982 in
+the true-peak form, over 120 places of the change under a click every 60 frames, steps of 30 and a
+constant. From then on it is the gain's. After a raised ceiling it is not short.
 <<<
 RATIONALE: >>>
 The frames in the line were levelled for the higher ceiling, and the last hold takes each to the lower

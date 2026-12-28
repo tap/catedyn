@@ -8,8 +8,8 @@ sketch, by the maintainer's answers of the day before and by every finding, and 
 answer (section 1.4). It is one decision, Y18 in `PLAN.md` section 1, which landed with the first of its
 pull requests, the reading.
 
-This is the last of the roadmap's four (`PLAN.md` section 8, Y11), brought forward by catenae's
-MB19. It stands on a crossover, a holder of bands and a band sum that catenae does not have yet,
+This is the third of the roadmap's four (`PLAN.md` section 8, Y11), brought forward from the last by
+catenae's MB19. It stands on a crossover, a holder of bands and a band sum that catenae does not have yet,
 designed in catenae's `docs/design/multiband.md`, revised by its own audit, whose rows are
 MB1 to MB79. "catenae's 5.7" is that document's section 5.7.
 

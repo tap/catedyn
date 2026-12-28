@@ -49,9 +49,10 @@
 /// |             | a NaN sample; a step within rounding at T_o or T_c; a filter's latency; a silent key; a      |
 /// |             | flush behind a matched latency; in fixed point the longest release made, the magnitudes      |
 /// |             | between the thresholds, q31's copy below -100 dBFS, Q4.27's copy at its rail, and a close    |
-/// |             | settling short of the range; an infinite sample behind a recursive filter in the detector,   |
-/// |             | which shuts it until a reset; a reading that misses a reduction shorter than a buffer, does  |
-/// |             | not show a channel that is not a number, and in fixed point, deep, is finer than the gain    |
+/// |             | settling short of the range; a sample not finite behind a recursive filter in the detector,  |
+/// |             | which leaves its channel unheard until a reset, and shuts the gate where no other is loud; a |
+/// |             | reading that misses a reduction shorter than a buffer, does not show a channel that is not a |
+/// |             | number, and in fixed point, deep, is finer than the gain                                     |
 ///
 /// Its requirements, @reqref{CDY-GATE-001} to @reqref{CDY-GATE-025} and @reqref{CDY-GATE-027} to
 /// @reqref{CDY-GATE-032}, are in `requirements/gate.sdoc`, its limits @reqref{CDY-GATE-011} to

@@ -8,6 +8,7 @@
 #include <cmath>
 #include <cstddef>
 #include <cstdio>
+#include <limits>
 #include <memory>
 #include <type_traits>
 #include <vector>
@@ -105,8 +106,8 @@ namespace {
     // the second is the loud one, and the first, 14 dB under it, is where the gain is measured.
     // @relation(CDY-GATE-028, scope=function)
     TYPED_TEST(gate_reading_formats, FollowsAGateOpenHeldClosingAndClosed) {
-        using S       = TypeParam;
-        using stage_t = gate<S, 2>;
+        using sample  = TypeParam;
+        using stage_t = gate<sample, 2>;
         using chain_t = catenae::chain<stage_t>;
         const chain_t               chain(stage_t::from_spec(k_gate).value());
         catenae::memory_of<chain_t> m;
@@ -114,18 +115,18 @@ namespace {
         const auto& state = chain_t::template stage_state<0>(m.state);
         double      worst = 0.0;
         const auto  after = [&](double db, std::size_t frames) {
-            std::vector<raw<S>> in(2 * frames);
+            std::vector<raw<sample>> in(2 * frames);
             for (std::size_t f = 0; f < frames; ++f) {
                 const double x = f % 2 == 0 ? amplitude(db) : -amplitude(db);
-                in[2 * f]      = in_format<S>(0.2 * x);
-                in[2 * f + 1]  = in_format<S>(-x);
+                in[2 * f]      = in_format<sample>(0.2 * x);
+                in[2 * f + 1]  = in_format<sample>(-x);
             }
-            std::vector<raw<S>> out(in.size());
-            reading_test::process<stage_t, raw<S>>(chain, m, in.data(), out.data(), nullptr, frames);
-            const raw<S> last = out[2 * frames - 2];
+            std::vector<raw<sample>> out(in.size());
+            reading_test::process<stage_t, raw<sample>>(chain, m, in.data(), out.data(), nullptr, frames);
+            const raw<sample> last = out[2 * frames - 2];
             const double cut = reading_test::cut_db(static_cast<double>(in[2 * frames - 2]), static_cast<double>(last));
             const double r = read<stage_t>(m);
-            worst          = std::max(worst, std::fabs(cut - r) - reading_test::last_bit_db<S>(last));
+            worst          = std::max(worst, std::fabs(cut - r) - reading_test::last_bit_db<sample>(last));
             return r;
         };
         EXPECT_NEAR(after(-37.0, 100), 20.0, 1e-5);
@@ -152,10 +153,10 @@ namespace {
         std::printf(
             "[ measured ] a gate of range 20 dB, %s: %.3f dB read at its first loud frame, open; %.3f after 49; "
             "%.1e held open; %.3f closing; %.4f closed; within %.1e dB of the last frame's gain%s\n",
-            reading_test::format_name<S>(), first, opening, held, closing, shut, std::max(worst, 0.0),
-            catenae::format_traits<S>::is_fixed_point ? " beyond its last bit" : "");
+            reading_test::format_name<sample>(), first, opening, held, closing, shut, std::max(worst, 0.0),
+            catenae::format_traits<sample>::is_fixed_point ? " beyond its last bit" : "");
         EXPECT_NEAR(shut, 20.0, 0.001);
-        EXPECT_LT(worst, reading_test::k_reading_bound<S>);
+        EXPECT_LT(worst, reading_test::k_reading_bound<sample>);
     }
 
     // ---- The limits. ----
@@ -174,24 +175,24 @@ namespace {
     // shuts and reads its range until a reset. `sanitize` ahead of it prevents that.
     // @relation(CDY-GATE-030, scope=function)
     TYPED_TEST(gate_reading_floating, AnInfinityBehindARecursiveFilterShutsAGateUntilAReset) {
-        using S         = TypeParam;
-        using filter    = catenae::biquad<S, 1>;
-        using plain     = gate<S, 1>;
-        using hearing   = gate<S, 1, detect::input<filter>>;
-        const auto shut = reading_test::run_past_an_infinity<S>(
-            catenae::chain<hearing>(hearing::from_spec(gate_spec{}, reading_test::highpass<S, 1>()).value()),
+        using sample    = TypeParam;
+        using filter    = catenae::biquad<sample, 1>;
+        using plain     = gate<sample, 1>;
+        using hearing   = gate<sample, 1, detect::input<filter>>;
+        const auto shut = reading_test::run_past_an_infinity<sample>(
+            catenae::chain<hearing>(hearing::from_spec(gate_spec{}, reading_test::highpass<sample, 1>()).value()),
             [](const auto& m) { return read<hearing>(m); });
-        const auto open = reading_test::run_past_an_infinity<S>(
+        const auto open = reading_test::run_past_an_infinity<sample>(
             catenae::chain<plain>(plain::from_spec(gate_spec{}).value()), [](const auto& m) { return read<plain>(m); });
-        const auto guarded =
-            catenae::sanitize<S, 1>{} | hearing::from_spec(gate_spec{}, reading_test::highpass<S, 1>()).value();
+        const auto guarded = catenae::sanitize<sample, 1>{}
+                             | hearing::from_spec(gate_spec{}, reading_test::highpass<sample, 1>()).value();
         using guarded_t = std::remove_const_t<decltype(guarded)>;
-        const auto kept = reading_test::run_past_an_infinity<S>(guarded, [](const auto& m) {
+        const auto kept = reading_test::run_past_an_infinity<sample>(guarded, [](const auto& m) {
             return static_cast<double>(hearing::reduction_db(guarded_t::template stage_state<1>(m.state)));
         });
         std::printf("[ measured ] a gate, %s, behind a high-pass in its detector: %.4f dB under a loud signal "
                     "and, 60,000 frames after an infinite sample, %.4f, its output cut by %.4f\n",
-                    reading_test::format_name<S>(), shut.loud, shut.after, shut.cut);
+                    reading_test::format_name<sample>(), shut.loud, shut.after, shut.cut);
         EXPECT_LT(shut.loud, 1e-3);
         EXPECT_NEAR(shut.after, 40.0, 0.01) << "its range, less what the one-poles round away";
         EXPECT_NEAR(shut.cut, shut.after, 1e-5);
@@ -200,10 +201,44 @@ namespace {
         EXPECT_LT(kept.after, 1e-3);
     }
 
-    // A detector takes a NaN for silence, so the reading is the other channel's, whatever the output.
+    // Two channels linked and the first loud: after one infinite sample in it, behind a recursive filter,
+    // it is unheard until a reset, so the gate shuts, while the second still opens it.
+    // @relation(CDY-GATE-030, scope=function)
+    TYPED_TEST(gate_reading_floating, AnInfinityBehindARecursiveFilterLeavesAGateItsOtherChannel) {
+        using sample  = TypeParam;
+        using hearing = gate<sample, 2, detect::input<catenae::biquad<sample, 2>>>;
+        const auto stage =
+            hearing::from_spec(gate_spec{}.with_threshold_db(-30.0), reading_test::highpass<sample, 2>()).value();
+        reading_test::leaves_its_channel_unheard<sample>("a gate", stage, std::numeric_limits<sample>::infinity(), 40.0,
+                                                         0.01);
+    }
+
+    // With no filter a detector takes a NaN for silence and no more, so the reading is the other
+    // channel's, whatever the output; and the same of a key's channel.
     // @relation(CDY-GATE-031, scope=function)
     TYPED_TEST(gate_reading_floating, DoesNotShowAChannelThatIsNotANumber) {
+        using keyed = gate<TypeParam, 2, detect::key<2>>;
         reading_test::does_not_show_a_nan<TypeParam>("a gate", gate<TypeParam, 2>::from_spec(k_gate).value());
+        reading_test::does_not_show_a_nan<TypeParam>("a keyed gate", keyed::from_spec(k_gate).value());
+    }
+
+    // Behind a recursive filter, of the input or of a key, a channel that is not a number has none of the
+    // ring a silent one has, and one such sample leaves it unheard until a reset: the gate reads its
+    // range, however loud it is.
+    // @relation(CDY-GATE-031, scope=function)
+    TYPED_TEST(gate_reading_floating, ANotANumberBehindARecursiveFilterLeavesItsChannelUnheard) {
+        using sample        = TypeParam;
+        using filter        = catenae::biquad<sample, 2>;
+        using hearing       = gate<sample, 2, detect::input<filter>>;
+        using key_hearing   = gate<sample, 2, detect::key<2, filter>>;
+        const auto highpass = reading_test::highpass<sample, 2>();
+        const auto nan      = std::numeric_limits<sample>::quiet_NaN();
+        const auto quick    = k_gate.with_hold_frames(0u).with_release_frames(48.0);
+        reading_test::has_no_ring_of_a_nan<sample>("a gate", hearing::from_spec(quick, highpass).value(), 5.0);
+        reading_test::leaves_its_channel_unheard<sample>("a gate", hearing::from_spec(k_gate, highpass).value(), nan,
+                                                         20.0, 1e-3);
+        reading_test::leaves_its_channel_unheard<sample>(
+            "a keyed gate", key_hearing::from_spec(k_gate, highpass).value(), nan, 20.0, 1e-3);
     }
 
     // A fixed-point reading is Q7.24's and the gain Q4.27's, so the deeper a range the finer the

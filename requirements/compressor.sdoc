@@ -256,8 +256,8 @@ THEN: >>>
 It is the reduction applied to the last frame of the last call that had one, in dB, positive for a cut
 and 0 for none, the make-up left out, in every format and with every ``detect`` form, held in a flush
 too: a ``double`` for a compressor in ``double`` and a ``float`` for every other. Over 0 to 23 dB it is
-the last frame's gain within 5e-6 dB, and 1e-13 in ``double``, beyond the output's last bit. After a
-reset it is 0.
+the last frame's gain with a make-up of 0 to 24 dB taken off, within 5e-6 dB, and 1e-13 in ``double``,
+beyond the output's last bit. After a reset it is 0.
 <<<
 RATIONALE: >>>
 The reading is the state's own word taken to dB, 20 / ln 10 a neper and 20 log10 2 a bit, so a stage
@@ -282,10 +282,12 @@ one calls with fewer frames.
 UID: CDY-COMPRESSOR-020
 TITLE: What it reads after an infinite sample
 KIND: Limit
-WHEN: An infinite sample reaches a compressor in ``float`` or ``double``.
+WHEN: A compressor in ``float`` or ``double`` detects an infinite sample.
 THEN: >>>
-The reading is infinite until a reset, where the ratio is above 1 and the attack or the release above 0.
-With neither time, or at a ratio of 1, it is over in its frame.
+The reading is infinite until a reset, where the ratio is above 1 and the attack's or the release's
+coefficient above 0, as either is from a fiftieth of a frame up. With both 0, or at a ratio of 1, it is
+over in its frame. In a keyed compressor the key's is detected, and an infinite sample of the input does
+not reach the reading.
 <<<
 RATIONALE: >>>
 The gain is 0 as long, since a one-pole does not leave infinity: the reading shows a stage that is shut.
@@ -298,12 +300,17 @@ TITLE: What it reads of a channel that is not a number
 KIND: Limit
 WHEN: One channel of a compressor in ``float`` or ``double`` is not a number.
 THEN: >>>
-The reading does not show it: it is, bit for bit, what the stage reads with that channel silent, while
-the channel's output is not a number.
+The reading does not show it, while a channel of the input comes out not a number and a key's reaches no
+output. With no filter in the detector the reading is, bit for bit, what the stage reads with that channel
+silent. Behind a recursive filter, a ``catenae::biquad`` say, the detector takes the channel for silence
+from its first such sample, without the ring a silent channel's filter gives, and until a reset: after
+one such sample, or an infinite one that is over in its frame (CDY-COMPRESSOR-020), the channel is
+unheard, however loud, and the compressor reads what the others alone give it, none where they are quiet.
 <<<
 RATIONALE: >>>
-A detector takes a sample that is not a number for silence, so a reading that has fallen to none is no
-sign that a chain is well.
+A detector takes a sample that is not a number for silence, and a recursive filter keeps one that is not
+finite in its state, so a reading that has fallen to none is no sign that a chain is well.
+``catenae::sanitize`` ahead of the stage, and on its key, prevents it.
 <<<
 
 [REQUIREMENT]
@@ -318,4 +325,19 @@ within 0.00035 dB of the gain just under 80 dB, 0.0011 under 90, 0.0035 under 10
 RATIONALE: >>>
 The reading is y's in Q7.24, 3.59e-7 dB a step, and the gain y's exponential in Q4.27, whose last bit is
 2^-27: the deeper the reduction, the fewer bits the gain holds of it.
+<<<
+
+[REQUIREMENT]
+UID: CDY-COMPRESSOR-023
+TITLE: The reading at a make-up below 0, or a large one
+KIND: Limit
+WHEN: A compressor's make-up is below 0, or above 24 dB, which no fixed-point design holds past 24.08.
+THEN: >>>
+The reading stands further from the gain with its make-up taken off than CDY-COMPRESSOR-018 says: over 0
+to 23 dB, in ``float`` by up to 2e-5 dB at a make-up of -200 to 200 dB, and in q31 by up to 0.0005 dB at
+one of -60, where a make-up below 0 is depth as a reduction is (CDY-COMPRESSOR-022).
+<<<
+RATIONALE: >>>
+The gain is the exponential of the make-up less y: in ``float`` that difference is rounded to its own
+last bit, 1.9e-6 nepers from 16 up, and in fixed point the gain's last bit is 2^-27 however small it is.
 <<<

@@ -48,15 +48,17 @@
 /// | Contraction | pinned with it off; under a caller's flags a fused multiply-add moves the detector's last bits |
 /// | Limits      | a NaN sample, an infinite sample; a filter's latency; q31's copy below -100 dBFS; Q4.27's copy |
 /// |             | held at its rail; a silent key; a key out of time; a flush behind a matched latency; a         |
-/// |             | fixed-point reduction short of the detector's; a reading that misses a reduction shorter than  |
-/// |             | a buffer, is infinite after an infinite sample until a reset, does not show a channel that is  |
-/// |             | not a number, and in fixed point, deep, is finer than the gain                                 |
+/// |             | fixed-point reduction short of the detector's; a sample not finite behind a recursive filter   |
+/// |             | in the detector, which leaves its channel unheard until a reset; a reading that misses a       |
+/// |             | reduction shorter than a buffer, is infinite after an infinite sample until a reset, does not  |
+/// |             | show a channel that is not a number, in fixed point, deep, is finer than the gain, and is      |
+/// |             | further from it at a make-up below 0 or a large one                                            |
 ///
-/// Its requirements, @reqref{CDY-COMPRESSOR-001} to @reqref{CDY-COMPRESSOR-022}, are in
+/// Its requirements, @reqref{CDY-COMPRESSOR-001} to @reqref{CDY-COMPRESSOR-023}, are in
 /// `requirements/compressor.sdoc`, its limits @reqref{CDY-COMPRESSOR-006},
 /// @reqref{CDY-COMPRESSOR-007}, @reqref{CDY-COMPRESSOR-010} to @reqref{CDY-COMPRESSOR-012},
 /// @reqref{CDY-COMPRESSOR-014} to @reqref{CDY-COMPRESSOR-017} and @reqref{CDY-COMPRESSOR-019} to
-/// @reqref{CDY-COMPRESSOR-022}.
+/// @reqref{CDY-COMPRESSOR-023}.
 //
 // Copyright 2026 Timothy Place
 

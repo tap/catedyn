@@ -114,6 +114,46 @@ namespace {
             "an expander", expander_design<TypeParam>::from_spec(k_expander).value(), 0.0);
     }
 
+    /// The most a reading of a mono compressor stands from its gain with the make-up taken off, dB beyond
+    /// the output's last bit, over reductions of 0 to 23 dB by `step` at each make-up of `from` to `to` dB
+    /// by `by`: at an infinite ratio and no times, under a frame that neither clips nor is made to.
+    template <typename S>
+    double most_from_the_gain(double from, double to, double by, double step) {
+        const auto spec = compressor_spec{}.with_ratio(k_inf).with_attack_frames(0.0).with_release_frames(0.0);
+        double     most = 0.0;
+        for (double makeup = from; makeup <= to; makeup += by) {
+            const double up    = catenae::format_traits<S>::is_fixed_point ? std::max(makeup, 0.0) : 0.0;
+            const double level = -0.1 - up; // dB, so that a fixed-point output stays under full scale
+            const raw<S> in    = detect_test::in_format<S>(std::pow(10.0, level / 20.0));
+            const auto   said  = reading_test::format_name<S>();
+            for (double cut = 0.0; cut <= 23.0; cut += step) {
+                const auto stage =
+                    compressor<S, 1>::from_spec(spec.with_makeup_db(makeup).with_threshold_db(level - cut)).value();
+                const auto r = reading_test::read_and_cut<S>(stage, in);
+                // The output's last bit, from the gain itself, which `read_and_cut` gives in dB.
+                const double out = static_cast<double>(in) * std::pow(10.0, -r[1] / 20.0);
+                EXPECT_NEAR(r[0], cut, 0.01) << said << ", make-up " << makeup;
+                most = std::max(most, std::fabs(makeup + r[1] - r[0])
+                                          - reading_test::last_bit_db<S>(static_cast<raw<S>>(std::round(out))));
+            }
+        }
+        std::printf("[ measured ] a compressor, %s, make-ups of %.0f to %.0f dB over 0 to 23 dB: read within %.1e dB "
+                    "of the last frame's gain%s\n",
+                    reading_test::format_name<S>(), from, to, std::max(most, 0.0),
+                    catenae::format_traits<S>::is_fixed_point ? " beyond its last bit" : "");
+        return most;
+    }
+
+    /// The step of the reductions `most_from_the_gain` goes by, dB.
+    constexpr double k_cut_step = 0.001 * reading_test::k_ranges_step;
+
+    // The make-up is not in the reading and is in the gain the reading is compared with: every whole
+    // decibel of 0 to 24.
+    // @relation(CDY-COMPRESSOR-018, scope=function)
+    TYPED_TEST(dynamics_reading_formats, ACompressorsIsWithinItsBoundAtEveryMakeUpOfItsRange) {
+        EXPECT_LT(most_from_the_gain<TypeParam>(0.0, 24.0, 1.0, k_cut_step), reading_test::k_reading_bound<TypeParam>);
+    }
+
     // It is a constant expression, 0 exactly at none, and it reads y, the reduction applied, and not
     // y1, the detector's first stage; a new design leaves it, since it is the state's.
     // @relation(CDY-COMPRESSOR-018, CDY-EXPANDER-018, CDY-LIMITER-019, scope=function)
@@ -147,15 +187,17 @@ namespace {
     // with an attack of 48.
     // @relation(CDY-COMPRESSOR-019, CDY-LIMITER-020, CDY-EXPANDER-019, scope=function)
     TYPED_TEST(dynamics_reading_formats, AReductionShorterThanABufferPassesUnread) {
-        using S        = TypeParam;
+        using sample   = TypeParam;
         const auto cut = compressor_spec{}.with_threshold_db(-30.0).with_attack_frames(48.0).with_release_frames(240.0);
-        reading_test::passes_unread<S>("a compressor", compressor<S, 2>::from_spec(cut).value(), 0.5, 0.001, 0, 17.706);
-        reading_test::passes_unread<S>("a limiter",
-                                       limiter<S, 2, 48>::from_spec(k_limiter.with_release_frames(240.0)).value(), 0.9,
-                                       0.001, 47, 11.086);
-        reading_test::passes_unread<S>(
-            "an expander", expander<S, 2>::from_spec(k_expander.with_hold_frames(0u).with_release_frames(48.0)).value(),
-            0.001, 0.5, 0, 12.0);
+        reading_test::passes_unread<sample>("a compressor", compressor<sample, 2>::from_spec(cut).value(), 0.5, 0.001,
+                                            0, 17.706);
+        reading_test::passes_unread<sample>(
+            "a limiter", limiter<sample, 2, 48>::from_spec(k_limiter.with_release_frames(240.0)).value(), 0.9, 0.001,
+            47, 11.086);
+        reading_test::passes_unread<sample>(
+            "an expander",
+            expander<sample, 2>::from_spec(k_expander.with_hold_frames(0u).with_release_frames(48.0)).value(), 0.001,
+            0.5, 0, 12.0);
     }
 
     /// Over the frames from the one a second design is set ahead of, a frame a call: how far short of
@@ -209,23 +251,23 @@ namespace {
     // the hold to take.
     // @relation(CDY-LIMITER-021, scope=function)
     TYPED_TEST(dynamics_reading_formats, ALimitersIsShortUntilTheLatencyPassesAfterALowerCeiling) {
-        using S = TypeParam;
+        using sample = TypeParam;
         // One channel of the swells, over the change at 3000, where they are loudest.
-        const std::vector<raw<S>> stereo = reading_test::swells<S>(6000);
-        const auto                signal = [&](std::size_t f) { return stereo[2 * f]; };
-        const auto                high   = limiter_spec{}.with_threshold_db(-3.0).with_release_frames(300.0);
-        const auto                low    = high.with_threshold_db(-15.0);
-        const auto                each   = [&](const char* what, const auto& a, const auto& b, double least) {
-            const shortfall down = over_a_new_design<S>(a, b, signal, 3000, 6000);
-            say_shortfall(what, reading_test::format_name<S>(), a.tail_frames(), down);
+        const std::vector<raw<sample>> stereo = reading_test::swells<sample>(6000);
+        const auto                     signal = [&](std::size_t f) { return stereo[2 * f]; };
+        const auto                     high   = limiter_spec{}.with_threshold_db(-3.0).with_release_frames(300.0);
+        const auto                     low    = high.with_threshold_db(-15.0);
+        const auto                     each   = [&](const char* what, const auto& a, const auto& b, double least) {
+            const shortfall down = over_a_new_design<sample>(a, b, signal, 3000, 6000);
+            say_shortfall(what, reading_test::format_name<sample>(), a.tail_frames(), down);
             EXPECT_GT(down.within, least) << what;
             EXPECT_LE(down.within, 12.0 + 1e-3) << what << ": no more than the ceiling moved";
-            EXPECT_LT(down.after, reading_test::k_reading_bound<S>) << what;
-            const shortfall up = over_a_new_design<S>(b, a, signal, 3000, 6000);
+            EXPECT_LT(down.after, reading_test::k_reading_bound<sample>) << what;
+            const shortfall up = over_a_new_design<sample>(b, a, signal, 3000, 6000);
             EXPECT_LT(std::max(up.within, up.after), 1e-3) << what << ", raised";
         };
-        using samples = limiter<S, 1, 48>;
-        using points  = limiter<S, 1, 48, peak::true_peak>;
+        using samples = limiter<sample, 1, 48>;
+        using points  = limiter<sample, 1, 48, peak::true_peak>;
         each("a limiter", samples::from_spec(high).value(), samples::from_spec(low).value(), 9.0);
         each("a true-peak limiter", points::from_spec(high).value(), points::from_spec(low).value(), 6.0);
     }
@@ -294,26 +336,61 @@ namespace {
         return r;
     }
 
-    // Infinite until a reset, as the gain is 0, where the ratio is above 1 and the attack or the
-    // release above 0; at a ratio of 1, a bypass, or with both times 0 it is over in its frame.
+    // Infinite until a reset, as the gain is 0, where the ratio is above 1 and the attack's or the
+    // release's coefficient above 0; at a ratio of 1, a bypass, with both times 0 or a time so short
+    // that its coefficient is, it is over in its frame.
     // @relation(CDY-COMPRESSOR-020, scope=function)
     TYPED_TEST(dynamics_reading_floating, ACompressorsIsInfiniteAfterAnInfiniteSampleUntilAReset) {
-        using S            = TypeParam;
+        using sample       = TypeParam;
         const auto usual   = compressor_spec{};
         const auto held_at = {usual, usual.with_attack_frames(0.0), usual.with_release_frames(0.0),
                               usual.with_ratio(k_inf)};
         for (const auto& spec : held_at) {
-            const auto r = a_second_past_an_infinity<S>(spec);
+            const auto r = a_second_past_an_infinity<sample>(spec);
             EXPECT_EQ(r[0], k_inf) << spec.ratio << ", " << spec.attack_frames << ", " << spec.release_frames;
             EXPECT_GT(r[1], 4.0);
             EXPECT_LT(r[1], 7.0);
             EXPECT_LT(r[2], 7.0) << "a reset lets it go";
         }
-        const auto over_at = {usual.with_ratio(1.0), usual.with_attack_frames(0.0).with_release_frames(0.0)};
+        const auto   at_once      = usual.with_attack_frames(0.0);
+        const double short_of_one = std::is_same<sample, float>::value ? 0.005 : 0.001; // e^-200, e^-1000: 0
+        EXPECT_EQ(a_second_past_an_infinity<sample>(at_once.with_release_frames(0.02))[0], k_inf);
+        const auto over_at = {usual.with_ratio(1.0), at_once.with_release_frames(0.0),
+                              at_once.with_release_frames(short_of_one)};
         for (const auto& spec : over_at) {
-            const auto r = a_second_past_an_infinity<S>(spec);
+            const auto r = a_second_past_an_infinity<sample>(spec);
             EXPECT_EQ(r[0], r[1]) << spec.ratio << ": over in its frame";
             EXPECT_LT(r[0], 7.0);
+        }
+    }
+
+    // A keyed compressor detects its key: an infinite sample of its input does not reach the reading,
+    // and one of its key does.
+    // @relation(CDY-COMPRESSOR-020, scope=function)
+    TYPED_TEST(dynamics_reading_floating, AKeyedCompressorsIsInfiniteAfterItsKeysAndNotItsInputs) {
+        using sample  = TypeParam;
+        using stage_t = compressor<sample, 1, detect::key<1>>;
+        const catenae::chain<stage_t> chain(stage_t::from_spec(compressor_spec{}).value());
+        const auto                    after = [&](sample in, sample key) {
+            catenae::memory_of<catenae::chain<stage_t>> m;
+            chain.reset(m.state);
+            sample out = sample(0);
+            reading_test::process<stage_t, sample>(chain, m, &in, &out, &key, 1);
+            return read<stage_t>(m);
+        };
+        const sample infinite = std::numeric_limits<sample>::infinity();
+        EXPECT_EQ(after(infinite, sample(0.01)), 0.0);
+        EXPECT_EQ(after(sample(0.01), infinite), k_inf);
+        // And of what a filter in the detector gives, which an infinity in it is.
+        using hearing = compressor<sample, 1, detect::input<catenae::biquad<sample, 1>>>;
+        const catenae::chain<hearing> filtered(
+            hearing::from_spec(compressor_spec{}, reading_test::highpass<sample, 1>()).value());
+        catenae::memory_of<catenae::chain<hearing>> m;
+        filtered.reset(m.state);
+        for (const sample in : {infinite, sample(0.25), sample(-0.25)}) {
+            sample out = sample(0);
+            reading_test::process<hearing, sample>(filtered, m, &in, &out, nullptr, 1);
+            EXPECT_EQ(read<hearing>(m), k_inf);
         }
     }
 
@@ -321,7 +398,7 @@ namespace {
     // at its release, 1/e of it a time constant later once the window has let it go, and a second later none.
     // @relation(CDY-LIMITER-022, scope=function)
     TYPED_TEST(dynamics_reading_floating, ALimitersFallsFrom128NepersAfterAnInfiniteSample) {
-        using S         = TypeParam;
+        using sample    = TypeParam;
         const auto each = [](const char* what, const auto& stage) {
             using stage_t = std::decay_t<decltype(stage)>;
             const catenae::chain<stage_t> chain(stage);
@@ -330,9 +407,9 @@ namespace {
             const std::size_t   late = stage.tail_frames();
             std::vector<double> r;
             for (std::size_t f = 0; f < 48000; ++f) {
-                const S in  = f == 0 ? std::numeric_limits<S>::infinity() : S(0.1);
-                S       out = S(0);
-                reading_test::process<stage_t, S>(chain, *m, &in, &out, nullptr, 1);
+                const sample in  = f == 0 ? std::numeric_limits<sample>::infinity() : sample(0.1);
+                sample       out = sample(0);
+                reading_test::process<stage_t, sample>(chain, *m, &in, &out, nullptr, 1);
                 r.push_back(read<stage_t>(*m));
             }
             const double      most      = 128.0 * reading_test::k_db_per_neper;
@@ -340,15 +417,15 @@ namespace {
             const std::size_t past      = late + 200; // when no window holds it
             std::printf("[ measured ] %s, %s: %.1f dB read as an infinite sample is written, %.1f 200 frames later, "
                         "%.1f a release of 960 after that and %.3f after 48,000\n",
-                        what, reading_test::format_name<S>(), r[late], r[past], r[past + 960], r.back());
+                        what, reading_test::format_name<sample>(), r[late], r[past], r[past + 960], r.back());
             EXPECT_NEAR(r[late], most, 1e-3) << what;
             EXPECT_EQ(r[late], most_read) << what;
             EXPECT_GT(r[past], 0.8 * most) << what;
             EXPECT_NEAR(r[past + 960] / r[past], std::exp(-1.0), 1e-4) << what;
             EXPECT_EQ(r.back(), 0.0) << what;
         };
-        each("a limiter", limiter<S, 1, 48>::from_spec(k_limiter).value());
-        each("a true-peak limiter", limiter<S, 1, 48, peak::true_peak>::from_spec(k_limiter).value());
+        each("a limiter", limiter<sample, 1, 48>::from_spec(k_limiter).value());
+        each("a true-peak limiter", limiter<sample, 1, 48, peak::true_peak>::from_spec(k_limiter).value());
     }
 
     // An infinity opens an expander as any loud frame does. Behind a recursive filter in the detector
@@ -356,25 +433,25 @@ namespace {
     // shuts and reads its range until a reset. `sanitize` ahead of it prevents that.
     // @relation(CDY-EXPANDER-020, scope=function)
     TYPED_TEST(dynamics_reading_floating, AnInfinityBehindARecursiveFilterShutsAnExpanderUntilAReset) {
-        using S         = TypeParam;
-        using filter    = catenae::biquad<S, 1>;
-        using plain     = expander<S, 1>;
-        using hearing   = expander<S, 1, detect::input<filter>>;
+        using sample    = TypeParam;
+        using filter    = catenae::biquad<sample, 1>;
+        using plain     = expander<sample, 1>;
+        using hearing   = expander<sample, 1, detect::input<filter>>;
         const auto spec = expander_spec{}.with_range_db(40.0);
-        const auto shut = reading_test::run_past_an_infinity<S>(
-            catenae::chain<hearing>(hearing::from_spec(spec, reading_test::highpass<S, 1>()).value()),
+        const auto shut = reading_test::run_past_an_infinity<sample>(
+            catenae::chain<hearing>(hearing::from_spec(spec, reading_test::highpass<sample, 1>()).value()),
             [](const auto& m) { return read<hearing>(m); });
-        const auto open = reading_test::run_past_an_infinity<S>(catenae::chain<plain>(plain::from_spec(spec).value()),
-                                                                [](const auto& m) { return read<plain>(m); });
+        const auto open = reading_test::run_past_an_infinity<sample>(
+            catenae::chain<plain>(plain::from_spec(spec).value()), [](const auto& m) { return read<plain>(m); });
         const auto guarded =
-            catenae::sanitize<S, 1>{} | hearing::from_spec(spec, reading_test::highpass<S, 1>()).value();
+            catenae::sanitize<sample, 1>{} | hearing::from_spec(spec, reading_test::highpass<sample, 1>()).value();
         using guarded_t = std::remove_const_t<decltype(guarded)>;
-        const auto kept = reading_test::run_past_an_infinity<S>(guarded, [](const auto& m) {
+        const auto kept = reading_test::run_past_an_infinity<sample>(guarded, [](const auto& m) {
             return static_cast<double>(hearing::reduction_db(guarded_t::template stage_state<1>(m.state)));
         });
         std::printf("[ measured ] an expander, %s, behind a high-pass in its detector: %.4f dB under a loud signal "
                     "and, 60,000 frames after an infinite sample, %.4f, its output cut by %.4f\n",
-                    reading_test::format_name<S>(), shut.loud, shut.after, shut.cut);
+                    reading_test::format_name<sample>(), shut.loud, shut.after, shut.cut);
         EXPECT_LT(shut.loud, 1e-3);
         EXPECT_NEAR(shut.after, 40.0, 0.01) << "its range, less what the one-poles round away";
         EXPECT_NEAR(shut.cut, shut.after, 1e-5);
@@ -383,16 +460,69 @@ namespace {
         EXPECT_LT(kept.after, 1e-3);
     }
 
-    // A detector takes a NaN for silence, so the reading is the other channel's, whatever the output.
+    // Two channels linked and the first loud: after one infinite sample in it, behind a recursive filter,
+    // it is unheard until a reset, so the expander shuts, while the second still opens it.
+    // @relation(CDY-EXPANDER-020, scope=function)
+    TYPED_TEST(dynamics_reading_floating, AnInfinityBehindARecursiveFilterLeavesAnExpanderItsOtherChannel) {
+        using sample  = TypeParam;
+        using hearing = expander<sample, 2, detect::input<catenae::biquad<sample, 2>>>;
+        // Down to its range wherever it is under -30 dB, as the second channel is.
+        const auto shutting = expander_spec{}.with_threshold_db(-30.0).with_ratio(k_inf).with_range_db(40.0);
+        const auto stage    = hearing::from_spec(shutting, reading_test::highpass<sample, 2>()).value();
+        reading_test::leaves_its_channel_unheard<sample>("an expander", stage, std::numeric_limits<sample>::infinity(),
+                                                         40.0, 0.01);
+    }
+
+    // With no filter a detector takes a NaN for silence and no more, so the reading is the other
+    // channel's, whatever the output; and the same of a key's channel.
     // @relation(CDY-COMPRESSOR-021, CDY-LIMITER-023, CDY-EXPANDER-021, scope=function)
     TYPED_TEST(dynamics_reading_floating, DoesNotShowAChannelThatIsNotANumber) {
-        using S          = TypeParam;
+        using sample     = TypeParam;
         const auto quick = k_expander.with_hold_frames(0u).with_release_frames(480.0);
-        reading_test::does_not_show_a_nan<S>("a compressor", compressor<S, 2>::from_spec(k_compressor).value());
-        reading_test::does_not_show_a_nan<S>("a limiter", limiter<S, 2, 48>::from_spec(k_limiter).value());
-        reading_test::does_not_show_a_nan<S>("a true-peak limiter",
-                                             limiter<S, 2, 48, peak::true_peak>::from_spec(k_limiter).value());
-        reading_test::does_not_show_a_nan<S>("an expander", expander<S, 2>::from_spec(quick).value());
+        reading_test::does_not_show_a_nan<sample>("a compressor",
+                                                  compressor<sample, 2>::from_spec(k_compressor).value());
+        reading_test::does_not_show_a_nan<sample>("a limiter", limiter<sample, 2, 48>::from_spec(k_limiter).value());
+        reading_test::does_not_show_a_nan<sample>(
+            "a true-peak limiter", limiter<sample, 2, 48, peak::true_peak>::from_spec(k_limiter).value());
+        reading_test::does_not_show_a_nan<sample>("an expander", expander<sample, 2>::from_spec(quick).value());
+        using keyed_compressor = compressor<sample, 2, detect::key<2>>;
+        using keyed_expander   = expander<sample, 2, detect::key<2>>;
+        reading_test::does_not_show_a_nan<sample>("a keyed compressor",
+                                                  keyed_compressor::from_spec(k_compressor).value());
+        reading_test::does_not_show_a_nan<sample>("a keyed expander", keyed_expander::from_spec(quick).value());
+    }
+
+    // Behind a recursive filter, of the input or of a key, a channel that is not a number has none of the
+    // ring a silent one has, and one such sample leaves it unheard until a reset: a compressor reads none
+    // and an expander its range, however loud it is. So does an infinite one a compressor does not hold.
+    // @relation(CDY-COMPRESSOR-021, CDY-EXPANDER-021, scope=function)
+    TYPED_TEST(dynamics_reading_floating, ANotANumberBehindARecursiveFilterLeavesItsChannelUnheard) {
+        using sample          = TypeParam;
+        using filter          = catenae::biquad<sample, 2>;
+        using compressing     = compressor<sample, 2, detect::input<filter>>;
+        using key_compressing = compressor<sample, 2, detect::key<2, filter>>;
+        using expanding       = expander<sample, 2, detect::input<filter>>;
+        using key_expanding   = expander<sample, 2, detect::key<2, filter>>;
+        const auto highpass   = reading_test::highpass<sample, 2>();
+        const auto nan        = std::numeric_limits<sample>::quiet_NaN();
+        const auto plain      = k_compressor.with_makeup_db(0.0); // so that all of the gain is read
+        const auto brief      = plain.with_attack_frames(0.0).with_release_frames(48.0);
+        const auto quick      = k_expander.with_hold_frames(0u).with_release_frames(48.0);
+        reading_test::has_no_ring_of_a_nan<sample>("a compressor", compressing::from_spec(brief, highpass).value(),
+                                                   0.5);
+        reading_test::has_no_ring_of_a_nan<sample>("an expander", expanding::from_spec(quick, highpass).value(), 5.0);
+        reading_test::leaves_its_channel_unheard<sample>(
+            "a compressor", compressing::from_spec(plain, highpass).value(), nan, 0.0, 1e-3);
+        reading_test::leaves_its_channel_unheard<sample>(
+            "a keyed compressor", key_compressing::from_spec(plain, highpass).value(), nan, 0.0, 1e-3);
+        reading_test::leaves_its_channel_unheard<sample>(
+            "an expander", expanding::from_spec(k_expander, highpass).value(), nan, 12.0, 1e-3);
+        reading_test::leaves_its_channel_unheard<sample>(
+            "a keyed expander", key_expanding::from_spec(k_expander, highpass).value(), nan, 12.0, 1e-3);
+        const auto no_times = plain.with_attack_frames(0.0).with_release_frames(0.0);
+        reading_test::leaves_its_channel_unheard<sample>("a compressor of no times",
+                                                         compressing::from_spec(no_times, highpass).value(),
+                                                         std::numeric_limits<sample>::infinity(), 0.0, 1e-3);
     }
 
     // A fixed-point reading is Q7.24's and the gain Q4.27's, so the deeper a reduction the finer the
@@ -419,6 +549,19 @@ namespace {
                        expander_spec{}.with_threshold_db(20.0).with_ratio(k_inf).with_range_db(depth))
                 .value();
         }));
+    }
+
+    // Past the make-ups of its promise a reading stands further from the gain: in float by the last bit
+    // of the exponential's argument, to the 200 dB either way that a designer makes, and in q31 by the
+    // gain's, a make-up below 0 taking it as deep as a reduction does.
+    // @relation(CDY-COMPRESSOR-023, scope=function)
+    TEST(dynamics_reading, ACompressorsStandsFurtherFromItsGainAtAMakeUpBelow0OrALargeOne) {
+        const double wide = most_from_the_gain<float>(-200.0, 200.0, 5.0, 10.0 * k_cut_step);
+        EXPECT_LT(wide, 2e-5);
+        EXPECT_GT(wide, 5e-6) << "past the promise's bound";
+        const double deep = most_from_the_gain<catenae::q31>(-60.0, -60.0, 1.0, k_cut_step);
+        EXPECT_LT(deep, 5e-4);
+        EXPECT_GT(deep, 5e-5) << "past the promise's bound";
     }
 
 } // namespace

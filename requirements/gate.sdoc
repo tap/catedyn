@@ -416,13 +416,15 @@ TITLE: What it reads after an infinite sample behind a filter
 KIND: Limit
 WHEN: An infinite sample reaches a gate in ``float`` or ``double``, a recursive filter in its detector.
 THEN: >>>
-The stage shuts and reads its range until a reset: behind a high-pass at 100 Hz, at a range of 40 dB,
-60,000 frames of a loud signal later it reads the range within 0.01 dB and cuts by as much. With no
-filter it opens on the infinity, as on any loud frame, and reads 0 under the signal after it.
+The channel it came in on is unheard until a reset, however loud, and the stage does what the other
+channels alone have it do. With none loud it shuts: behind a high-pass at 100 Hz, at a range of 40 dB, a
+mono one reads the range within 0.01 dB after 60,000 frames of a loud signal more, and cuts by as much.
+With another loud it opens, reads 0 and passes every channel. With no filter it opens on the infinity,
+as on any loud frame, and reads 0 under the signal after it.
 <<<
 RATIONALE: >>>
-The filter keeps the infinity as a value that is not a number, which the detector takes for silence.
-``catenae::sanitize`` ahead of the stage prevents it.
+The filter keeps the infinity in that channel's state as a value that is not a number, which the detector
+takes for silence. ``catenae::sanitize`` ahead of the stage prevents it.
 <<<
 
 [REQUIREMENT]
@@ -431,12 +433,18 @@ TITLE: What it reads of a channel that is not a number
 KIND: Limit
 WHEN: One channel of a gate in ``float`` or ``double`` is not a number.
 THEN: >>>
-The reading does not show it: it is, bit for bit, what the stage reads with that channel silent, while
-the channel's output is not a number.
+The reading does not show it, while a channel of the input comes out not a number and a key's reaches no
+output. With no filter in the detector the reading is, bit for bit, what the stage reads with that channel
+silent. Behind a recursive filter, a ``catenae::biquad`` say, the detector takes the channel for silence
+from its first such sample, without the ring a silent channel's filter gives, and until a reset: after
+one such sample the channel is unheard, however loud, and the stage reads what the others alone give it,
+its range where they are silent.
 <<<
 RATIONALE: >>>
-A detector takes a sample that is not a number for silence, so a reading that has fallen to none is no
-sign that a chain is well.
+A detector takes a sample that is not a number for silence, and a recursive filter keeps one in its
+state, so the reading rises to the range as it does when the stage closes on silence: at the range it
+does not show that the channel is not a number. ``catenae::sanitize`` ahead of the stage, and on its key,
+prevents it.
 <<<
 
 [REQUIREMENT]

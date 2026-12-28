@@ -49,10 +49,11 @@
 /// | Contraction | pinned with it off; under a caller's flags a fused multiply-add moves the detector's last bits |
 /// | Limits      | a NaN sample; open, the input bit for bit only once at rest; a gate's step, within rounding;   |
 /// |             | a filter's latency; q31's copy below -100 dBFS; Q4.27's copy held at its rail; a silent key;   |
-/// |             | a flush behind a matched latency; a fixed-point close short of the range; an infinite sample   |
-/// |             | behind a recursive filter in the detector, which shuts it until a reset; a reading that misses |
-/// |             | a reduction shorter than a buffer, does not show a channel that is not a number, and in fixed  |
-/// |             | point, deep, is finer than the gain                                                            |
+/// |             | a flush behind a matched latency; a fixed-point close short of the range; a sample not finite  |
+/// |             | behind a recursive filter in the detector, which leaves its channel unheard until a reset, and |
+/// |             | shuts the stage where no other is loud; a reading that misses a reduction shorter than a       |
+/// |             | buffer, does not show a channel that is not a number, and in fixed point, deep, is finer than  |
+/// |             | the gain                                                                                       |
 ///
 /// Its requirements, @reqref{CDY-EXPANDER-001} to @reqref{CDY-EXPANDER-022}, are in
 /// `requirements/expander.sdoc`, its limits @reqref{CDY-EXPANDER-006} to @reqref{CDY-EXPANDER-008},
