@@ -287,7 +287,10 @@ It is the reduction applied to the last frame written, which came in the latency
 positive for a cut and 0 for none, in every format and either form of the peak: a ``double`` for a
 limiter in ``double`` and a ``float`` for every other. Over 0 to 16 dB, under one design, it is that
 frame's gain within 5e-6 dB, and 1e-13 in ``double``, beyond the output's last bit. After a reset it is
-0. A peak still in the line is not in it.
+0. A peak still in the line is in it by as much as the look-ahead has turned the frame written down for it:
+for a peak 12 dB over the ceiling at a look-ahead of 48 frames and no release, a frame a call, the reading
+is a 49th of the 12 dB, 0.246 dB in ``float``, on the call that takes the peak in, or begins 5 frames later
+in the true-peak form, does not fall, and is the whole 12 dB on the call that writes the peak.
 <<<
 RATIONALE: >>>
 The reading is the state's own word taken to dB, 20 / ln 10 a neper and 20 log10 2 a bit, so a stage

@@ -105,6 +105,52 @@ namespace {
         EXPECT_EQ(at_rest(points), 0.0);
     }
 
+    // A peak still in the line is in the reading by what the look-ahead has turned the frames ahead of it
+    // down: 0 dB over a ceiling of -12 with no release, a frame a call. As it comes in, the sample form
+    // reads a 49th of the 12 dB, of the quiet frame it writes, and the true-peak form begins 5 frames later;
+    // as the peak is written, either reads all of it.
+    // @relation(CDY-LIMITER-019, scope=function)
+    TYPED_TEST(dynamics_reading_formats, ALimitersClimbsWhileAPeakIsInTheLine) {
+        using sample    = TypeParam;
+        const auto each = [](const char* what, const auto& stage, std::size_t begins, double entering) {
+            using stage_t = std::decay_t<decltype(stage)>;
+            const catenae::chain<stage_t>               chain(stage);
+            catenae::memory_of<catenae::chain<stage_t>> m;
+            chain.reset(m.state);
+            const std::size_t late  = stage.tail_frames();
+            const std::size_t loud  = 2 * late; // the frame of the peak
+            const auto        quiet = detect_test::in_format<sample>(0.125);
+            const auto        full  = detect_test::in_format<sample>(1.0);
+            std::size_t       first = 0; // the call the reading first rises on
+            double            last  = 0.0;
+            for (std::size_t f = 0; f <= loud + late; ++f) {
+                const raw<sample> in  = f == loud ? full : quiet;
+                raw<sample>       out = raw<sample>{};
+                reading_test::process<stage_t, raw<sample>>(chain, m, &in, &out, nullptr, 1);
+                const double y = read<stage_t>(m);
+                if (f >= late) {
+                    const double wrote = static_cast<double>(f == loud + late ? full : quiet);
+                    EXPECT_NEAR(reading_test::cut_db(wrote, static_cast<double>(out)), y,
+                                reading_test::k_reading_bound<sample> + reading_test::last_bit_db<sample>(out))
+                        << what << ", call " << f;
+                }
+                EXPECT_GE(y, last) << what << ", call " << f;
+                if (first == 0 && y > 0.0) {
+                    first = f;
+                }
+                if (f == loud) {
+                    EXPECT_NEAR(y, entering, 0.002) << what << ", as the peak comes in";
+                }
+                last = y;
+            }
+            EXPECT_NEAR(last, 12.0, 0.002) << what << ", as the peak is written";
+            EXPECT_EQ(first, loud + begins) << what;
+        };
+        const auto spec = limiter_spec{}.with_threshold_db(-12.0).with_release_frames(0.0);
+        each("a limiter", limiter<sample, 1, 48>::from_spec(spec).value(), 0, 12.0 / 49.0);
+        each("a true-peak limiter", limiter<sample, 1, 48, peak::true_peak>::from_spec(spec).value(), 5, 0.0);
+    }
+
     // With a filter in the detector, a key or a filtered key, and held as a flush runs it.
     // @relation(CDY-COMPRESSOR-018, CDY-EXPANDER-018, scope=function)
     TYPED_TEST(dynamics_reading_formats, IsTheGainsWhateverTheLevelIsTakenOf) {

@@ -32,8 +32,9 @@
 /// log2's error either way and lowers a level within those 2 below the threshold by a step.
 ///
 /// `reduction_db(state)` reads what a meter shows, y in dB: the reduction applied to the last frame
-/// written, which came in the latency earlier, so a peak still in the line is not in it. It is read
-/// on the chain's thread between calls and reaches another thread through a mailbox.
+/// written, which came in the latency earlier. The look-ahead turns down the frames ahead of a peak
+/// too, so the reading climbs while the peak is in the line and is whole as the peak is written. It is
+/// read on the chain's thread between calls and reaches another thread through a mailbox.
 ///
 /// | Contract    |                                                                                               |
 /// |-------------|-----------------------------------------------------------------------------------------------|
