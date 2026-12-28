@@ -2,18 +2,18 @@
 
 # The multiband compressor: a crossover, a compressor a band, and their sum
 
-**Status: a design of 2026-12-25, audited on 2026-12-26 (`docs/audits/2026-12-26-multiband-design.md`,
-37 findings, 2 major), and revised on 2026-12-27, with its sketch, by the maintainer's answers of the
-day before and by every finding. It awaits his decision, and nothing in the library has changed for
-it.** It is one decision, numbered when it lands (Y18 is the next free number today).
+**Status: decided on 2026-12-28.** A design of 2026-12-25, audited on 2026-12-26
+(`docs/audits/2026-12-26-multiband-design.md`, 37 findings, 2 major), revised on 2026-12-27, with its
+sketch, by the maintainer's answers of the day before and by every finding, and accepted with one more
+answer (section 1.4). It is one decision, numbered when it lands (Y18 is the next free number today).
 
 This is the last of the roadmap's four (`PLAN.md` section 8, Y11), brought forward by catenae's
 MB19. It stands on a crossover, a holder of bands and a band sum that catenae does not have yet,
 designed in catenae's `docs/design/multiband.md`, revised by its own audit, whose rows are
-MB1 to MB76. "catenae's 5.7" is that document's section 5.7.
+MB1 to MB79. "catenae's 5.7" is that document's section 5.7.
 
 Section 1 is what the maintainer settled. Sections 2 to 11 are the design, each choice of his marked
-with its row, as (MC3). Section 12 is what awaits him. Where this document and `PLAN.md`
+with its row, as (MC3). Section 12 is what the revision settled. Where this document and `PLAN.md`
 disagree, `PLAN.md` is right.
 
 It is written over catedyn's `main` at `834fdea`, whose pin is catenae's `44caed9`. Its numbers come
@@ -41,7 +41,7 @@ figure that a search found is said with the range searched, and is not proven to
 | MC1 | **Which processor**: a mix and mastering compressor, N independent bands, a compressor each, and their sum. Nothing ahead of the split and nothing after the sum is part of it. |
 | MC2 | **How it ships**: an alias template over the chain's type (`crossover \| each_band \| band_sum`) and one spec, `multiband_compressor_spec<Bands>`, the crossovers and a `compressor_spec` a band, with a maker that returns the chain or a status. A band is reached through catenae's holder. |
 | MC3 | **Counts and orders**: any count and any even order catenae's crossover has. The battery at 2 bands (against `tests/test_multiband.cpp`), 3, 4, 5 and 6 in LR4 and at 3 in LR8; the ratchet's rows and the probe at 3 and 5; the example, the notebook and the C ABI's entries at 3. Odd orders refused in the alias. |
-| MC4 | **The crossover's form by default is steps**, his own choice over the recommendation, which was ramps. The short spelling is the cheap form, as `biquad` is to `ramped_biquad`; a constant design folds into it (but see section 1.4); a host that moves a crossover writes `redesign::ramps` or hears the step. |
+| MC4 | **The crossover's form by default is steps**, his own choice over the recommendation, which was ramps. The short spelling is the cheap form, as `biquad` is to `ramped_biquad`; a constant design folds into it (but see section 1.5); a host that moves a crossover writes `redesign::ramps` or hears the step. |
 | MC5 | **A band is its compressor alone.** Bypass is a design that does nothing, a ratio of 1 and no make-up. Mute and solo are not shipped; the page shows a band written as `compressor \| gain`. Whether the make-up should ramp is a question of its own (catedyn issue 15). |
 | MC6 | **Channels are linked within a band**, as in every catedyn stage. Channels detected apart, or mid and side, are a composition the page shows. |
 | MC7 | **No detection across bands**: each band hears itself alone. Coupling is recorded as a later question. |
@@ -96,7 +96,17 @@ answer: it is what he was told beside them.
 | MC22 | **`set_band()` and `reductions()` look into a band that is a chain** (Q4), where exactly one stage in it matches; any other is refused as before. |
 | MC20 | He was told, and did not object: a bypass's burst on the way back goes on the page with its two-step way round, and catedyn's issue 15, on a make-up that ramps, should cover it. Nothing is posted there without his word (section 12). |
 
-### 1.4 Of MC4's two reasons, one holds
+### 1.4 On 2026-12-28
+
+He accepted the design as revised, section 12's settlements with it.
+
+| Row | What was settled |
+|---|---|
+| MC45 | **The design is accepted.** |
+| MC46 | **The page brings a band back from its bypass by the gentler way**: the band's design with no make-up, and the make-up begun at once and spread evenly in decibels over five attacks (section 5.2). It takes the place of the two steps he was told of under MC20. |
+| MC20 | **The burst is on issue 15**, posted that day by his word. |
+
+### 1.5 Of MC4's two reasons, one holds
 
 - **A constant does not fold into the static form in a chain.** `crossover | band_sum` as a constant
   counts there what a hidden one does, to a tenth of an instruction a frame on all five keys. With
@@ -481,33 +491,29 @@ shortens both (MC20). The make-up goes at once: 6 dB of it is a step of half the
 returns at once and its reduction over the attack, so at an attack of 480 frames the output stands up
 to 5.81 dB over the louder of the two with 6 dB of make-up and 11.49 with 12, the worst of eight
 phases of the tone (`measure/out/bypass.txt`, E); at one phase it did for 288 frames and for 1,104
-(A). The way round is two steps: the band's design with no make-up, and after five attacks, rounded
-up to a buffer, the make-up by at most half a decibel ahead of each buffer:
+(A). The way round (MC46) begins the
+make-up with the design and spreads it evenly in decibels over five attacks, a design ahead of each
+buffer:
 
 ```cpp
 using designer  = catedyn::multiband_compressor_designer<float, 2, 3>;
 const auto on   = spec.band[1]; // what the band comes back to
-const auto with = [&](double makeup_db) {
-    return designer::band_design::from_spec(on.with_makeup_db(makeup_db)).value();
-};
-catedyn::set_band(chain, 1, with(0.0));
-for (double waited = 0.0; waited < 5.0 * on.attack_frames; waited += 64.0) {
+const int  many = std::max(1, static_cast<int>(std::ceil(5.0 * on.attack_frames / 64.0)));
+for (int i = 0; i <= many; ++i) {
+    const auto step = on.with_makeup_db(on.makeup_db * i / many);
+    catedyn::set_band(chain, 1, designer::band_design::from_spec(step).value());
     play(); // a buffer of 64 frames
-}
-for (double up = 0.0; up < on.makeup_db;) {
-    up = std::min(up + 0.5, on.makeup_db);
-    catedyn::set_band(chain, 1, with(up));
-    play();
 }
 ```
 
 A host does not loop on its audio thread: it counts its callbacks, and the designs come from the
-thread that makes them. That way passes the louder state by 0.02 dB at the most, in runs of 6 to 24
-dB of make-up at attacks of 0 to 2,400 frames. Its price is a dip meanwhile, 5.3 dB under the quieter
-state at the most with 6 dB of make-up and 10.1 with 12 (B). A gentler way begins the make-up with the
-design and spreads it over the five attacks: at an attack of 480 it dips by 1.82 dB for 5.24, and is
-over by 0.08 at the most (C). The page shows the two steps, as he was told, and he may take the other.
-A make-up that ramps would do it in one design, which is issue 15's to weigh.
+thread that makes them. That way passes the louder state by 0.08 dB at the most, in runs of 6 to 24
+dB of make-up at attacks of 0 to 2,400 frames (C). Its price is a dip meanwhile, under the quieter
+state by 1.82 dB at an attack of 480 frames with 6 dB of make-up and 4.98 with 12, and by 5.31 and
+10.07 at an attack of 0, where the reduction is whole at once and one buffer has no make-up. Waiting
+the five attacks first and then taking at most half a decibel a buffer, the two steps he was told of,
+passes the louder state by 0.02 dB at the most and dips by 5.24 and 10.01 at that attack (B). A
+make-up that ramps would do it in one design, which is issue 15's to weigh.
 
 To bypass the whole, bypass every band. Passing the input in the chain's place is a step of up to
 twice a tone's peak wherever the sum is half a turn from the input, at the nulls of section 5.4
@@ -895,7 +901,7 @@ alone, and the tail's case at LR2, where the room is least.
 | **A moved crossover.** A tone passes with less than its reduction until the band it enters has attacked: 13 dB up and 16 down in a far step at LR4 at 13.5 dB of reduction. A ramp cures the click, and the peak only in part. | `.MovedCrossoverOvershootsAsTheBandsAttack` |
 | **A far move, slowly.** Up to 4.3 octaves, the most run that holds, small steps over twenty attacks at LR4 and forty at LR8, or one ramp of forty and of a hundred, stand within 0.8 dB of what a tone at a crossover has at rest; an attack under 480 frames counts as 480. Further, small steps alone. | `Moves.FourOctavesByEitherWay`, `.AShortAttackTakesAMoveAsLongAs480FramesDo`, `.EightOctavesBySmallStepsAlone` |
 | **A step from the top** is louder the more bands there are, and the compressors do not hold it: with every corner at 20 kHz, three bands of LR4 reach 24 full scales idle and let 11 of it through at work, under 5 with 480 frames of ramp. The input is the idle chain's worst and not theirs. At LR4 from 20 kHz they pass near half, at LR8 a third to two fifths, and from the highest corner a seventh to a quarter. | `Moves.AStepFromTheTopIsNotTheCompressorsToHold` |
-| **Back from a bypass** a band put back whole is louder than either of its states, by nearly its make-up, or its reduction where that is less: by up to 5.8 dB with 6 dB of make-up and an attack of 480 frames. | `Moves.ABandBackFromItsBypassInTwoSteps`, the burst and the way round |
+| **Back from a bypass** a band put back whole is louder than either of its states, by nearly its make-up, or its reduction where that is less: by up to 5.8 dB with 6 dB of make-up and an attack of 480 frames. | `Moves.ABandBackFromItsBypassInTwoSteps`, the burst and the two steps; the second pull request's test holds MC46's way, which `measure/out/bypass.txt` C measured |
 | **A neighbour's skirts.** A band hears its neighbours, a tone two octaves past an LR4 crossover 48 dB down. | `Limits.GateInABandHearsItsNeighbours` |
 | **Readings beside a look-ahead.** The other bands' readings are of a frame that leaves the chain that many frames later. | `.AReadingIsOfTheFrameItsBandWroteLast` |
 | **Latency and tail.** The latency is a nominal, never exact, with a deviation about as large for crossovers up to some kilohertz and many times it at the top; the practical tail does not count a make-up. | `.PracticalFlushIsLongEnough` |
@@ -986,7 +992,7 @@ constant (MC31) in `examples/multiband_tables.h`, as the gate's rows' are in `ex
 (`tables 12`.) These are the sketch's; the baselines are the first Bench run's, on the six keys. The
 last is the worst `from_spec()` over three and five bands of five specs. `ramps`, LR8 and mono have
 no row here. The first two are the crossover's, whose rows are catenae's (its 12.2), and what `ramps`
-adds at rest is section 1.4's. catedyn's compressor rows are stereo, and in mono the holder adds to its
+adds at rest is section 1.5's. catedyn's compressor rows are stereo, and in mono the holder adds to its
 compressors what it does in stereo, within 1.03 to 1.08 of them on the boards with an FPU
 (`tables 5`).
 
@@ -1001,9 +1007,9 @@ chain's `from_spec()` joins the set `designers`, which is where software `double
 |---|---|
 | Rows' tables | `examples/multiband_tables.h`, the counted chains of section 10.3 at three and five bands, no presets, with the first pull request on the holder |
 | Presets | `examples/multiband_presets.h`, MC15's two chains, with the pages (MC30, MC42) |
-| Example | `examples/multiband.h` and `.cpp`: the three-band chain with `\| limiter` after it, a threshold moved by the band's number in the control thread's own chain, which goes to the audio thread whole through a mailbox, a band bypassed and brought back in two steps, a crossover moved both ways, the readings printed by `reductions()`; and, each under an anchor the page includes, its compositions: channels apart, mid and side, `compressor \| gain` with its mute by `set_band()`, two multibands joined, read by the told form, a gate in the low band, the dry gain inside each band |
+| Example | `examples/multiband.h` and `.cpp`: the three-band chain with `\| limiter` after it, a threshold moved by the band's number in the control thread's own chain, which goes to the audio thread whole through a mailbox, a band bypassed and brought back by section 5.2's lines, a crossover moved both ways, the readings printed by `reductions()`; and, each under an anchor the page includes, its compositions: channels apart, mid and side, `compressor \| gain` with its mute by `set_band()`, two multibands joined, read by the told form, a gate in the low band, the dry gain inside each band |
 | C ABI | `capi/multiband.cpp`, `CATEDYN_C_MULTIBAND`: the three-band chain with its limiter and alone, an `X` row each, an `M` row that makes the second from numbers and an `R` row of its three readings; and what the notebook draws beside it: the ramping chain, whose `M` row takes its ramp's length; the chain with the input mixed beside it and with a dry `gain` inside each band; and one compressor of the same curve. No new kind of row |
-| Notebook | `notebooks/multiband.ipynb`: a tone swept across the crossovers against the one compressor, section 5.1 drawn; the three reductions under a programme; the sum over a ceiling and the limiter after it; the null and the way that works; a moved crossover, a step against ramps and both ways of a far move; a band back from its bypass, whole and in two steps |
+| Notebook | `notebooks/multiband.ipynb`: a tone swept across the crossovers against the one compressor, section 5.1 drawn; the three reductions under a programme; the sum over a ceiling and the limiter after it; the null and the way that works; a moved crossover, a step against ramps and both ways of a far move; a band back from its bypass, whole and by section 5.2's lines |
 | Page | `guide/src/multiband.md`, "A multiband compressor", after Dynamics. It is written by catenae's D53, in the change that brings its code |
 
 **What the page says**, beside the curve, the crossover's dip and section 5.4's compositions:
@@ -1011,7 +1017,7 @@ chain's `from_spec()` joins the set `designers`, which is where software `double
 - the threshold is set for its band (5.1);
 - a far move both ways, the small steps first and then the one ramp of 19,200 frames, for up to 4.3
   octaves at LR4, with section 5.3's list;
-- the two steps back from a bypass, with the lines (5.2);
+- the way back from a bypass, the make-up spread over five attacks, with the lines (5.2, MC46);
 - a mute beside a compressor, `compressor | gain`, by `set_band()` and read by `reductions()`;
 - two multibands joined with `\|`, each read by the told form at its holder's place, and two under
   names, each read by the short one (6);
@@ -1088,19 +1094,18 @@ come from a printer beside the battery, `tests/print_multiband_tables.cpp`, as t
 in the layout clang-format gives, and on the hosted Linux leg CTest compares its output with the two
 headers (MC43).
 
-## 12. What awaits the maintainer
+## 12. What the revision settled
 
-The decision, and his word on a post: catedyn's issue 15 should gain the burst on the way back from a
-bypass, and nothing is posted there without it (section 1.3). No choice is open: what follows the
-revision settled where no answer words it, and he may read one otherwise.
+Nothing awaits the maintainer. What follows the revision settled where no answer worded it, and he
+accepted it with the design on 2026-12-28 (MC45), the bypass's row by one of its own:
 
 | Settled here | Where |
 |---|---|
 | `set_band()` and `reductions()` do not count what is inside a `parallel` or another holder in a band, and a `steady` is set and not read | 5.2, 6 |
 | A short list in braces is refused at compile time, for `with_band()` and `with_crossover()` | 4.1 |
 | The one ramp of MC17 is forty attacks at LR4 and a hundred at LR8, 48,000 frames, serves up to 4.3 octaves, the most run that holds, and an attack under 480 frames counts as 480 | 5.3 |
-| The way back from a bypass waits five attacks and then takes at most half a decibel a buffer; the gentler way is measured beside it | 5.2 |
-| A ramp's length at three bands and more is, in every format, catenae's reading of its rule, put to him in its section 14: 480 frames from any corner above 0.2083 of the rate, where he was told 64 up to 20 kHz and 480 above | 5.3 |
+| The way back from a bypass: the revision had written the two steps, five attacks waited and then half a decibel a buffer, with the gentler way measured beside it, which he chose (MC46) | 5.2 |
+| A ramp's length at three bands and more is, in every format, catenae's reading of its rule, in its section 10.1: 480 frames from any corner above 0.2083 of the rate, where he was told 64 up to 20 kHz and 480 above; he accepted it (catenae's MB78) | 5.3 |
 | In fixed point the page takes that rule too: 480 frames where 64 would keep a sum from 20 kHz at 48 kHz under Q4.27's 16; and it says that 480 does not hold every sum, 17.17 at six bands of LR8 from the highest corner | 5.3, 7, 9 |
 | The make-up's room is stated for corners from 20 Hz to 20 kHz, by a search | 7, 9 |
 
