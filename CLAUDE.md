@@ -115,6 +115,22 @@ and at 64 times the rate; the guide's page, A broadcast programme, follows Ducki
 probe set `broadcast` holds the programme in float and q31 and the limiter alone, with
 `link_gate.BroadcastImageHasNoSoftwareDouble`, its ceilings from the first Bench run that measures it.
 
+**The multiband compressor**, the roadmap's third, is decided (Y18, 2026-12-28):
+`docs/design/multiband.md`, an alias over the chain of catenae's crossover, its holder of bands and its
+band sum (catenae's `docs/design/multiband.md`), a compressor a band, over the maintainer's MC1 to MC46
+and a throwaway sketch (`docs/sketches/multiband/`, gone with this work's last pull request). It was
+audited on 2026-12-26 (`docs/audits/2026-12-26-multiband-design.md`, 37 findings, 2 major) and revised
+by his answers and by every finding. Its five pull requests are the design's section 13. The first is
+written, the reading: `reduction_db(state)`, a static member of `compressor`, `limiter`, `expander` and
+`gate` in every format and form, the reduction of the last frame written in dB, positive for a cut, the
+make-up left out, a `double` for a stage in `double` and a `float` otherwise. It is what each state held
+already (`detail::reduction_in_db` in the kernel), so no state was added and no `run()` changed. Its
+requirements are CDY-COMPRESSOR-018 to 022 (its limits from 019), CDY-LIMITER-019 to 024 (from 020),
+CDY-EXPANDER-018 to 022 (from 019) and CDY-GATE-027 to 032 (from 029), its tests
+`tests/test_dynamics_reading.cpp` and `tests/test_gate_reading.cpp` over `tests/reading_support.h`, in the
+dynamics' image and the gate's. The second, the chain in float and double with `set_band()` and
+`reductions()`, waits for catenae's holder.
+
 **The four specs have defaults** (Y15, catenae's rule CAT-STAGE-027 and the maintainer's choices of
 2026-12-18): `compressor_spec{}`, `limiter_spec{}` and `expander_spec{}` are made by their designers
 and are what their names say at 48 kHz, and `agc_spec{}` is a microphone's leveler where it was the

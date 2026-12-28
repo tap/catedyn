@@ -5,7 +5,8 @@
 **Status: decided on 2026-12-28.** A design of 2026-12-25, audited on 2026-12-26
 (`docs/audits/2026-12-26-multiband-design.md`, 37 findings, 2 major), revised on 2026-12-27, with its
 sketch, by the maintainer's answers of the day before and by every finding, and accepted with one more
-answer (section 1.4). It is one decision, numbered when it lands (Y18 is the next free number today).
+answer (section 1.4). It is one decision, Y18 in `PLAN.md` section 1, which landed with the first of its
+pull requests, the reading.
 
 This is the last of the roadmap's four (`PLAN.md` section 8, Y11), brought forward by catenae's
 MB19. It stands on a crossover, a holder of bands and a band sum that catenae does not have yet,
