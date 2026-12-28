@@ -246,3 +246,76 @@ As the expander's close: a step toward more reduction stops where the distance l
 the time in bits of Q7.24, 3.59e-7 dB a frame. The release, toward less reduction, rounds the other
 way and arrives.
 <<<
+
+[REQUIREMENT]
+UID: CDY-COMPRESSOR-018
+TITLE: The reduction it reads
+KIND: Promise
+WHEN: A host reads ``reduction_db(state)`` between calls, from the state of a compressor that was reset.
+THEN: >>>
+It is the reduction applied to the last frame of the last call that had one, in dB, positive for a cut
+and 0 for none, the make-up left out, in every format and with every ``detect`` form, held in a flush
+too: a ``double`` for a compressor in ``double`` and a ``float`` for every other. Over 0 to 23 dB it is
+the last frame's gain within 5e-6 dB, and 1e-13 in ``double``, beyond the output's last bit. After a
+reset it is 0.
+<<<
+RATIONALE: >>>
+The reading is the state's own word taken to dB, 20 / ln 10 a neper and 20 log10 2 a bit, so a stage
+carries no state and runs no instruction for it. A meter on another thread is given it by a mailbox.
+<<<
+
+[REQUIREMENT]
+UID: CDY-COMPRESSOR-019
+TITLE: A reduction shorter than a buffer passes unread
+KIND: Limit
+WHEN: A reduction begins and ends within one call.
+THEN: >>>
+The reading after the call does not show it: 200 frames of a reduction inside a call of 4800 read 0.000
+dB after it at a release of 240 frames, where a call that ends with them reads 17.706.
+<<<
+RATIONALE: >>>
+It is the last frame's, and no state is kept for the most a call reached. A host that must see such a
+one calls with fewer frames.
+<<<
+
+[REQUIREMENT]
+UID: CDY-COMPRESSOR-020
+TITLE: What it reads after an infinite sample
+KIND: Limit
+WHEN: An infinite sample reaches a compressor in ``float`` or ``double``.
+THEN: >>>
+The reading is infinite until a reset, where the ratio is above 1 and the attack or the release above 0.
+With neither time, or at a ratio of 1, it is over in its frame.
+<<<
+RATIONALE: >>>
+The gain is 0 as long, since a one-pole does not leave infinity: the reading shows a stage that is shut.
+``catenae::sanitize`` ahead of the stage keeps such a sample out.
+<<<
+
+[REQUIREMENT]
+UID: CDY-COMPRESSOR-021
+TITLE: What it reads of a channel that is not a number
+KIND: Limit
+WHEN: One channel of a compressor in ``float`` or ``double`` is not a number.
+THEN: >>>
+The reading does not show it: it is, bit for bit, what the stage reads with that channel silent, while
+the channel's output is not a number.
+<<<
+RATIONALE: >>>
+A detector takes a sample that is not a number for silence, so a reading that has fallen to none is no
+sign that a chain is well.
+<<<
+
+[REQUIREMENT]
+UID: CDY-COMPRESSOR-022
+TITLE: A deep reading in fixed point
+KIND: Limit
+WHEN: A compressor in q31 holds a deep reduction.
+THEN: >>>
+It is finer than the gain: over 20,001 reductions in the half decibel below each, it stands
+within 0.00035 dB of the gain just under 80 dB, 0.0011 under 90, 0.0035 under 100 and 0.034 under 120.
+<<<
+RATIONALE: >>>
+The reading is y's in Q7.24, 3.59e-7 dB a step, and the gain y's exponential in Q4.27, whose last bit is
+2^-27: the deeper the reduction, the fewer bits the gain holds of it.
+<<<

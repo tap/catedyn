@@ -31,6 +31,10 @@
 /// from 64 bits, and x - T raised by 2 of Q7.24's last bit before the grid's rounding up, which covers
 /// log2's error either way and lowers a level within those 2 below the threshold by a step.
 ///
+/// `reduction_db(state)` reads what a meter shows, y in dB: the reduction applied to the last frame
+/// written, which came in the latency earlier, so a peak still in the line is not in it. It is read
+/// on the chain's thread between calls and reaches another thread through a mailbox.
+///
 /// | Contract    |                                                                                               |
 /// |-------------|-----------------------------------------------------------------------------------------------|
 /// | Ports       | `port<S, Ch>` in and out                                                                      |
@@ -39,6 +43,7 @@
 /// | Peak        | `peak::sample`, its samples; `peak::true_peak`, Annex 2's points about frame m - 6 too        |
 /// | Configured  | a `limiter_design<S>` by value (16 bytes in float); `set_design()` between calls              |
 /// | Level       | the log of a frame's largest magnitude, or point, at least 2^-32: one gain for all channels   |
+/// | Observer    | `reduction_db(state)`: y of the last frame written, dB, positive for a cut                    |
 /// | State       | the line, the maxima, Lemire's wedge, the release; a true peak's history too; rests at zero   |
 /// | Workspace   | none                                                                                          |
 /// | Ceiling     | no sample above it in magnitude; under one design the last hold moves none by over 4 ULP      |
@@ -48,11 +53,16 @@
 /// | Contraction | pinned with it off; under a caller's flags a fused multiply-add moves the release's and a     |
 /// |             | point's last bits                                                                             |
 /// | Limits      | a sample not finite, in each format; a double beyond 128 nepers; after a new design; a true   |
-/// |             | peak's ceiling on its points, Annex 2's filter, and in q15 where the gain's product rounds up |
+/// |             | peak's ceiling on its points, Annex 2's filter, and in q15 where the gain's product rounds    |
+/// |             | up; a reading that misses a reduction shorter than a buffer, is short after a lowered ceiling |
+/// |             | by up to all it moved until the latency has passed, falls from 1,112 dB after an infinite     |
+/// |             | sample, does not show a channel that is not a number, and in fixed point, deep, is finer than |
+/// |             | the gain                                                                                      |
 ///
-/// Its requirements, @reqref{CDY-LIMITER-001} to @reqref{CDY-LIMITER-018}, are in
+/// Its requirements, @reqref{CDY-LIMITER-001} to @reqref{CDY-LIMITER-024}, are in
 /// `requirements/limiter.sdoc`, its limits @reqref{CDY-LIMITER-006} to @reqref{CDY-LIMITER-008},
-/// @reqref{CDY-LIMITER-014} to @reqref{CDY-LIMITER-016} and @reqref{CDY-LIMITER-018}.
+/// @reqref{CDY-LIMITER-014} to @reqref{CDY-LIMITER-016}, @reqref{CDY-LIMITER-018} and
+/// @reqref{CDY-LIMITER-020} to @reqref{CDY-LIMITER-024}.
 //
 // Copyright 2026 Timothy Place
 
@@ -227,6 +237,14 @@ class limiter : public catenae::one_to_one {
     /// only; it cannot fail.
     constexpr void set_design(const design_type& design) noexcept {
         m_design = design;
+    }
+
+    /// The reduction applied to the last frame of the last call, dB, positive for a cut and 0 for
+    /// none. Between calls, on the chain's thread, after a reset: one shorter than a buffer may pass
+    /// unread.
+    static constexpr std::conditional_t<std::is_same<S, double>::value, double, float>
+    reduction_db(const state& st) noexcept {
+        return detail::reduction_in_db(st.released);
     }
 
     /// Every frame, its latency late, times its gain.

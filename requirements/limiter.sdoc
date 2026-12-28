@@ -276,3 +276,92 @@ RATIONALE: >>>
 The gain's product is rounded half up to the word, which in q15 can stand half of 2^-15 over the
 exact product, 0.00015 dB at the ceiling, and a point sums such words.
 <<<
+
+[REQUIREMENT]
+UID: CDY-LIMITER-019
+TITLE: The reduction it reads
+KIND: Promise
+WHEN: A host reads ``reduction_db(state)`` between calls, from the state of a limiter that was reset.
+THEN: >>>
+It is the reduction applied to the last frame written, which came in the latency earlier, in dB,
+positive for a cut and 0 for none, in every format and either form of the peak: a ``double`` for a
+limiter in ``double`` and a ``float`` for every other. Over 0 to 16 dB, under one design, it is that
+frame's gain within 5e-6 dB, and 1e-13 in ``double``, beyond the output's last bit. After a reset it is
+0. A peak still in the line is not in it.
+<<<
+RATIONALE: >>>
+The reading is the state's own word taken to dB, 20 / ln 10 a neper and 20 log10 2 a bit, so a stage
+carries no state and runs no instruction for it. A meter on another thread is given it by a mailbox.
+<<<
+
+[REQUIREMENT]
+UID: CDY-LIMITER-020
+TITLE: A reduction shorter than a buffer passes unread
+KIND: Limit
+WHEN: A reduction begins and ends within one call.
+THEN: >>>
+The reading after the call does not show it: 200 frames of a reduction inside a call of 4800 read 0.000
+dB after it at a release of 240 frames, where a call that ends with them reads 11.086.
+<<<
+RATIONALE: >>>
+It is the last frame's, and no state is kept for the most a call reached. A host that must see such a
+one calls with fewer frames.
+<<<
+
+[REQUIREMENT]
+UID: CDY-LIMITER-021
+TITLE: What it reads after a lowered ceiling
+KIND: Limit
+WHEN: A design of a lower ceiling is set between calls while a signal passes.
+THEN: >>>
+Until the latency has passed the reading is short of the gain, by up to all that the ceiling moved: for a
+ceiling 12 dB lower at 48 frames, 11.9989 dB short at most over 120 places of the change under three
+signals, and 11.9982 in the true-peak form. From then on it is the gain's. After a raised ceiling it is
+not short.
+<<<
+RATIONALE: >>>
+The frames in the line were levelled for the higher ceiling, and the last hold takes each to the lower
+one after the reduction is made. The reading is of the reduction alone; a stage that counted the hold
+would run more for every frame.
+<<<
+
+[REQUIREMENT]
+UID: CDY-LIMITER-022
+TITLE: What it reads after an infinite sample
+KIND: Limit
+WHEN: An infinite sample reaches a limiter in ``float`` or ``double``.
+THEN: >>>
+The reading is 1,111.8 dB, 128 nepers, as that frame is written, and falls at the release once the window
+has let it go: to 1/e of itself in each release, and to 0 within 48,000 frames at a release of 960.
+<<<
+RATIONALE: >>>
+The level is held at 128 nepers, so the stage recovers where a compressor does not.
+<<<
+
+[REQUIREMENT]
+UID: CDY-LIMITER-023
+TITLE: What it reads of a channel that is not a number
+KIND: Limit
+WHEN: One channel of a limiter in ``float`` or ``double`` is not a number.
+THEN: >>>
+The reading does not show it: it is, bit for bit, what the stage reads with that channel silent, while
+the channel's output is not a number, or on Hexagon stands within the ceiling (CDY-LIMITER-006).
+<<<
+RATIONALE: >>>
+A detector takes a sample that is not a number for silence, so a reading that has fallen to none is no
+sign that a chain is well.
+<<<
+
+[REQUIREMENT]
+UID: CDY-LIMITER-024
+TITLE: A deep reading in fixed point
+KIND: Limit
+WHEN: A limiter in q31 holds a deep reduction.
+THEN: >>>
+It is finer than the gain: over 20,001 reductions in the half decibel below each, it stands
+within 0.00035 dB of the gain just under 80 dB, 0.0011 under 90, 0.0035 under 100 and 0.034 under 120.
+<<<
+RATIONALE: >>>
+The reading is y's in Q7.24, 3.59e-7 dB a step, and the gain y's exponential in Q4.27, whose last bit is
+2^-27: the deeper the reduction, the fewer bits the gain holds of it.
+<<<

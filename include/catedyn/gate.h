@@ -20,7 +20,10 @@
 /// `is_open(state)` reads the trigger, y1 at 0, the hold included and ahead of the gain: open through
 /// the attack while the output is still cut, closed from the release's first frame. It is read on the
 /// chain's thread between calls, reaches another thread through a mailbox, sees the state at the end
-/// of a call alone, and means nothing before a reset.
+/// of a call alone, and means nothing before a reset. `reduction_db(state)` is read the same way and
+/// is the gain's and not the trigger's: y in dB, the reduction applied to the last frame of the last
+/// call, which falls at the attack from where `is_open()` turns true and rises at the release from
+/// where it turns false.
 ///
 /// | Contract    |                                                                                              |
 /// |-------------|----------------------------------------------------------------------------------------------|
@@ -29,7 +32,8 @@
 /// | Configured  | a `gate_design<S>` by value, and a filter; `set_design()`, `filter()`                         |
 /// | Level       | the log of a frame's largest magnitude, at least 2^-32, of the input, a key or a filter's copy |
 /// | Reduction   | the expander's at R infinite and W 0; held at 0 while open (y1 at 0) and x at or above T_c   |
-/// | Observer    | `is_open(state)`: y1 at 0, the trigger, between calls on the chain's thread                   |
+/// | Observer    | `is_open(state)`: y1 at 0, the trigger; `reduction_db(state)`: y of the last frame written,  |
+/// |             | dB, positive for a cut; between calls on the chain's thread                                  |
 /// | State       | the expander's: y1, y and the frames of hold left, then a filter's                            |
 /// | Rest        | closed: y1 and y at the range, no hold, a filter at its rest (`reset`, not zero)             |
 /// | Workspace   | none; with a filter `Chunk` frames of its output and its own, and of zeros over a key        |
@@ -45,11 +49,14 @@
 /// |             | a NaN sample; a step within rounding at T_o or T_c; a filter's latency; a silent key; a      |
 /// |             | flush behind a matched latency; in fixed point the longest release made, the magnitudes      |
 /// |             | between the thresholds, q31's copy below -100 dBFS, Q4.27's copy at its rail, and a close    |
-/// |             | settling short of the range                                                                  |
+/// |             | settling short of the range; an infinite sample behind a recursive filter in the detector,   |
+/// |             | which shuts it until a reset; a reading that misses a reduction shorter than a buffer, does  |
+/// |             | not show a channel that is not a number, and in fixed point, deep, is finer than the gain    |
 ///
-/// Its requirements, @reqref{CDY-GATE-001} to @reqref{CDY-GATE-025}, are in `requirements/gate.sdoc`,
-/// its limits @reqref{CDY-GATE-011} to @reqref{CDY-GATE-018} and @reqref{CDY-GATE-021} to
-/// @reqref{CDY-GATE-025}.
+/// Its requirements, @reqref{CDY-GATE-001} to @reqref{CDY-GATE-025} and @reqref{CDY-GATE-027} to
+/// @reqref{CDY-GATE-032}, are in `requirements/gate.sdoc`, its limits @reqref{CDY-GATE-011} to
+/// @reqref{CDY-GATE-018}, @reqref{CDY-GATE-021} to @reqref{CDY-GATE-025} and @reqref{CDY-GATE-029}
+/// to @reqref{CDY-GATE-032}.
 //
 // Copyright 2026 Timothy Place
 
@@ -173,6 +180,14 @@ class gate : public detail::detect_rest<false, typename detail::detect_key_of<S,
     /// chain's thread, after a reset.
     static constexpr bool is_open(const state& st) noexcept {
         return !(st.held > level_type{0});
+    }
+
+    /// The reduction applied to the last frame of the last call, dB, positive for a cut and 0 for
+    /// none: the gain's and not the trigger's. Between calls, on the chain's thread, after a reset:
+    /// one shorter than a buffer may pass unread.
+    static constexpr std::conditional_t<std::is_same<S, double>::value, double, float>
+    reduction_db(const state& st) noexcept {
+        return detail::reduction_in_db(st.reduced);
     }
 
     /// Closed: the reduction at the range, no hold running, and a filter at its own rest.
