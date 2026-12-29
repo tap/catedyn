@@ -28,12 +28,17 @@
 /// reduction applied settles short of the detector's by the steps the attack floors away. It
 /// assumes a finite input: a caller who cannot vouch for its input puts `sanitize` before it.
 ///
+/// `reduction_db(state)` reads what a meter shows, y in dB: the reduction applied to the last frame
+/// of the last call, the make-up left out. It is read on the chain's thread between calls and
+/// reaches another thread through a mailbox.
+///
 /// | Contract    |                                                                                                |
 /// |-------------|------------------------------------------------------------------------------------------------|
 /// | Ports       | `port<S, Ch>` in and out; a key `port<S, K>` with `detect::key<K>`                             |
 /// | Ratio       | 1:1, in place, input group 1 (frame-synchronous)                                               |
 /// | Configured  | a `compressor_design<S>` by value (36 bytes in float), and a filter; `set_design()`, `filter()` |
 /// | Level       | the log of a frame's largest magnitude, at least 2^-32, of the input, a key or a filter's copy |
+/// | Observer    | `reduction_db(state)`: y of the last frame written, dB, positive for a cut, no make-up in it   |
 /// | State       | the detector's y1 and y, nepers of reduction, then a filter's; at zero no reduction             |
 /// | Workspace   | none; with a filter `Chunk` frames of its output and its own, and of zeros over a key          |
 /// | Held        | a key of zeros, a filter fed them: its reduction releases, its gain its make-up                |
@@ -43,12 +48,17 @@
 /// | Contraction | pinned with it off; under a caller's flags a fused multiply-add moves the detector's last bits |
 /// | Limits      | a NaN sample, an infinite sample; a filter's latency; q31's copy below -100 dBFS; Q4.27's copy |
 /// |             | held at its rail; a silent key; a key out of time; a flush behind a matched latency; a         |
-/// |             | fixed-point reduction short of the detector's                                                  |
+/// |             | fixed-point reduction short of the detector's; a sample not finite behind a recursive filter   |
+/// |             | in the detector, which leaves its channel unheard until a reset; a reading that misses a       |
+/// |             | reduction shorter than a buffer, is infinite after an infinite sample until a reset, does not  |
+/// |             | show a channel that is not a number, in fixed point, deep, is finer than the gain, and is      |
+/// |             | further from it at a make-up below 0 or a large one                                            |
 ///
-/// Its requirements, @reqref{CDY-COMPRESSOR-001} to @reqref{CDY-COMPRESSOR-017}, are in
+/// Its requirements, @reqref{CDY-COMPRESSOR-001} to @reqref{CDY-COMPRESSOR-023}, are in
 /// `requirements/compressor.sdoc`, its limits @reqref{CDY-COMPRESSOR-006},
-/// @reqref{CDY-COMPRESSOR-007}, @reqref{CDY-COMPRESSOR-010} to @reqref{CDY-COMPRESSOR-012} and
-/// @reqref{CDY-COMPRESSOR-014} to @reqref{CDY-COMPRESSOR-017}.
+/// @reqref{CDY-COMPRESSOR-007}, @reqref{CDY-COMPRESSOR-010} to @reqref{CDY-COMPRESSOR-012},
+/// @reqref{CDY-COMPRESSOR-014} to @reqref{CDY-COMPRESSOR-017} and @reqref{CDY-COMPRESSOR-019} to
+/// @reqref{CDY-COMPRESSOR-023}.
 //
 // Copyright 2026 Timothy Place
 
@@ -164,6 +174,14 @@ class compressor : public detail::detect_rest<!detail::k_detect_is_filtered<Dete
     template <bool B = k_is_filtered, std::enable_if_t<B, int> = 0>
     constexpr filter_type& filter() noexcept {
         return m_held.filter;
+    }
+
+    /// The reduction applied to the last frame of the last call, dB, positive for a cut and 0 for
+    /// none, the make-up left out. Between calls, on the chain's thread, after a reset: one shorter
+    /// than a buffer may pass unread.
+    static constexpr std::conditional_t<std::is_same<S, double>::value, double, float>
+    reduction_db(const state& st) noexcept {
+        return detail::reduction_in_db(st.reduced);
     }
 
     /// No reduction, and the filter at its own rest.

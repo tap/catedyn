@@ -1,0 +1,36 @@
+the sketch's tests over the patched copy
+  holds   g++, boundary
+          [  PASSED  ] 80 tests.
+  holds   g++, boundary: its 177 lines are the record's
+  holds   g++, audit
+          [  PASSED  ] 80 tests.
+  holds   g++, audit: its 177 lines are the record's
+  holds   clang++-18, boundary
+          [  PASSED  ] 80 tests.
+  holds   clang++-18, boundary: its 177 lines are the record's
+  holds   clang++-18, audit
+          [  PASSED  ] 80 tests.
+  holds   clang++-18, audit: its 177 lines are the record's
+catenae's tests/test_chain.cpp, the code before and after
+  holds   g++ -O2, boundary: 42676 lines of code and relocations, the same
+  holds   g++ -O2, audit: 45328 lines of code and relocations, the same
+  holds   clang++-18 -O2, boundary: 43927 lines of code and relocations, the same
+  holds   clang++-18 -O2, audit: 44839 lines of code and relocations, the same
+catenae's checks over the copy
+  holds   check_layout.py
+  holds   check_budgets.py
+  holds   clang-format on chain.h
+the copy's own chain batteries, g++
+  holds   catenae_tests, boundary
+          [  PASSED  ] 535 tests.
+  holds   catenae_tests_control, boundary
+          [  PASSED  ] 65 tests.
+  holds   the compile-fail cases, boundary
+          100% tests passed, 0 tests failed out of 288
+  holds   catenae_tests, audit
+          [  PASSED  ] 535 tests.
+  holds   catenae_tests_control, audit
+          [  PASSED  ] 65 tests.
+  holds   the compile-fail cases, audit
+          100% tests passed, 0 tests failed out of 288
+every line holds

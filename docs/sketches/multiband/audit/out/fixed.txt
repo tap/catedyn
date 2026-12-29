@@ -1,0 +1,43 @@
+A. A q31 chain between converts, every band idle: what the last convert clips; the limiter is at -1 dB, 48 frames ahead; dB of the output
+  a square of 100 Hz             2 bands, in at -0.1 dBFS: the sum +3.87 dBFS, 15585 of 96000 frames clipped; clipping is -21.0 dB of the sum; a limiter after the convert is -5.9 dB from one ahead of it
+  a square of 100 Hz             3 bands, in at -0.1 dBFS: the sum +4.17 dBFS, 50752 of 96000 frames clipped; clipping is -15.6 dB of the sum; a limiter after the convert is -6.6 dB from one ahead of it
+  pink noise, 6 dB into a clip   2 bands, in at -0.1 dBFS: the sum +4.44 dBFS,  2897 of 96000 frames clipped; clipping is -24.4 dB of the sum; a limiter after the convert is -10.1 dB from one ahead of it
+  pink noise, 6 dB into a clip   3 bands, in at -0.1 dBFS: the sum +5.17 dBFS,  3130 of 96000 frames clipped; clipping is -22.5 dB of the sum; a limiter after the convert is -8.2 dB from one ahead of it
+  a square of 100 Hz             2 bands, in at -3.0 dBFS: the sum +0.97 dBFS,  2394 of 96000 frames clipped; clipping is -34.7 dB of the sum; a limiter after the convert is -19.1 dB from one ahead of it
+  a square of 100 Hz             3 bands, in at -3.0 dBFS: the sum +1.27 dBFS,  7980 of 96000 frames clipped; clipping is -28.9 dB of the sum; a limiter after the convert is -17.2 dB from one ahead of it
+  pink noise, 6 dB into a clip   2 bands, in at -3.0 dBFS: the sum +1.54 dBFS,    76 of 96000 frames clipped; clipping is -45.2 dB of the sum; a limiter after the convert is -26.5 dB from one ahead of it
+  pink noise, 6 dB into a clip   3 bands, in at -3.0 dBFS: the sum +2.27 dBFS,   173 of 96000 frames clipped; clipping is -37.5 dB of the sum; a limiter after the convert is -20.1 dB from one ahead of it
+  pink noise, not clipped        2 bands, in at -0.1 dBFS: the sum +1.27 dBFS,     5 of 96000 frames clipped; clipping is -51.3 dB of the sum; a limiter after the convert is -35.0 dB from one ahead of it
+  pink noise, not clipped        3 bands, in at -0.1 dBFS: the sum +0.05 dBFS,     2 of 96000 frames clipped; clipping is -80.2 dB of the sum; a limiter after the convert is -61.1 dB from one ahead of it
+  a tone of 316 Hz               3 bands, in at -0.1 dBFS: the sum -0.04 dBFS,     0 of 96000 frames clipped
+B. The most an idle sum reaches under any input within full scale, in full scales, corners anywhere from 20 Hz to 20 kHz
+  LR4, 2 bands:  3.69, which leaves 12.7 dB (section 7: 12.7), at 20 Hz; 9 of 12 searches end there
+    its worst input within full scale and 12.7 dB of make-up: the bands sum to 15.92 full scales, 0 frames past 16
+  LR4, 3 bands:  5.82, which leaves  8.8 dB (section 7: 10.2), at 20 732 Hz; 8 of 12 searches end there
+    its worst input within full scale and 10.2 dB of make-up: the bands sum to 18.85 full scales, 1 frames past 16
+  LR4, 4 bands:  6.92, which leaves  7.3 dB (section 7:  8.5), at 20 234 1374 Hz; 10 of 12 searches end there
+    its worst input within full scale and 8.5 dB of make-up: the bands sum to 18.42 full scales, 1 frames past 16
+  LR4, 5 bands:  7.81, which leaves  6.2 dB (section 7:  7.2), at 20 85 377 1657 Hz; 9 of 12 searches end there
+    its worst input within full scale and 7.2 dB of make-up: the bands sum to 17.88 full scales, 1 frames past 16
+  LR4, 6 bands:  8.62, which leaves  5.4 dB (section 7:  6.2), at 20 20 112 479 2057 Hz; 10 of 12 searches end there
+    its worst input within full scale and 6.2 dB of make-up: the bands sum to 17.61 full scales, 1 frames past 16
+  LR8, 3 bands:  7.54, which leaves  6.5 dB (section 7:  7.8), at 20 786 Hz; 9 of 12 searches end there
+    its worst input within full scale and 7.8 dB of make-up: the bands sum to 18.51 full scales, 1 frames past 16
+  LR8, 4 bands:  9.12, which leaves  4.9 dB (section 7:  6.0), at 20 137 1058 Hz; 11 of 12 searches end there
+    its worst input within full scale and 6.0 dB of make-up: the bands sum to 18.19 full scales, 1 frames past 16
+  LR8, 5 bands: 10.39, which leaves  3.7 dB (section 7:  4.6), at 20 57 273 1212 Hz; 5 of 12 searches end there
+    its worst input within full scale and 4.6 dB of make-up: the bands sum to 17.65 full scales, 1 frames past 16
+  LR8, 6 bands: 11.60, which leaves  2.8 dB (section 7:  3.6), at 20 20 146 700 3325 Hz; 6 of 12 searches end there
+  and at layouts a user writes, LR4, three bands: 60 and 600 Hz 5.42, which leaves 9.4 dB; 100 and 2,000 Hz 5.26, 9.7 dB
+C. The make-up a compressor's designer takes
+  24.00 dB: float makes it, Q4.27 makes it
+  24.08 dB: float makes it, Q4.27 makes it
+  24.09 dB: float makes it, Q4.27 refuses it
+  40.00 dB: float makes it, Q4.27 refuses it
+D. The most a band's port and the idle sum reach over a ramp under any input within full scale, in full scales
+  LR4, 2 bands, the top corner from 23520 Hz to 1000 over 16 frames: a port 34.24, the sum 29.28
+  LR4, 2 bands, the top corner from 23520 Hz to 1000 over 32 frames: a port 10.77, the sum  9.12
+  LR4, 2 bands, the top corner from 23520 Hz to 1000 over 64 frames: a port  4.41, the sum  5.06
+  LR4, 2 bands, the top corner from 20000 Hz to 1000 over 16 frames: a port  3.03, the sum  3.73
+  LR8, 2 bands, the top corner from 20000 Hz to 1000 over 16 frames: a port  5.72, the sum  6.76
+  LR8, 4 bands, the top corner from 23520 Hz to 1000 over 64 frames: a port 14.19, the sum 16.52

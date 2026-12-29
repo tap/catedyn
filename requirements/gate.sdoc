@@ -362,3 +362,101 @@ not zero, since at no hold a hysteresis changes nothing and at neither the gate 
 The hold bridges the dips of a 20 Hz tone 10 dB above the opening threshold, which needs 121
 frames at this hysteresis.
 <<<
+
+[REQUIREMENT]
+UID: CDY-GATE-027
+TITLE: The reduction it reads
+KIND: Promise
+WHEN: A host reads ``reduction_db(state)`` between calls, from the state of a gate that was reset.
+THEN: >>>
+It is the reduction applied to the last frame of the last call that had one, in dB, positive for a cut
+and 0 for none, in every format and with every ``detect`` form, held in a flush too: a ``double`` for a
+gate in ``double`` and a ``float`` for every other. Up to 40 dB it is the last frame's gain within 5e-6
+dB in ``float``, over 200,000 ranges from 0.0002 dB up and 200,001 from 39.5, and over 0 to 20 dB
+within 5e-6 dB in fixed point, beyond the output's last bit, and 1e-13 in ``double``. After a reset it
+is the range, since the gate rests closed.
+<<<
+RATIONALE: >>>
+The reading is the state's own word taken to dB, 20 / ln 10 a neper and 20 log10 2 a bit, so a stage
+carries no state and runs no instruction for it. A meter on another thread is given it by a mailbox.
+<<<
+
+[REQUIREMENT]
+UID: CDY-GATE-028
+TITLE: The gain's reading and not the trigger's
+KIND: Promise
+WHEN: A host reads ``reduction_db(state)`` beside ``is_open(state)`` as a gate opens, holds and closes.
+THEN: >>>
+It is the gain's: at a range of 20 dB and an attack of 48 frames it reads 19.588 dB at the first loud
+frame, where the gate is open already, and falls from there; it is 0 through the hold; and between the
+two thresholds it still rises in a closed gate and stays at 0 in an open one.
+<<<
+RATIONALE: >>>
+The two readings answer two questions, what the gate has decided and what it does to the signal, and a
+light and a meter want one each.
+<<<
+
+[REQUIREMENT]
+UID: CDY-GATE-029
+TITLE: A reduction shorter than a buffer passes unread
+KIND: Limit
+WHEN: A reduction begins and ends within one call.
+THEN: >>>
+The reading after the call does not show it: 200 frames cut by 12 dB before a signal opens the gate,
+inside a call of 4800, read 0.000 dB after it, where a call that ends with them reads 12.000.
+<<<
+RATIONALE: >>>
+It is the last frame's, and no state is kept for the most a call reached. A host that must see such a
+one calls with fewer frames.
+<<<
+
+[REQUIREMENT]
+UID: CDY-GATE-030
+TITLE: What it reads after an infinite sample behind a filter
+KIND: Limit
+WHEN: An infinite sample reaches a gate in ``float`` or ``double``, a recursive filter in its detector.
+THEN: >>>
+The channel it came in on is unheard until a reset, however loud, and the stage does what the other
+channels alone have it do. With none loud it shuts: behind a high-pass at 100 Hz, at a range of 40 dB, a
+mono one reads the range within 0.01 dB after 60,000 frames of a loud signal more, and cuts by as much.
+With another loud it opens, reads 0 and passes every channel. With no filter it opens on the infinity,
+as on any loud frame, and reads 0 under the signal after it.
+<<<
+RATIONALE: >>>
+The filter keeps the infinity in that channel's state as a value that is not a number, which the detector
+takes for silence. ``catenae::sanitize`` ahead of the stage prevents it.
+<<<
+
+[REQUIREMENT]
+UID: CDY-GATE-031
+TITLE: What it reads of a channel that is not a number
+KIND: Limit
+WHEN: One channel of a gate in ``float`` or ``double`` is not a number.
+THEN: >>>
+The reading does not show it, while a channel of the input comes out not a number and a key's reaches no
+output. With no filter in the detector the reading is, bit for bit, what the stage reads with that channel
+silent. Behind a recursive filter, a ``catenae::biquad`` say, the detector takes the channel for silence
+from its first such sample, without the ring a silent channel's filter gives, and until a reset: after
+one such sample the channel is unheard, however loud, and the stage reads what the others alone give it,
+its range where they are silent.
+<<<
+RATIONALE: >>>
+A detector takes a sample that is not a number for silence, and a recursive filter keeps one in its
+state, so the reading rises to the range as it does when the stage closes on silence: at the range it
+does not show that the channel is not a number. ``catenae::sanitize`` ahead of the stage, and on its key,
+prevents it.
+<<<
+
+[REQUIREMENT]
+UID: CDY-GATE-032
+TITLE: A deep reading in fixed point
+KIND: Limit
+WHEN: A gate in q31 is closed at a deep range.
+THEN: >>>
+It is finer than the gain: over 20,001 ranges in the half decibel below each, it stands
+within 0.00035 dB of the gain just under 80 dB, 0.0011 under 90, 0.0035 under 100 and 0.034 under 120.
+<<<
+RATIONALE: >>>
+The reading is y's in Q7.24, 3.59e-7 dB a step, and the gain y's exponential in Q4.27, whose last bit is
+2^-27: the deeper the reduction, the fewer bits the gain holds of it.
+<<<

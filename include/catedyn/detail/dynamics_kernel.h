@@ -58,6 +58,17 @@ namespace detail {
         return a < b ? a : b;
     }
 
+    /// A reduction in nepers as dB, 20 / ln 10 a neper, in its own type.
+    template <typename T>
+    constexpr T reduction_in_db(T nepers) noexcept {
+        return nepers * T(8.6858896380650365530225654913843);
+    }
+
+    /// A fixed-point reduction, bits as Q7.24, as dB, 20 log10 2 a bit, in float.
+    constexpr float reduction_in_db(std::int32_t bits) noexcept {
+        return static_cast<float>(bits) * (6.0205999F / static_cast<float>(catenae::one_q7_24));
+    }
+
     /// 0 below the rest, the value otherwise.
     template <typename T>
     constexpr T to_rest(T x) noexcept {

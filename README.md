@@ -10,7 +10,7 @@ their detector, came from catenae, which they have left, and the first two of it
 `gate` and a broadcast chain with a true-peak ceiling, are written here. It builds against catenae
 at a pinned commit (`catenae.pin`) and is tested on every leg. catenae's `docs/design/breakout.md`
 is the plan that made it, and [`PLAN.md`](PLAN.md) what is decided here. After the broadcast
-chain: a ducker and a multiband compressor.
+chain: a multiband compressor, which is designed and not written yet, and a ducker.
 
 catedyn builds against a checkout of catenae, and is a library like any other written on it: it
 meets catenae's public contracts and uses nothing private to it.

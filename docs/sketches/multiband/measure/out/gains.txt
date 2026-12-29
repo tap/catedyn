@@ -1,0 +1,41 @@
+The whole's response with its bands at unlike gains, 48 kHz
+
+A. Bands at 0, -6 and -12 dB: how far the magnitude passes the greatest gain and falls under the least, dB,
+   the largest turn of phase from the same chain with every band at 0 dB, degrees, and at a crossover how
+   far the whole stands from the mean of the two bands' amplitudes there, dB.
+
+   bands   crossovers, Hz       gains, dB                      over      under    a turn   off mean
+   2 LR4  1000                    0  -12                    0.0e+00    0.0e+00    1.0e-13     0.00
+   2 LR8  1000                    0  -12                    1.4e-14    1.8e-15    1.3e-13     0.00
+   3 LR4  250, 4000               0   -6  -12               0.0e+00    0.0e+00    2.1e-13     0.00
+   3 LR4  250, 4000               0  -12   -6               0.0e+00    0.0e+00    3.7e-13     0.00
+   3 LR4  250, 4000              -6    0  -12               0.0e+00    0.0e+00    2.4e-13     0.00
+   3 LR4  250, 4000              -6  -12    0               0.0e+00    0.0e+00    2.1e-13     0.00
+   3 LR4  250, 4000             -12    0   -6               0.0e+00    0.0e+00    5.8e-13     0.00
+   3 LR4  250, 4000             -12   -6    0               0.0e+00    0.0e+00    2.7e-13     0.00
+   3 LR8  250, 4000               0   -6  -12               0.0e+00    0.0e+00    4.4e-13     0.00
+   3 LR8  250, 4000               0  -12   -6               0.0e+00    0.0e+00    7.4e-13     0.00
+   3 LR8  250, 4000              -6    0  -12               0.0e+00    0.0e+00    4.7e-13     0.00
+   3 LR8  250, 4000              -6  -12    0               0.0e+00    0.0e+00    4.8e-13     0.00
+   3 LR8  250, 4000             -12    0   -6               0.0e+00    0.0e+00    8.9e-13     0.00
+   3 LR8  250, 4000             -12   -6    0               0.0e+00    0.0e+00    4.4e-13     0.00
+   3 LR4  700, 1400               0  -12    0               0.0e+00    0.0e+00    1.3e-13     0.30
+   3 LR4  700, 1400             -12    0  -12               0.0e+00    0.0e+00    2.0e-13     0.31
+   3 LR8  700, 1400               0  -12    0               3.5e-14    0.0e+00    1.7e-13     0.02
+   5 LR4  177.8 to 5623.4         0  -12   -6  -12    0     0.0e+00    0.0e+00    4.3e-13     0.06
+   5 LR4  177.8 to 5623.4       -12    0  -12    0  -12     0.0e+00    0.0e+00    5.3e-13     0.05
+   5 LR4  177.8 to 5623.4        -6   -6    0   -6   -6     0.0e+00    0.0e+00    1.3e-13     0.09
+
+   The mean at a crossover is two bands' alone: near another crossover a third band is in it.
+
+B. What a band at -12 dB between two at 0 is at its centre, dB, by its width: the skirts of its neighbours
+   are in it. Three bands about 1 kHz.
+
+   octaves     LR4      LR8
+      0.50   -3.52    -5.68
+      1.00   -5.68    -9.47
+      1.66   -8.40   -11.51
+      2.00   -9.48   -11.81
+      3.00  -11.26   -11.99
+      4.00  -11.81   -12.00
+

@@ -1,0 +1,112 @@
+A dry path, 48 kHz
+
+A. Half the input beside half the compressor, every band idle: the response at each crossover, dB; how
+   far from flat the dry gain inside each band is, dB, over a 24th of an octave from 10 Hz; and where the
+   first way nulls, with its depth in dB as far as the search of the place and double's rounding take it.
+
+   bands   crossovers    at the crossovers    inside, off flat   nulls
+   2 LR4  1000          -298.68              3.1e-14    1000 Hz (-288)
+   2 LR8  1000             0.00              6.9e-14    569 Hz (-292) 1753 Hz (-296)
+   3 LR4  250, 4000      -21.27   -21.27     1.2e-13    236 Hz (-282) 4226 Hz (-282)
+   3 LR8  250, 4000       -0.11    -0.11     2.5e-13    135 Hz (-281) 387 Hz (-280) 2616 Hz (-283) 7027 Hz (-292)
+   3 LR4  1000, 2000      -3.31    -3.31     3.5e-14    686 Hz (-294) 2898 Hz (-282)
+   3 LR8  1000, 2000     -13.36   -13.36     6.4e-14    395 Hz (-282) 1042 Hz (-272) 1919 Hz (-280) 4924 Hz (-288)
+
+B. The same at other mixes, two bands at LR4, 1 kHz, idle: the response at the crossover, dB. The sum is
+   half a turn from the input there, so what is left is |wet - dry|.
+
+   dry : wet     measured   |wet - dry|
+   0.10 : 0.90       -1.94         -1.94
+   0.25 : 0.75       -6.02         -6.02
+   0.40 : 0.60      -13.98        -13.98
+   0.50 : 0.50     -298.68          -inf
+   0.75 : 0.25       -6.02         -6.02
+
+C. The same with the compressors at work: 4:1 above -24 dB, tones of peak -12 dB from 30 Hz to 20 kHz a
+   sixth of an octave apart (three bands at 250 Hz and 4 kHz): the least and the greatest gain, dB.
+
+   bands    the compressor     half beside the input               half inside each band
+   2 LR4     -8.99  -4.47      -13.71  -3.32  at    960 Hz       -3.38  -1.95
+   2 LR8     -8.99  -4.50       -9.97  -2.05  at   1711 Hz       -3.38  -1.96
+   3 LR4     -8.99  -4.47      -13.90  -3.34  at    240 Hz       -3.38  -1.95
+   3 LR8     -8.99  -4.48      -10.23  -1.96  at    381 Hz       -3.38  -1.96
+
+D. The whole bypassed by passing the input in its place, two bands crossing at 1 kHz, every band idle, a
+   tone of peak 1: the largest step between two frames at the switch, over every frame of 2,400 to switch
+   at, against the tone's own. LR8 has its nulls of A either side of the crossover.
+
+           Hz     at the switch     within the tone
+   LR4    1000     1.9914            0.1305
+   LR8     569     1.9987            0.0745
+   LR8    1000     0.1305            0.1305
+   LR8    1753     1.9868            0.2290
+
+E. By the order and the count of bands: half the input beside half the compressor, every band idle, at the
+   default's crossovers, LR2 to LR16: the level at 5, 10, 20 and 23.5 kHz, dB, and the nulls under -20 dB
+   from 10 Hz to 23.5 kHz, Hz. The idle sum is an all-pass that turns by a quarter of the order in whole turns
+   at each crossover, so N bands of order m end (N - 1) m / 4 turns behind the input: a whole count, and the
+   top stands; a half over, and the top is lost.
+
+   bands      5 kHz  10 kHz  20 kHz  23.5 kHz  nulls
+   2 LR2     -14.4   -21.4   -35.1   -53.4     0 
+   3 LR2      -1.8    -0.4    -0.0    -0.0     1  1006
+   4 LR2      -1.6    -6.5   -19.6   -37.8     1  415
+   5 LR2     -12.2    -2.2    -0.1    -0.0     2  255 3941
+   6 LR2      -0.0    -2.4   -14.5   -32.7     2  183 1712
+   2 LR4      -0.3    -0.1    -0.0    -0.0     1  1000
+   3 LR4      -6.0    -0.8    -0.0    -0.0     2  289 3453
+   4 LR4     -13.1    -2.7    -0.1    -0.0     3  174 1004 5647
+   5 LR4      -2.2    -6.3    -0.2    -0.0     4  127 533 1894 7512
+   6 LR4      -0.0   -14.2    -0.3    -0.0     5  101 359 1005 2813 9097
+   2 LR6      -8.4   -15.4   -29.1   -47.3     1  708
+   3 LR6     -19.3    -1.7    -0.1    -0.0     3  208 1006 4721
+   4 LR6      -6.2    -1.2   -13.6   -31.8     4  127 427 1277 4261
+   5 LR6      -1.2   -21.9    -0.4    -0.0     6  93 274 653 1546 3685 9643
+   6 LR6      -0.1    -0.6    -8.6   -26.7     7  74 206 429 854 1670 3314 7042
+   2 LR8      -1.2    -0.2    -0.0    -0.0     2  569 1753
+   3 LR8     -10.1    -3.1    -0.1    -0.0     4  166 462 2179 5814
+   4 LR8      -0.5   -13.9    -0.3    -0.0     6  100 265 700 1442 3788 9045
+   5 LR8     -15.0    -9.0    -0.7    -0.0     8  73 193 396 717 1408 2546 5176 11480
+   6 LR8      -0.1    -2.0    -1.1    -0.0    10  57 155 279 465 790 1278 2170 3610 6362 13324
+   2 LR10     -4.6   -11.3   -24.9   -43.2     2  471 1181
+   3 LR10     -3.3    -5.1    -0.2    -0.0     5  136 346 1006 2899 6920
+   4 LR10     -0.8    -0.1    -9.5   -27.6     7  82 213 426 884 1565 3524 6275
+   5 LR10     -0.1    -2.8    -1.0    -0.0    10  59 160 272 483 759 1330 2087 3702 6149 13048
+   6 LR10     -0.1   -23.7    -4.8   -22.5    12  46 129 206 331 487 753 1100 1671 2507 3816 6034 9857
+   2 LR12     -2.7    -0.5    -0.0    -0.0     3  399 1000 2492
+   3 LR12     -0.6    -8.2    -0.3    -0.0     6  115 299 566 1784 3344 7988
+   4 LR12     -7.8    -7.3    -0.7    -0.0     9  69 186 302 607 1003 1664 3341 5302 11824
+   5 LR12     -6.9    -0.4    -1.5    -0.0    12  50 139 213 354 540 791 1277 1864 2852 4706 6945 14340
+   6 LR12     -0.2    -1.2    -2.6    -0.0    15  39 112 170 253 367 503 729 1004 1386 2008 2745 3970 5842 8383 16052
+   2 LR14     -2.3    -8.5   -22.1   -40.3     3  345 900 1520
+   3 LR14     -0.0   -13.7    -0.3    -0.0     7  100 268 418 1006 2408 3708 8991
+   4 LR14     -9.9    -2.9    -6.8   -24.8    10  59 166 248 425 756 1090 1744 3205 4824 8036
+   5 LR14     -3.0    -0.1    -2.1    -0.0    14  43 123 184 272 422 581 816 1238 1734 2391 3711 5408 7729 15399
+   6 LR14     -0.2    -0.9    -2.5   -19.7    17  34 98 150 205 294 392 515 711 944 1220 1673 2263 2933 4088 5714 7602 12193
+   2 LR16     -5.3    -0.9    -0.0    -0.0     4  303 821 1217 3254
+   3 LR16     -1.2   -35.3    -0.4    -0.0     8  87 243 355 642 1573 2824 4074 9920
+   4 LR16     -1.1    -1.0    -1.3    -0.0    12  52 149 220 326 559 865 1163 1808 3100 4533 6492 13926
+   5 LR16     -1.0    -1.8    -2.8    -0.0    16  38 109 167 224 332 474 612 836 1209 1645 2126 3039 4475 5926 8509 16270
+   6 LR16     -0.3   -17.1    -5.0    -0.1    20  29 86 136 177 240 326 411 524 698 902 1118 1449 1927 2452 3093 4180 5620 7131 10205 17759
+
+F. The same at two other rates, the default's crossovers in hertz as they are at 48 kHz: the level at 5, 10 and
+   20 kHz, dB. A half turn over loses the top at each; by how much at 20 kHz is the bilinear transform's.
+
+     rate  bands      5 kHz  10 kHz  20 kHz
+    44100  2 LR2     -14.5   -21.7   -39.6
+    44100  2 LR4      -0.3    -0.1    -0.0
+    44100  2 LR6      -8.5   -15.7   -33.6
+    44100  2 LR8      -1.2    -0.2    -0.0
+    44100  3 LR2      -1.7    -0.4    -0.0
+    44100  3 LR4      -5.9    -0.8    -0.0
+    44100  4 LR2      -1.6    -6.7   -24.0
+    44100  4 LR6      -6.1    -1.4   -18.0
+    96000  2 LR2     -14.2   -20.4   -27.4
+    96000  2 LR4      -0.4    -0.1    -0.0
+    96000  2 LR6      -8.2   -14.3   -21.4
+    96000  2 LR8      -1.2    -0.3    -0.1
+    96000  3 LR2      -1.8    -0.5    -0.1
+    96000  3 LR4      -6.3    -1.1    -0.2
+    96000  4 LR2      -1.6    -5.8   -12.2
+    96000  4 LR6      -6.6    -0.7    -6.3
+

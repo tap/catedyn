@@ -6,13 +6,15 @@
 # catenae is listed in NOTICE.md.
 
 # The compressor, the limiter and the expander, their designs and their fixed point, as catenae's
-# main image holds them; with the composition of two bands and the tables catedyn writes for itself.
+# main image holds them; with what their readings say, the composition of two bands and the tables
+# catedyn writes for itself.
 catenae_add_test_image(catedyn_tests_dynamics
     SOURCES
         test_dynamics.cpp
         test_dynamics_design.cpp
         test_dynamics_fixed.cpp
         test_dynamics_floors.cpp
+        test_dynamics_reading.cpp
         test_multiband.cpp
         test_tables.cpp)
 target_link_libraries(catedyn_tests_dynamics PRIVATE catedyn)
@@ -35,13 +37,14 @@ catenae_add_test_image(catedyn_tests_detect
 target_link_libraries(catedyn_tests_detect PRIVATE catedyn)
 target_include_directories(catedyn_tests_detect PRIVATE ../examples)
 
-# The gate, catedyn's own: its reduction, the expander at no hysteresis, its designer, its forms
-# and its limits, an image of its own as each stage's is. The rows' counted signal and design are
-# the bench's and the examples'.
+# The gate, catedyn's own: its reduction, the expander at no hysteresis, its designer, its forms,
+# its limits and its reading, an image of its own as each stage's is. The rows' counted signal and
+# design are the bench's and the examples'.
 catenae_add_test_image(catedyn_tests_gate
     SOURCES
         test_gate.cpp
-        test_gate_limits.cpp)
+        test_gate_limits.cpp
+        test_gate_reading.cpp)
 target_link_libraries(catedyn_tests_gate PRIVATE catedyn)
 target_include_directories(catedyn_tests_gate PRIVATE ../examples ../bench/icount)
 

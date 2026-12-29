@@ -1,0 +1,8 @@
+SIZEOF alias 3 steps 168/152/2572
+SIZEOF leveled 3 steps 192/224/4120
+SIZEOF alias 3 ramps 176/180/2572
+SIZEOF leveled 3 ramps 200/252/4120
+SIZEOF alias 5 steps 264/312/3600
+SIZEOF leveled 5 steps 304/432/6176
+SIZEOF alias 5 ramps 272/364/3600
+SIZEOF leveled 5 ramps 312/484/6176

@@ -28,12 +28,17 @@
 /// from open is refused (`dynamics_design.h`). It assumes a finite input: a caller who cannot vouch
 /// for its input puts `sanitize` before it.
 ///
+/// `reduction_db(state)` reads what a meter shows, y in dB: the reduction applied to the last frame
+/// of the last call, the range after a reset. It is read on the chain's thread between calls and
+/// reaches another thread through a mailbox.
+///
 /// | Contract    |                                                                                                |
 /// |-------------|------------------------------------------------------------------------------------------------|
 /// | Ports       | `port<S, Ch>` in and out; a key `port<S, K>` with `detect::key<K>`                             |
 /// | Ratio       | 1:1, in place, input group 1 (frame-synchronous)                                               |
 /// | Configured  | an `expander_design<S>` by value (40 bytes in float), and a filter; `set_design()`, `filter()`  |
 /// | Level       | the log of a frame's largest magnitude, at least 2^-32, of the input, a key or a filter's copy |
+/// | Observer    | `reduction_db(state)`: y of the last frame written, dB, positive for a cut                     |
 /// | State       | the detector's y1 and y, nepers of reduction, the frames of hold left, then a filter's          |
 /// | Rest        | closed: y1 and y at the design's range, no hold, a filter at its rest (`reset`, not zero)       |
 /// | Workspace   | none; with a filter `Chunk` frames of its output and its own, and of zeros over a key          |
@@ -44,12 +49,17 @@
 /// | Contraction | pinned with it off; under a caller's flags a fused multiply-add moves the detector's last bits |
 /// | Limits      | a NaN sample; open, the input bit for bit only once at rest; a gate's step, within rounding;   |
 /// |             | a filter's latency; q31's copy below -100 dBFS; Q4.27's copy held at its rail; a silent key;   |
-/// |             | a flush behind a matched latency; a fixed-point close short of the range                       |
+/// |             | a flush behind a matched latency; a fixed-point close short of the range; a sample not finite  |
+/// |             | behind a recursive filter in the detector, which leaves its channel unheard until a reset, and |
+/// |             | shuts the stage where no other is loud; a reading that misses a reduction shorter than a       |
+/// |             | buffer, does not show a channel that is not a number, and in fixed point, deep, is finer than  |
+/// |             | the gain                                                                                       |
 ///
-/// Its requirements, @reqref{CDY-EXPANDER-001} to @reqref{CDY-EXPANDER-017}, are in
+/// Its requirements, @reqref{CDY-EXPANDER-001} to @reqref{CDY-EXPANDER-022}, are in
 /// `requirements/expander.sdoc`, its limits @reqref{CDY-EXPANDER-006} to @reqref{CDY-EXPANDER-008},
 /// @reqref{CDY-EXPANDER-010} to @reqref{CDY-EXPANDER-012}, @reqref{CDY-EXPANDER-014},
-/// @reqref{CDY-EXPANDER-015} and @reqref{CDY-EXPANDER-017}.
+/// @reqref{CDY-EXPANDER-015}, @reqref{CDY-EXPANDER-017} and @reqref{CDY-EXPANDER-019} to
+/// @reqref{CDY-EXPANDER-022}.
 //
 // Copyright 2026 Timothy Place
 
@@ -166,6 +176,14 @@ class expander : public detail::detect_rest<false, typename detail::detect_key_o
     template <bool B = k_is_filtered, std::enable_if_t<B, int> = 0>
     constexpr filter_type& filter() noexcept {
         return m_held.filter;
+    }
+
+    /// The reduction applied to the last frame of the last call, dB, positive for a cut and 0 for
+    /// none. Between calls, on the chain's thread, after a reset: one shorter than a buffer may pass
+    /// unread.
+    static constexpr std::conditional_t<std::is_same<S, double>::value, double, float>
+    reduction_db(const state& st) noexcept {
+        return detail::reduction_in_db(st.reduced);
     }
 
     /// Closed: the reduction at the range, no hold running, and a filter at its own rest.
