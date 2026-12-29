@@ -158,6 +158,7 @@ namespace {
         EXPECT_NEAR(mid, 0.75f * (18.0f - 6.0206f), 0.5f);
         // The three in one line, as a meter a band takes them.
         const std::array<float, 3> every = reductions<chain_t>(memory->state);
+        EXPECT_EQ(every, reductions<const chain_t>(memory->state)) << "as a constant's own type is written";
         EXPECT_EQ(every[0], low);
         EXPECT_EQ(every[1], mid);
         EXPECT_EQ(every[2], high);

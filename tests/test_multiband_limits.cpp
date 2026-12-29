@@ -222,6 +222,7 @@ namespace {
             EXPECT_GT(ramp, up ? 10.0 : 14.0); // a ramp does not take it away
             EXPECT_LT(ramp, step);
             EXPECT_GT(broken, 0.0);
+            EXPECT_GT(broken - smooth, 25.0);
             EXPECT_LT(smooth, -15.0); // and does take the jump away
         }
     }

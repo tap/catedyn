@@ -54,6 +54,33 @@ namespace {
         SUCCEED();
     }
 
+    // Where more than one argument is refused, the first asked is the one message: the format, the channels, the bands,
+    // then the order.
+    // @relation(CDY-MULTIBAND-002, scope=function)
+    TEST(multiband_design, TheFirstArgumentRefusedIsTheOneNamed) {
+        using why   = catedyn::detail::multiband_compressor_refusal;
+        using fixed = catenae::q31;
+        static_assert(catedyn::detail::multiband_compressor_refused<fixed, 0, 1, 3>() == why::format, "the format");
+        static_assert(catedyn::detail::multiband_compressor_refused<float, 0, 1, 3>() == why::channels, "channels");
+        static_assert(catedyn::detail::multiband_compressor_refused<float, 2, 17, 3>() == why::bands, "the bands");
+        static_assert(catedyn::detail::multiband_compressor_refused<float, 2, 1, 6>() == why::bands, "the bands");
+        static_assert(catedyn::detail::multiband_compressor_refused<double, 2, 3, 3>() == why::order, "odd");
+        static_assert(catedyn::detail::multiband_compressor_refused<double, 2, 3, 0>() == why::order, "none");
+        static_assert(catedyn::detail::multiband_compressor_refused<double, 2, 3, 18>() == why::order, "past 16");
+        for (const why each : {catedyn::detail::multiband_compressor_refused<float, 2, 3, 2>(),
+                               catedyn::detail::multiband_compressor_refused<float, 2, 3, 6>(),
+                               catedyn::detail::multiband_compressor_refused<float, 2, 3, 10>(),
+                               catedyn::detail::multiband_compressor_refused<float, 2, 3, 12>(),
+                               catedyn::detail::multiband_compressor_refused<float, 2, 3, 14>(),
+                               catedyn::detail::multiband_compressor_refused<float, 2, 3, 16>()}) {
+            EXPECT_EQ(each, why::awaited);
+        }
+        for (const why each : {catedyn::detail::multiband_compressor_refused<float, 1, 2, 4>(),
+                               catedyn::detail::multiband_compressor_refused<double, 8, 16, 8>()}) {
+            EXPECT_EQ(each, why::none);
+        }
+    }
+
     // A band or a crossover past the last is a host's knob gone wrong: it reaches the handler.
     // @relation(CDY-MULTIBAND-005, scope=function)
     TEST(multiband_design, APlacePastTheLastReachesTheHandler) {

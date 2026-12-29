@@ -320,8 +320,8 @@ namespace multiband_test {
     template <typename Chain>
     std::vector<double> impulse(const Chain& chain, std::size_t frames, std::size_t c = 0) {
         player<Chain>                              p(chain);
-        std::vector<typename player<Chain>::value> in(frames);
-        in.front()              = 1;
+        std::vector<typename player<Chain>::value> in(1, 1);
+        in.resize(frames);
         const auto          out = p.run(in);
         std::vector<double> h(frames);
         for (std::size_t f = 0; f < frames; ++f) {
