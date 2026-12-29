@@ -606,7 +606,7 @@ namespace {
         using split      = catenae::crossover<float, 2, 2, 4, redesign::steps>;
         const auto spec  = busy<2>();
         const auto low   = catedyn::gate<float, 2>::from_spec(catedyn::gate_spec{}).value();
-        const auto high  = comp::from_spec(spec.band[1]).value() | catenae::gain<float, 2>(0.5f, 0);
+        const auto high  = example::with_level(comp::from_spec(spec.band[1]).value(), 0.5f, 0);
         const auto chain = catenae::multiband_of(split::from_spec(spec.crossovers_in<float>()).value(), low, high);
         generic(chain);
     }

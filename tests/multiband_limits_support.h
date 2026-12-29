@@ -115,8 +115,7 @@ namespace multiband_test {
             Built::template set<1>(chain, on);
         }
         if (way == way_back::spread && i <= many) {
-            Built::template set<1>(
-                chain, on.with_makeup_db(on.makeup_db * static_cast<double>(i) / static_cast<double>(many)));
+            Built::template set<1>(chain, example::step_back(on, static_cast<int>(i), static_cast<int>(many)));
         }
     }
 
@@ -136,11 +135,10 @@ namespace multiband_test {
     /// 48,000 frames later, under a tone of 1 kHz at -6 dBFS begun at `turn` of its cycle.
     template <typename S>
     heard_back brought_back(const compressor_spec& on, way_back way, double turn = 0.0) {
-        using built             = of<S, 3>;
-        constexpr std::size_t C = 48000; // the frame it comes back at
-        const auto off = on.with_ratio(1.0).with_makeup_db(0.0).with_attack_frames(48.0).with_release_frames(48.0);
-        const auto many =
-            std::max<std::size_t>(1, static_cast<std::size_t>(std::ceil(5.0 * on.attack_frames / double{k_buffer})));
+        using built                        = of<S, 3>;
+        constexpr std::size_t         C    = 48000; // the frame it comes back at
+        const auto                    off  = example::bypassed(on);
+        const auto                    many = static_cast<std::size_t>(example::steps_back(on, double{k_buffer}));
         const std::size_t             end  = C + many * k_buffer + 48000;
         const auto                    spec = multiband_compressor_spec<3>{}.with_band(on);
         player<typename built::chain> p(built::make(spec));

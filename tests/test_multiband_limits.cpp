@@ -165,9 +165,10 @@ namespace {
         const auto idle   = compressor_spec{}.with_ratio(1.0);
         const auto spec   = multiband_compressor_spec<2>{}.with_band(idle);
         const auto comp   = catedyn::compressor<sample, 1>::from_spec(idle).value();
-        const auto beside = dry_beside<sample, 1>(of<sample, 2, 4>::make(spec), 0.5, 0.5);
-        const auto inside = catenae::multiband_of(split_of<sample, 1, 2, 4>(spec), with_dry<sample, 1>(comp, 0.5, 0.5),
-                                                  with_dry<sample, 1>(comp, 0.5, 0.5));
+        const auto beside = dry_beside<sample, 1>(of<sample, 2, 4>::make(spec), sample(0.5), sample(0.5));
+        const auto inside =
+            catenae::multiband_of(split_of<sample, 1, 2, 4>(spec), with_dry<sample, 1>(comp, sample(0.5), sample(0.5)),
+                                  with_dry<sample, 1>(comp, sample(0.5), sample(0.5)));
         const double null = db(std::abs(response(impulse(beside, 16384), 1000.0)));
         const auto   h    = impulse(inside, 16384);
         double       off  = 0.0;
@@ -258,7 +259,7 @@ namespace {
     gate_heard gate_under(double tone_db, std::size_t rise, double hum) {
         const auto gate = catedyn::gate<S, 1>::from_spec(catedyn::gate_spec{}).value();
         const auto idle = catedyn::compressor<S, 1>::from_spec(compressor_spec{}.with_ratio(1.0)).value();
-        const auto c    = catenae::multiband_of(split_of<S, 1, 3, Order>(k_wide), gate, idle, idle);
+        const auto c    = example::gated_low(split_of<S, 1, 3, Order>(k_wide), gate, idle, idle);
         using chain     = std::remove_const_t<decltype(c)>;
         using bands     = std::decay_t<decltype(catenae::stage<1>(c))>;
         auto       in   = tone<S>(1000.0, level(tone_db), 562 * k_buffer);

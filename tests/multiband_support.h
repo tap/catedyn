@@ -2,7 +2,7 @@
 /// @brief What the multiband compressor's batteries share: a chain run in calls of any length and
 /// flushed, a player that keeps its memory and is designed between buffers, signals, a tone's level in
 /// an output, a response from an impulse, the closed form of a tone shared by bands, the specs the
-/// tests take, and a dry signal beside a multiband and inside its bands.
+/// tests take, and the dry signals of the example (examples/multiband.h).
 //
 // Copyright 2026 Timothy Place
 //
@@ -35,6 +35,7 @@
 #include "catenae/parallel.h"
 #include "catenae_test/check_trap.h"
 #include "catenae_test/harness.h"
+#include "multiband.h"
 #include "multiband_tables.h"
 
 namespace multiband_test {
@@ -554,50 +555,16 @@ namespace multiband_test {
 
     inline constexpr std::array<catedyn::compressor_numbers<float>, 3> three_bands_compressors = unlike_bands();
 
-    /// `Copies` copies of `Ch` channels side by side.
-    template <typename S, std::size_t Ch, std::size_t Copies>
-    constexpr catenae::mix<S, Ch, Copies * Ch> copies() {
-        std::array<S, Copies * Ch * Ch> m{};
-        for (std::size_t o = 0; o < Copies * Ch; ++o) {
-            m[o * Ch + o % Ch] = S{1};
-        }
-        return catenae::mix<S, Ch, Copies * Ch>(m, 0);
-    }
-
-    /// The sum of two sets of `Ch` channels, the first at `a` and the second at `b`.
-    template <typename S, std::size_t Ch>
-    constexpr catenae::mix<S, 2 * Ch, Ch> blend(double a, double b) {
-        std::array<S, 2 * Ch * Ch> m{};
-        for (std::size_t o = 0; o < Ch; ++o) {
-            m[o * 2 * Ch + o]      = static_cast<S>(a);
-            m[o * 2 * Ch + Ch + o] = static_cast<S>(b);
-        }
-        return catenae::mix<S, 2 * Ch, Ch>(m, 0);
-    }
-
-    /// The naive way: the input at `dry` beside the whole multiband at `wet`. The bands' sum is the input
-    /// through an all-pass, so the two arms cancel where that turns the phase by an odd count of half turns:
-    /// at the crossover for two bands at LR4, and elsewhere in general.
-    template <typename S, std::size_t Ch, typename Multiband>
-    constexpr auto dry_beside(const Multiband& multiband, double dry, double wet) {
-        const auto arms = catenae::parallel<catenae::gain<S, Ch>, Multiband, catenae::align::by_caller>(
-            catenae::gain<S, Ch>(S{1}, 0), multiband);
-        return copies<S, Ch, 2>() | arms | blend<S, Ch>(dry, wet);
-    }
-
-    /// The way to write it: in each band, a dry `gain` beside the band's own stage, and their blend. The
-    /// dry signal is the band as the crossover made it, so both arms have its phase. `parallel` holds the
-    /// dry arm back by the stage's latency where it has one.
-    template <typename S, std::size_t Ch, typename Stage>
-    constexpr auto with_dry(const Stage& stage, double dry, double wet) {
-        return copies<S, Ch, 2>() | catenae::parallel<catenae::gain<S, Ch>, Stage>(catenae::gain<S, Ch>(S{1}, 0), stage)
-               | blend<S, Ch>(dry, wet);
-    }
+    // What a dry level inside each band is written with, and the way beside that nulls: the example's.
+    using example::blend;
+    using example::copies;
+    using example::dry_beside;
+    using example::with_dry;
 
     /// The same sound from one split and one blend: the crossover's bands copied, one copy summed as it is
     /// and the other through the stages.
     template <typename S, std::size_t Ch, typename Crossover, typename... Stages>
-    constexpr auto dry_bands_sum(const Crossover& crossover, double dry, double wet, const Stages&... stages) {
+    constexpr auto dry_bands_sum(const Crossover& crossover, S dry, S wet, const Stages&... stages) {
         constexpr std::size_t bands = sizeof...(Stages);
         using sum                   = catenae::band_sum<S, Ch, bands>;
         const auto processed        = catenae::each_band<Stages...>(stages...) | sum{};

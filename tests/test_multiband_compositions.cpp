@@ -1,9 +1,9 @@
 // Copyright 2026 Timothy Place
 //
 // What is composed around a multiband compressor and inside its bands from catenae's holders and
-// catedyn's stages: a band's channels compressed apart, mid and side, a mute beside each compressor and
-// a dry level inside each band. The gate in the low band and the look-ahead limiter in one are
-// test_multiband_reaching.cpp's and test_multiband_limits.cpp's.
+// catedyn's stages, each composition the example's (examples/multiband.h): a band's channels compressed
+// apart, mid and side, a mute beside each compressor and a dry level inside each band. The gate in the low band and the
+// look-ahead limiter in one are test_multiband_reaching.cpp's and test_multiband_limits.cpp's.
 
 #include <algorithm>
 #include <array>
@@ -18,8 +18,7 @@
 
 #include "catedyn/multiband_compressor.h"
 #include "catenae/gain.h"
-#include "catenae/mix.h"
-#include "catenae/parallel.h"
+#include "multiband.h"
 #include "multiband_support.h"
 
 namespace {
@@ -61,7 +60,7 @@ namespace {
         using sample     = TypeParam;
         const auto apart = [](const compressor_spec& each) {
             const auto one  = catedyn::compressor<sample, 1>::from_spec(each).value();
-            const auto band = catenae::parallel{one, one};
+            const auto band = example::channels_apart(one, one);
             return catenae::multiband_of(split_of<sample, 2, 3, 4>(k_wide), band, band, band);
         };
         const auto idle  = apart(compressor_spec{}.with_ratio(1.0));
@@ -88,14 +87,12 @@ namespace {
     // side alone compressed the mid is left.
     // @relation(CDY-MULTIBAND-010, scope=function)
     TYPED_TEST(multiband_compositions, MidAndSideIsFlatWhenIdleAndReducesItsOwn) {
-        using sample           = TypeParam;
-        constexpr sample half  = sample(0.5);
-        const auto       chain = [&](const compressor_spec& side) {
-            const auto one = catedyn::compressor<sample, 1>::from_spec(compressor_spec{}.with_ratio(1.0)).value();
-            const auto band = catenae::parallel{one, catedyn::compressor<sample, 1>::from_spec(side).value()};
-            return catenae::mix<sample, 2, 2>({half, half, half, -half}, 0)
-                   | catenae::multiband_of(split_of<sample, 2, 3, 4>(k_wide), band, band, band)
-                   | catenae::mix<sample, 2, 2>({sample(1), sample(1), sample(1), sample(-1)}, 0);
+        using sample     = TypeParam;
+        const auto chain = [&](const compressor_spec& side) {
+            const auto one  = catedyn::compressor<sample, 1>::from_spec(compressor_spec{}.with_ratio(1.0)).value();
+            const auto band = example::channels_apart(one, catedyn::compressor<sample, 1>::from_spec(side).value());
+            return example::mid_and_side<sample>(
+                catenae::multiband_of(split_of<sample, 2, 3, 4>(k_wide), band, band, band));
         };
         const auto idle  = chain(compressor_spec{}.with_ratio(1.0));
         const auto sum   = split_of<sample, 2, 3, 4>(k_wide) | catenae::band_sum<sample, 2, 3>{};
@@ -132,7 +129,7 @@ namespace {
         using sample     = TypeParam;
         const auto muted = [](std::uint32_t ramp) {
             const auto one   = catedyn::compressor<sample, 1>::from_spec(k_hard).value();
-            const auto band  = one | catenae::gain<sample, 1>(sample(1), ramp);
+            const auto band  = example::with_level(one, sample(1), ramp);
             const auto chain = alike(split_of<sample, 1, 3, 4>(k_wide), band);
             using chain_t    = std::remove_const_t<decltype(chain)>;
             player<chain_t> p(chain);
@@ -164,13 +161,14 @@ namespace {
     // and it is what one split gives with its bands blended dry and wet, but for rounding.
     // @relation(CDY-MULTIBAND-021, scope=function)
     TYPED_TEST(multiband_compositions, ADryLevelInsideEachBandIsSetOnItsOwn) {
-        using sample      = TypeParam;
-        const auto comp   = catedyn::compressor<sample, 1>::from_spec(k_hard).value();
-        const auto split  = split_of<sample, 1, 3, 4>(k_wide);
-        const auto dry    = with_dry<sample, 1>(comp, 0.5, 0.5);
-        const auto chain  = catenae::multiband_of(split, dry, dry, dry);
-        const auto beside = dry_beside<sample, 1>(of<sample, 3, 4>::make(k_wide.with_band(k_hard)), 0.5, 0.5);
-        const auto least  = [](const auto& c) {
+        using sample     = TypeParam;
+        const auto comp  = catedyn::compressor<sample, 1>::from_spec(k_hard).value();
+        const auto split = split_of<sample, 1, 3, 4>(k_wide);
+        const auto dry   = with_dry<sample, 1>(comp, sample(0.5), sample(0.5));
+        const auto chain = catenae::multiband_of(split, dry, dry, dry);
+        const auto beside =
+            dry_beside<sample, 1>(of<sample, 3, 4>::make(k_wide.with_band(k_hard)), sample(0.5), sample(0.5));
+        const auto least = [](const auto& c) {
             double most_down = 0.0;
             // Two thirds of an octave apart from 63 Hz, and one beside the upper crossover, where the way beside nulls.
             for (int i = 0; i <= 12; ++i) {
@@ -186,7 +184,7 @@ namespace {
         report<sample>("dry_beside_compressing_least_gain_db", outside);
         EXPECT_NEAR(within, db(0.5 + 0.5 * level(-9.0)), 0.05);
         EXPECT_LT(outside, -13.0);
-        const auto once = dry_bands_sum<sample, 1>(split, 0.5, 0.5, comp, comp, comp);
+        const auto once = dry_bands_sum<sample, 1>(split, sample(0.5), sample(0.5), comp, comp, comp);
         const auto in   = scaled_noise<sample>(0.5, 4800);
         const auto a    = player<std::remove_const_t<decltype(chain)>>(chain).run(in);
         const auto b    = player<std::remove_const_t<decltype(once)>>(once).run(in);
