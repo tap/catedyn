@@ -1,0 +1,198 @@
+/// @file multiband_design.h
+/// @brief What a multiband compressor is designed from: `multiband_compressor_spec<Bands>`, its
+/// crossovers and a `compressor_spec` a band.
+///
+/// The spec is in `double` whatever the chain's format, as every spec of catedyn's is, and names no
+/// format: `Bands` is its one argument. A crossover is a frequency in cycles per sample and a
+/// compressor's times are frames, so a spec is one rate's. `multiband_compressor_spec<Bands>{}` is
+/// `Bands` of `compressor_spec{}`, 4:1 above -18 dB, between the crossovers of
+/// `catenae::crossover_spec{}`: those of centres spaced log-evenly from 100 Hz to 10 kHz at 48 kHz.
+///
+///     const auto spec = catedyn::multiband_compressor_spec<3>{}
+///                           .with_crossover({200.0 / 48000.0, 5000.0 / 48000.0})
+///                           .with_band(0, catedyn::compressor_spec{}.with_threshold_db(-24.0));
+///
+/// `with_crossover()` takes the frequencies in a list or an array, one of them by its place, or a list
+/// of band centres in cycles per sample (`catenae::at_rate()` of `standard_bands()`, `spaced_bands()`
+/// or `explicit_bands()`), whose crossovers are the geometric means of neighbours. `with_band()` takes a
+/// spec a band in a list or an array, one spec for every band, or one band's by its place. A list in
+/// braces, one pair or two, of another length than the bands ask does not compile, where an array's own
+/// rule would fill the rest; a `std::array` named by its type, or a member assigned, is filled as C++
+/// fills it. A place past the last is a host's knob gone wrong: it reaches the handler, and is no
+/// constant expression. A band's spec is written by its name: six numbers in braces alone could be one
+/// spec or an array of them, which the compiler refuses.
+///
+/// | Contract   |                                                                                        |
+/// |------------|----------------------------------------------------------------------------------------|
+/// | Members    | `crossover`, `Bands - 1` frequencies, ascending, cycles per sample; `band`, a          |
+/// |            | `compressor_spec` a band, the lowest first                                             |
+/// | Default    | a `compressor_spec{}` in every band between the crossovers of `crossover_spec{}`       |
+/// | Setters    | `with_crossover()`, `with_band()`: the whole, one by its place, a list of band centres |
+/// | A list     | in braces is whole, or does not compile                                                |
+/// | A place    | past the last reaches the handler with `check::argument_out_of_range`                  |
+/// | In S       | `crossovers_in<S>()`, the frequencies rounded to S, what the crossover is designed from |
+/// | Checks     | none of a value: the crossover's designer and the compressor's say what they refuse     |
+///
+/// Its requirements, @reqref{CDY-MULTIBAND-003} to @reqref{CDY-MULTIBAND-005}, are in
+/// `requirements/multiband.sdoc`.
+//
+// Copyright 2026 Timothy Place
+
+#ifndef CATEDYN_MULTIBAND_DESIGN_H
+#define CATEDYN_MULTIBAND_DESIGN_H
+
+#include <array>
+#include <cstddef>
+#include <type_traits>
+
+#include "catedyn/dynamics_design.h"
+#include "catedyn/namespace.h"
+#include "catenae/bands.h"
+#include "catenae/check.h"
+#include "catenae/crossover_design.h"
+#include "catenae/with.h"
+
+CATEDYN_BEGIN_NAMESPACE
+
+
+namespace detail {
+
+    /// The most bands a multiband compressor has, catenae's crossover's.
+    inline constexpr std::size_t k_multiband_max_bands = 16;
+
+    /// `Bands`, or the nearest count that is taken, so that a refused one is one message.
+    template <std::size_t Bands>
+    inline constexpr std::size_t k_multiband_bands = Bands < 2                       ? 2
+                                                     : Bands > k_multiband_max_bands ? k_multiband_max_bands
+                                                                                     : Bands;
+
+    /// `Bands` of one spec.
+    template <std::size_t Bands>
+    constexpr std::array<compressor_spec, Bands> every_band(const compressor_spec& value) noexcept {
+        std::array<compressor_spec, Bands> out{};
+        for (std::size_t b = 0; b < Bands; ++b) {
+            out[b] = value;
+        }
+        return out;
+    }
+
+} // namespace detail
+
+
+/// What a multiband compressor of `Bands` bands is designed from.
+template <std::size_t Bands>
+struct multiband_compressor_spec {
+    static_assert(Bands >= 2 && Bands <= detail::k_multiband_max_bands,
+                  "catedyn: a multiband compressor's spec is of 2 to 16 bands");
+
+    /// The bands' crossovers, ascending, in cycles per sample.
+    using crossovers_type = std::array<double, detail::k_multiband_bands<Bands> - 1>;
+
+    /// The bands' compressors, the lowest band first.
+    using bands_type = std::array<compressor_spec, detail::k_multiband_bands<Bands>>;
+
+    /// Where the bands meet.
+    crossovers_type crossover = catenae::crossover_spec<double, detail::k_multiband_bands<Bands>>{}.frequency;
+    bands_type      band      = {}; ///< each band's compressor
+
+    /// A copy with these crossovers.
+    constexpr multiband_compressor_spec with_crossover(const crossovers_type& value) const noexcept {
+        return catenae::with(*this, &multiband_compressor_spec::crossover, value);
+    }
+
+    /// The same of a list in braces, which is `Bands - 1` long.
+    template <std::size_t N>
+    constexpr multiband_compressor_spec with_crossover(const double (&value)[N]) const noexcept {
+        constexpr bool k_all = N == Bands - 1;
+        static_assert(k_all, "catedyn: with_crossover({...}) of a multiband compressor lists every crossover, one "
+                             "fewer than its bands; one alone is with_crossover(split, frequency)");
+        multiband_compressor_spec copy = *this;
+        if constexpr (k_all) {
+            for (std::size_t s = 0; s < N; ++s) {
+                copy.crossover[s] = value[s];
+            }
+        }
+        return copy;
+    }
+
+    /// The same in the two pairs of braces a `std::array` is written with, whose own rule fills a short one
+    /// with 0. One number in two pairs is the list above, of one.
+    template <std::size_t N, std::enable_if_t<(N > 1), int> = 0>
+    constexpr multiband_compressor_spec with_crossover(const double (&value)[1][N]) const noexcept {
+        return with_crossover(value[0]);
+    }
+
+    /// A copy with crossover `split`, the lowest 0, at `value`.
+    constexpr multiband_compressor_spec with_crossover(std::size_t split, double value) const noexcept {
+        catenae::check_always(split < Bands - 1, catenae::check::argument_out_of_range);
+        multiband_compressor_spec copy = *this;
+        copy.crossover[split]          = value;
+        return copy;
+    }
+
+    /// A copy whose crossovers are the geometric means of this list's neighbouring centres.
+    template <typename R>
+    constexpr multiband_compressor_spec with_crossover(const catenae::normalized_bands<R, Bands>& list) const noexcept {
+        const std::array<R, Bands - 1> means = catenae::crossover_frequencies(list);
+        multiband_compressor_spec      copy  = *this;
+        for (std::size_t s = 0; s + 1 < Bands; ++s) {
+            copy.crossover[s] = static_cast<double>(means[s]);
+        }
+        return copy;
+    }
+
+    /// A copy with these compressors.
+    constexpr multiband_compressor_spec with_band(const bands_type& value) const noexcept {
+        return catenae::with(*this, &multiband_compressor_spec::band, value);
+    }
+
+    /// The same of a list in braces, which is `Bands` long: a short one would leave the rest the default's.
+    template <std::size_t N>
+    constexpr multiband_compressor_spec with_band(const compressor_spec (&value)[N]) const noexcept {
+        constexpr bool k_all = N == Bands;
+        static_assert(k_all, "catedyn: with_band({...}) of a multiband compressor lists a spec for every band; one "
+                             "spec for them all is with_band(spec), and one band's is with_band(band, spec)");
+        multiband_compressor_spec copy = *this;
+        if constexpr (k_all) {
+            for (std::size_t b = 0; b < N; ++b) {
+                copy.band[b] = value[b];
+            }
+        }
+        return copy;
+    }
+
+    /// The same in the two pairs of braces a `std::array` is written with, whose own rule fills a short one.
+    /// One spec in two pairs is the list above, of one, and too short.
+    template <std::size_t N, std::enable_if_t<(N > 1), int> = 0>
+    constexpr multiband_compressor_spec with_band(const compressor_spec (&value)[1][N]) const noexcept {
+        return with_band(value[0]);
+    }
+
+    /// A copy with this compressor in every band.
+    constexpr multiband_compressor_spec with_band(const compressor_spec& value) const noexcept {
+        return with_band(detail::every_band<Bands>(value));
+    }
+
+    /// A copy with this compressor in band `index`, the lowest 0.
+    constexpr multiband_compressor_spec with_band(std::size_t index, const compressor_spec& value) const noexcept {
+        catenae::check_always(index < Bands, catenae::check::argument_out_of_range);
+        multiband_compressor_spec copy = *this;
+        copy.band[index]               = value;
+        return copy;
+    }
+
+    /// What a crossover in S is designed from: these frequencies, each rounded to S.
+    template <typename S>
+    constexpr catenae::crossover_spec<S, Bands> crossovers_in() const noexcept {
+        std::array<S, Bands - 1> f{};
+        for (std::size_t s = 0; s + 1 < Bands; ++s) {
+            f[s] = static_cast<S>(crossover[s]);
+        }
+        return catenae::crossover_spec<S, Bands>{}.with_frequency(f);
+    }
+};
+
+
+CATEDYN_END_NAMESPACE
+
+#endif // CATEDYN_MULTIBAND_DESIGN_H

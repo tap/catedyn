@@ -800,6 +800,12 @@ namespace catenae {
     template <typename S, std::size_t Ch, typename Form, std::size_t Chunk>
     struct is_chain<catedyn::agc<S, Ch, Form, Chunk>> : is_chain<catedyn::detail::agc_weighting_t<Form>> {};
 
+
+    /// Its own design is small, so it is exempt from a stage's size where its weighting is: a `parallel`
+    /// or a holder of bands is, which is no chain.
+    template <typename S, std::size_t Ch, typename Form, std::size_t Chunk>
+    struct is_size_exempt<catedyn::agc<S, Ch, Form, Chunk>> : is_size_exempt<catedyn::detail::agc_weighting_t<Form>> {};
+
 } // namespace catenae
 
 #endif // CATEDYN_AGC_H
