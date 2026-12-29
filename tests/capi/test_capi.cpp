@@ -1,8 +1,8 @@
 /// @file test_capi.cpp
 /// @brief catedyn's C ABI battery: its capacities, its counts and exports, its build, that an
-/// entry is its chain bit for bit, the levelers, the ducking bus and the broadcast chain made from
-/// numbers, a key checked at the edge, and every entry run from the configuration it ships. The machinery is
-/// catenae's, and its requirements are catenae's C ABI's, here over catedyn's manifest.
+/// entry is its chain bit for bit, the levelers, the ducking bus, the broadcast chain and the multiband
+/// compressor made from numbers, a key checked at the edge, and every entry run from the configuration it ships. The
+/// machinery is catenae's, and its requirements are catenae's C ABI's, here over catedyn's manifest.
 //
 // Copyright 2026 Timothy Place
 
@@ -26,6 +26,7 @@
 #include "catedyn/agc.h"
 #include "catedyn/broadcast.h"
 #include "catedyn/compressor.h"
+#include "catedyn/multiband_compressor.h"
 #include "catedyn_c.h"
 #include "catenae/chain.h"
 #include "catenae/config.h"
@@ -33,6 +34,7 @@
 #include "ducking.h"
 #include "dynamics_tables.h"
 #include "leveling.h"
+#include "multiband.h"
 
 namespace {
 
@@ -568,6 +570,177 @@ namespace {
             EXPECT_EQ(std::memcmp(&gain, &applied, sizeof gain), 0) << made;
         }
     }
+
+    /// A float entry in stereo made by `make`, or as it ships, and `chain`, side by side over a programme
+    /// in calls of 480 frames: the same bits. `read` is given the entry's storages and the chain's state
+    /// after the last call.
+    template <typename Chain, typename Make, typename Read>
+    void runs_as(const char* name, const chain_entry<float, float>& e, const Chain& chain, const Make& make,
+                 const Read& read) {
+        SCOPED_TRACE(name);
+        catenae_c_layout l{};
+        e.layout(&l);
+        storage c(l.configuration_size, l.configuration_align);
+        storage s(l.state_size, l.state_align);
+        storage w(l.workspace_size, l.workspace_align);
+        ASSERT_EQ(make(c.get(), l.configuration_size), CATENAE_C_OK);
+        ASSERT_EQ(e.init(c.get(), l.configuration_size, s.get(), l.state_size), CATENAE_C_OK);
+        auto mem = std::make_unique<catenae::memory_of<Chain>>();
+        chain.reset(mem->state);
+        std::vector<float> x(2 * 28800);
+        programme(x, 11u);
+        for (std::size_t at = 0; at < x.size(); at += 2 * 480) {
+            std::array<float, 2 * 480> in{};
+            std::array<float, 2 * 480> via_c{};
+            std::array<float, 2 * 480> direct{};
+            std::size_t                written = 0;
+            std::copy(x.begin() + static_cast<std::ptrdiff_t>(at),
+                      x.begin() + static_cast<std::ptrdiff_t>(at + in.size()), in.begin());
+            ASSERT_EQ(e.process(c.get(), l.configuration_size, s.get(), l.state_size, w.get(), l.workspace_size,
+                                in.data(), in.size(), via_c.data(), via_c.size(), &written),
+                      CATENAE_C_OK);
+            ASSERT_EQ(written, via_c.size());
+            chain.process(*mem, in, direct);
+            ASSERT_EQ(std::memcmp(via_c.data(), direct.data(), sizeof via_c), 0) << at;
+        }
+        read(l, c, s, mem->state);
+    }
+
+#define CATEDYN_C_TEST_ENTRY(name)                                                                                     \
+    chain_entry<float, float> {                                                                                        \
+        catedyn_c_##name##_layout, catedyn_c_##name##_configuration_copy, catedyn_c_##name##_init,                     \
+            catedyn_c_##name##_outputs_for, catedyn_c_##name##_process                                                 \
+    }
+
+    /// The reader of an entry whose state is not read.
+    constexpr auto k_unread = [](const catenae_c_layout&, storage&, storage&, const auto&) {};
+
+    // The multiband entries as they ship are the example's chains, bit for bit.
+    // @relation(CAT-CAPI-006, scope=function)
+    TEST(capi, TheMultibandEntriesAreTheExamplesChains) {
+        const flushing_as_built flushing;
+        const auto&             three = example::mix_multiband;
+        const auto&             each  = catenae::stage<1>(three);
+        const auto              half = [](const auto& stage) { return example::with_dry<float, 2>(stage, 0.5f, 0.5f); };
+        runs_as("multiband_bus", CATEDYN_C_TEST_ENTRY(multiband_bus), example::multiband_bus,
+                catedyn_c_multiband_bus_configuration_copy, k_unread);
+        runs_as("multiband", CATEDYN_C_TEST_ENTRY(multiband), three, catedyn_c_multiband_configuration_copy, k_unread);
+        runs_as("multiband_beside", CATEDYN_C_TEST_ENTRY(multiband_beside),
+                example::dry_beside<float, 2>(three, 0.5f, 0.5f), catedyn_c_multiband_beside_configuration_copy,
+                k_unread);
+        runs_as("multiband_inside", CATEDYN_C_TEST_ENTRY(multiband_inside),
+                catenae::multiband_of(catenae::stage<0>(three), half(catenae::stage<0>(each)),
+                                      half(catenae::stage<1>(each)), half(catenae::stage<2>(each))),
+                catedyn_c_multiband_inside_configuration_copy, k_unread);
+        runs_as("multiband_one", CATEDYN_C_TEST_ENTRY(multiband_one), catenae::chain(catenae::stage<1>(each)),
+                catedyn_c_multiband_one_configuration_copy, k_unread);
+        // Its crossovers at rest are the form's that steps, contraction off, as both images are built.
+        runs_as("multiband_ramps", CATEDYN_C_TEST_ENTRY(multiband_ramps), three,
+                catedyn_c_multiband_ramps_configuration_copy, k_unread);
+    }
+
+    // Made from numbers, each is the designers' chain from the spec of them, bit for bit, and the two that are read
+    // give every band's reduction; numbers a designer refuses, and a dry level that is none, are statuses.
+    // @relation(CAT-CAPI-006, CAT-CAPI-007, CDY-MULTIBAND-013, scope=function)
+    TEST(capi, AMultibandMadeFromNumbersIsTheDesignersAndReadsEveryBand) {
+        const flushing_as_built flushing;
+        using designer        = example::multiband_designer_t;
+        using types           = catedyn::multiband_compressor_types<float, 2, 3>;
+        constexpr double low  = 200.0 / 48000.0;
+        constexpr double top  = 5000.0 / 48000.0;
+        const auto       spec = catedyn::multiband_compressor_spec<3>{}
+                              .with_crossover({low, top})
+                              .with_band({{-30.0, 2.0, 6.0, 960.0, 9600.0, 1.0},
+                                          {-24.0, 4.0, 6.0, 480.0, 4800.0, 2.0},
+                                          {-36.0, 3.0, 6.0, 240.0, 2400.0, 3.0}});
+        const auto three = designer::from_spec(spec);
+        ASSERT_TRUE(three.has_value());
+        const auto reads = [](auto reader) {
+            return [reader](const catenae_c_layout& l, storage& c, storage& s, const auto& state) {
+                std::array<float, 3> every{};
+                ASSERT_EQ(reader(c.get(), l.configuration_size, s.get(), l.state_size, every.data(), every.size()),
+                          CATENAE_C_OK);
+                EXPECT_EQ(every, catedyn::reductions(state));
+                EXPECT_GT(every[1], 0.0f);
+            };
+        };
+        runs_as(
+            "multiband", CATEDYN_C_TEST_ENTRY(multiband), *three,
+            [](void* c, std::size_t size) {
+                return catedyn_c_multiband_make(c, size, low, top, 6.0, -30.0, 2.0, 960.0, 9600.0, 1.0, -24.0, 4.0,
+                                                480.0, 4800.0, 2.0, -36.0, 3.0, 240.0, 2400.0, 3.0);
+            },
+            reads(catedyn_c_multiband_reductions));
+        const auto ceiling = catedyn::limiter<float, 2, 48>::from_spec(catedyn::limiter_spec{}.with_threshold_db(-3.0));
+        ASSERT_TRUE(ceiling.has_value());
+        runs_as(
+            "multiband_bus", CATEDYN_C_TEST_ENTRY(multiband_bus), *three | *ceiling,
+            [](void* c, std::size_t size) {
+                return catedyn_c_multiband_bus_make(c, size, low, top, 6.0, -30.0, 2.0, 960.0, 9600.0, 1.0, -24.0, 4.0,
+                                                    480.0, 4800.0, 2.0, -36.0, 3.0, 240.0, 2400.0, 3.0, -3.0);
+            },
+            reads(catedyn_c_multiband_bus_reductions));
+
+        // One compressor in every band, in the forms the notebook draws.
+        const auto one   = catedyn::compressor_spec{}.with_threshold_db(-24.0);
+        const auto alike = spec.with_band(one);
+        const auto stage = types::compressor::from_spec(one);
+        const auto split = types::crossover::from_spec(alike.crossovers_in<float>());
+        const auto plain = designer::from_spec(alike);
+        const auto ramps = example::moving_designer_t::from_spec(alike, 480);
+        ASSERT_TRUE(stage.has_value() && split.has_value() && plain.has_value() && ramps.has_value());
+        runs_as(
+            "multiband_ramps", CATEDYN_C_TEST_ENTRY(multiband_ramps), *ramps,
+            [](void* c, std::size_t size) {
+                return catedyn_c_multiband_ramps_make(c, size, low, top, -24.0, 4.0, 480.0, 4800.0, 480u);
+            },
+            k_unread);
+        runs_as(
+            "multiband_beside", CATEDYN_C_TEST_ENTRY(multiband_beside),
+            example::dry_beside<float, 2>(*plain, 0.25f, 0.75f),
+            [](void* c, std::size_t size) {
+                return catedyn_c_multiband_beside_make(c, size, low, top, -24.0, 4.0, 480.0, 4800.0, 0.25, 0.75);
+            },
+            k_unread);
+        const auto band = example::with_dry<float, 2>(*stage, 0.25f, 0.75f);
+        runs_as(
+            "multiband_inside", CATEDYN_C_TEST_ENTRY(multiband_inside), catenae::multiband_of(*split, band, band, band),
+            [](void* c, std::size_t size) {
+                return catedyn_c_multiband_inside_make(c, size, low, top, -24.0, 4.0, 480.0, 4800.0, 0.25, 0.75);
+            },
+            k_unread);
+        runs_as(
+            "multiband_one", CATEDYN_C_TEST_ENTRY(multiband_one), catenae::chain(*stage),
+            [](void* c, std::size_t size) {
+                return catedyn_c_multiband_one_make(c, size, -24.0, 4.0, 0.0, 480.0, 4800.0, 0.0);
+            },
+            k_unread);
+
+        // What is refused is refused as the designer refuses it.
+        catenae_c_layout l{};
+        catedyn_c_multiband_inside_layout(&l);
+        storage      c(l.configuration_size, l.configuration_align);
+        const double nan     = std::nan("");
+        const auto   as_said = [](catenae::status said) { return static_cast<catenae_c_status>(said); };
+        EXPECT_EQ(catedyn_c_multiband_inside_make(c.get(), l.configuration_size, top, low, -24.0, 4.0, 480.0, 4800.0,
+                                                  0.5, 0.5),
+                  as_said(designer::from_spec(alike.with_crossover({top, low})).error()));
+        EXPECT_EQ(catedyn_c_multiband_inside_make(c.get(), l.configuration_size, low, top, -24.0, 0.5, 480.0, 4800.0,
+                                                  0.5, 0.5),
+                  as_said(designer::from_spec(alike.with_band(one.with_ratio(0.5))).error()));
+        for (const double dry : {nan, 1e300}) {
+            EXPECT_EQ(catedyn_c_multiband_inside_make(c.get(), l.configuration_size, low, top, -24.0, 4.0, 480.0,
+                                                      4800.0, dry, 0.5),
+                      CATENAE_C_INVALID_ARGUMENT);
+            EXPECT_EQ(catedyn_c_multiband_beside_make(c.get(), l.configuration_size, low, top, -24.0, 4.0, 480.0,
+                                                      4800.0, 0.5, dry),
+                      CATENAE_C_INVALID_ARGUMENT);
+        }
+        EXPECT_EQ(catedyn_c_multiband_ramps_make(c.get(), l.configuration_size, low, top, -24.0, 4.0, 480.0, 4800.0,
+                                                 (1u << 24) + 1u),
+                  as_said(example::moving_designer_t::from_spec(alike, (1u << 24) + 1u).error()));
+    }
+#undef CATEDYN_C_TEST_ENTRY
 
     // @relation(CAT-CAPI-006, scope=function)
     TEST(capi, EveryEntryRunsFromTheConfigurationItShips) {
