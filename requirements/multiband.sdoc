@@ -428,8 +428,8 @@ WHEN: A stage in a band, and a tone past the band's crossover.
 THEN: >>>
 At order 4 a tone two octaves past the crossover is heard 48 dB down. A steady one at -1 dB opens a
 gate at -50 dB in the low band, and one at -3 does not, nor one at full scale at order 8. A tone that
-starts at once at -12 dB opens it by its click, at either order, and it shuts again; but over a hum
-of 50 Hz at -60 dB in the gate's own band, which opens no gate, order 4's skirt then holds it open.
+starts at once from zero at -12 dB opens it by its click, at either order, and it shuts again; but over
+a hum of 50 Hz at -60 dB in the gate's own band, which opens no gate, order 4's skirt then holds it open.
 <<<
 RATIONALE: >>>
 The crossover's slope is 24 dB an octave at order 4 and 48 at order 8. A gate shuts under a lower

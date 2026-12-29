@@ -160,7 +160,7 @@ namespace {
     }
 
     // The dry level inside each band while the bands compress. Over a sweep of tones its least gain is half the input
-    // and half what a band 9 dB down leaves, where half the input beside half the chain nulls near the upper crossover;
+    // and half what a band 9 dB down leaves, where half the input beside half the chain nulls near a crossover;
     // and it is what one split gives with its bands blended dry and wet, but for rounding.
     // @relation(CDY-MULTIBAND-021, scope=function)
     TYPED_TEST(multiband_compositions, ADryLevelInsideEachBandIsSetOnItsOwn) {
@@ -172,7 +172,7 @@ namespace {
         const auto beside = dry_beside<sample, 1>(of<sample, 3, 4>::make(k_wide.with_band(k_hard)), 0.5, 0.5);
         const auto least  = [](const auto& c) {
             double most_down = 0.0;
-            // Two thirds of an octave apart from 63 Hz, and the tone the way beside is worst at.
+            // Two thirds of an octave apart from 63 Hz, and one beside the upper crossover, where the way beside nulls.
             for (int i = 0; i <= 12; ++i) {
                 const double hz  = i == 12 ? 4064.0 : 63.0 * std::exp2(static_cast<double>(i) * 2.0 / 3.0);
                 const auto   out = player<std::decay_t<decltype(c)>>(c).run(tone<sample>(hz, level(-12.0), 9600));
