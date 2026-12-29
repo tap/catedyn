@@ -115,12 +115,12 @@ namespace detail {
     /// designer.
     template <typename S, std::size_t Ch, std::size_t Bands, std::size_t Order>
     struct multiband_compressor_formed {
-        static constexpr multiband_compressor_refusal why = multiband_compressor_refused<S, Ch, Bands, Order>();
+        static constexpr multiband_compressor_refusal k_why = multiband_compressor_refused<S, Ch, Bands, Order>();
 
-        using format = std::conditional_t<why == multiband_compressor_refusal::format, float, S>;
-        static constexpr std::size_t channels = Ch == 0 ? 1 : Ch;
-        static constexpr std::size_t bands    = k_multiband_bands<Bands>;
-        static constexpr std::size_t order    = Order == 8 ? 8 : 4;
+        using format = std::conditional_t<k_why == multiband_compressor_refusal::format, float, S>;
+        static constexpr std::size_t k_channels = Ch == 0 ? 1 : Ch;
+        static constexpr std::size_t k_bands    = k_multiband_bands<Bands>;
+        static constexpr std::size_t k_order    = Order == 8 ? 8 : 4;
     };
 
     /// The parts.
@@ -145,7 +145,7 @@ template <typename S, std::size_t Ch, std::size_t Bands, std::size_t Order = 4,
 struct multiband_compressor_types {
   private:
     using formed = detail::multiband_compressor_formed<S, Ch, Bands, Order>;
-    static constexpr detail::multiband_compressor_refusal k_why = formed::why;
+    static constexpr detail::multiband_compressor_refusal k_why = formed::k_why;
     static_assert(k_why != detail::multiband_compressor_refusal::format,
                   "catedyn: a multiband compressor runs in float or double; q15, q31 and Q4.27 wait for a crossover "
                   "and a band sum in Q4.27");
@@ -159,8 +159,8 @@ struct multiband_compressor_types {
     static_assert(k_why != detail::multiband_compressor_refusal::awaited,
                   "catedyn: a multiband compressor's order is 4 or 8 until catenae's crossover has the others");
 
-    using parts = detail::multiband_compressor_parts<typename formed::format, formed::channels, formed::order, Redesign,
-                                                     std::make_index_sequence<formed::bands>>;
+    using parts = detail::multiband_compressor_parts<typename formed::format, formed::k_channels, formed::k_order,
+                                                     Redesign, std::make_index_sequence<formed::k_bands>>;
 
   public:
     using work       = typename parts::work;       ///< the format the stages run in
@@ -182,9 +182,9 @@ template <typename S, std::size_t Ch, std::size_t Bands, std::size_t Order = 4,
           catenae::redesign Redesign = catenae::redesign::steps>
 class multiband_compressor_designer {
     using formed = detail::multiband_compressor_formed<S, Ch, Bands, Order>;
-    using types =
-        multiband_compressor_types<typename formed::format, formed::channels, formed::bands, formed::order, Redesign>;
-    using work                    = typename types::work;
+    using types  = multiband_compressor_types<typename formed::format, formed::k_channels, formed::k_bands,
+                                              formed::k_order, Redesign>;
+    using work   = typename types::work;
     static constexpr bool k_ramps = Redesign == catenae::redesign::ramps;
 
     // Where the arguments are refused, the refusal is said here, once, by the type it is about; what
@@ -192,16 +192,16 @@ class multiband_compressor_designer {
     static_assert(sizeof(multiband_compressor_types<S, Ch, Bands, Order, Redesign>) != 0, "its parts");
 
   public:
-    using chain_type       = typename types::chain;                    ///< what it makes
-    using spec_type        = multiband_compressor_spec<formed::bands>; ///< what from_spec() takes
-    using crossover_type   = typename types::crossover;                ///< the split
-    using crossover_design = typename crossover_type::design_type;     ///< its design, a ramp's length in it
+    using chain_type       = typename types::chain;                      ///< what it makes
+    using spec_type        = multiband_compressor_spec<formed::k_bands>; ///< what from_spec() takes
+    using crossover_type   = typename types::crossover;                  ///< the split
+    using crossover_design = typename crossover_type::design_type;       ///< its design, a ramp's length in it
     using filter_design =
-        catenae::crossover_design<work, formed::bands,
-                                  formed::order>;                 ///< the split's words, the static form's whole design
+        catenae::crossover_design<work, formed::k_bands,
+                                  formed::k_order>;               ///< the split's words, the static form's whole design
     using band_design  = typename types::compressor::design_type; ///< a band's design
-    using band_designs = std::array<band_design, formed::bands>;  ///< the lowest band first
-    using band_numbers = std::array<typename band_design::numbers_type, formed::bands>; ///< a table's
+    using band_designs = std::array<band_design, formed::k_bands>;                        ///< the lowest band first
+    using band_numbers = std::array<typename band_design::numbers_type, formed::k_bands>; ///< a table's
 
     /// The chain for `spec`, or the first status: the crossover's designer's, then each band's
     /// compressor's designer's from the lowest band. The static form's: the form that ramps is asked
@@ -239,19 +239,19 @@ class multiband_compressor_designer {
     /// crossovers are taken, which `crossover_design::from_spec()` says. It designs the bands again
     /// and keeps none. Outside the audio path.
     static std::size_t refused_band(const spec_type& spec) noexcept {
-        for (std::size_t b = 0; b < formed::bands; ++b) {
+        for (std::size_t b = 0; b < formed::k_bands; ++b) {
             if (!band_design::from_spec(spec.band[b])) {
                 return b;
             }
         }
-        return formed::bands;
+        return formed::k_bands;
     }
 
     /// The chain of a crossover's design and a compressor's a band. The ramping form's crossover's
     /// design is `{filter, ramp_frames}`, so its length is written there, and is not checked here: a
     /// designer checks a length, and one above 2^24 frames written by hand runs as 2^24.
     static constexpr chain_type from_designs(const crossover_design& split, const band_designs& band) noexcept {
-        return assembled(split, band, std::make_index_sequence<formed::bands>{});
+        return assembled(split, band, std::make_index_sequence<formed::k_bands>{});
     }
 
     /// A filter with no length, given to the form that ramps: this overload exists to refuse it.
@@ -265,8 +265,8 @@ class multiband_compressor_designer {
     /// A ramp's length, given to the form that steps: this overload exists to refuse it.
     template <bool R = k_ramps, std::enable_if_t<!R, int> = 0>
     static constexpr chain_type
-    from_designs(const catenae::ramped_crossover_design<work, formed::bands, formed::order>& split,
-                 const band_designs&                                                         band) noexcept {
+    from_designs(const catenae::ramped_crossover_design<work, formed::k_bands, formed::k_order>& split,
+                 const band_designs&                                                             band) noexcept {
         static_assert(R, "catedyn: a multiband compressor that steps takes no ramp: one that ramps is "
                          "redesign::ramps");
         return from_designs(split.filter, band);
@@ -284,7 +284,7 @@ class multiband_compressor_designer {
         }
         else {
             return from_designs(crossover_design::from_table(g, numbers),
-                                designs_of(band, std::make_index_sequence<formed::bands>{}));
+                                designs_of(band, std::make_index_sequence<formed::k_bands>{}));
         }
     }
 
@@ -297,7 +297,7 @@ class multiband_compressor_designer {
                                "redesign::ramps");
         if constexpr (k_ramps) {
             return from_designs(crossover_design::from_table(g, numbers, ramp_frames),
-                                designs_of(band, std::make_index_sequence<formed::bands>{}));
+                                designs_of(band, std::make_index_sequence<formed::k_bands>{}));
         }
         else {
             static_cast<void>(ramp_frames);
@@ -311,13 +311,13 @@ class multiband_compressor_designer {
         if (!split) {
             return catenae::unexpected(split.error());
         }
-        return with_bands(*split, spec, std::make_index_sequence<formed::bands>{});
+        return with_bands(*split, spec, std::make_index_sequence<formed::k_bands>{});
     }
 
     template <std::size_t... I>
     static catenae::expected<chain_type, catenae::status>
     with_bands(const crossover_design& split, const spec_type& spec, std::index_sequence<I...>) noexcept {
-        const std::array<catenae::expected<band_design, catenae::status>, formed::bands> made = {
+        const std::array<catenae::expected<band_design, catenae::status>, formed::k_bands> made = {
             {band_design::from_spec(spec.band[I])...}};
         for (const catenae::expected<band_design, catenae::status>& each : made) {
             if (!each) {
@@ -372,18 +372,18 @@ namespace detail {
     /// which has a reading.
     struct holds_bands {
         template <typename T>
-        static constexpr bool holds = is_holder<T>::value;
+        static constexpr bool k_holds = is_holder<T>::value;
     };
 
     template <typename Design>
     struct set_by {
         template <typename T>
-        static constexpr bool holds = takes_design<T, Design>::value;
+        static constexpr bool k_holds = takes_design<T, Design>::value;
     };
 
     struct has_a_reading {
         template <typename T>
-        static constexpr bool holds = has_reduction<T>::value;
+        static constexpr bool k_holds = has_reduction<T>::value;
     };
 
     /// Where the stages of `T` that `Asked` holds of are: how many, and what leads to the first. This is
@@ -392,19 +392,19 @@ namespace detail {
     /// it holds and has no reading, so a design counts it and a reading does not.
     template <typename Asked, typename T>
     struct stages_in {
-        static constexpr bool        is_chain = false;
-        static constexpr std::size_t count    = Asked::template holds<T> ? 1 : 0;
-        using stage                           = T;
+        static constexpr bool        k_is_chain = false;
+        static constexpr std::size_t k_count    = Asked::template k_holds<T> ? 1 : 0;
+        using stage                             = T;
     };
 
     /// The same of a chain of `Stages`: those among them and in the chains among them.
     template <typename Asked, typename... Stages>
     struct stages_among {
-        static constexpr bool        is_chain = true;
-        static constexpr std::size_t count    = (stages_in<Asked, Stages>::count + ...);
+        static constexpr bool        k_is_chain = true;
+        static constexpr std::size_t k_count    = (stages_in<Asked, Stages>::k_count + ...);
 
         static constexpr std::size_t first() noexcept {
-            constexpr std::array<bool, sizeof...(Stages)> has{{(stages_in<Asked, Stages>::count != 0)...}};
+            constexpr std::array<bool, sizeof...(Stages)> has{{(stages_in<Asked, Stages>::k_count != 0)...}};
             for (std::size_t i = 0; i < has.size(); ++i) {
                 if (has[i]) {
                     return i;
@@ -413,9 +413,9 @@ namespace detail {
             return 0;
         }
 
-        static constexpr std::size_t place = first();
-        using inside                       = std::tuple_element_t<place, std::tuple<Stages...>>;
-        using stage                        = typename stages_in<Asked, inside>::stage;
+        static constexpr std::size_t k_place = first();
+        using inside                         = std::tuple_element_t<k_place, std::tuple<Stages...>>;
+        using stage                          = typename stages_in<Asked, inside>::stage;
     };
 
     template <typename Asked, typename... Stages>
@@ -434,26 +434,26 @@ namespace detail {
 
     template <typename... Bands>
     struct bands_of<catenae::each_band<Bands...>> {
-        static constexpr std::size_t count = sizeof...(Bands);
+        static constexpr std::size_t k_count = sizeof...(Bands);
 
         template <std::size_t B>
         using band_t = std::tuple_element_t<B, std::tuple<Bands...>>;
 
         template <typename Asked>
         struct answers {
-            static constexpr std::array<std::size_t, count> each{{stages_in<Asked, Bands>::count...}};
+            static constexpr std::array<std::size_t, k_count> k_each{{stages_in<Asked, Bands>::k_count...}};
 
             static constexpr std::size_t refused() noexcept {
-                for (std::size_t b = 0; b < count; ++b) {
-                    if (each[b] != 1) {
+                for (std::size_t b = 0; b < k_count; ++b) {
+                    if (k_each[b] != 1) {
                         return b;
                     }
                 }
-                return count;
+                return k_count;
             }
 
-            static constexpr std::size_t band  = refused();
-            static constexpr std::size_t found = band < count ? each[band] : 1;
+            static constexpr std::size_t k_band  = refused();
+            static constexpr std::size_t k_found = k_band < k_count ? k_each[k_band] : 1;
         };
     };
 
@@ -524,8 +524,8 @@ namespace detail {
     template <typename T, typename Design>
     constexpr void set_through(T& at, const Design& design) noexcept {
         using found = stages_in<set_by<Design>, T>;
-        if constexpr (found::is_chain) {
-            set_through(catenae::stage<found::place>(at), design);
+        if constexpr (found::k_is_chain) {
+            set_through(catenae::stage<found::k_place>(at), design);
         }
         else {
             at.set_design(design);
@@ -542,11 +542,11 @@ namespace detail {
     template <typename T, typename Design>
     constexpr void set_band_through(T& at, std::size_t band, const Design& design) noexcept {
         using found = stages_in<holds_bands, T>;
-        if constexpr (found::is_chain) {
-            set_band_through(catenae::stage<found::place>(at), band, design);
+        if constexpr (found::k_is_chain) {
+            set_band_through(catenae::stage<found::k_place>(at), band, design);
         }
         else {
-            set_band_in(at, band, design, std::make_index_sequence<bands_of<typename found::stage>::count>{});
+            set_band_in(at, band, design, std::make_index_sequence<bands_of<typename found::stage>::k_count>{});
         }
     }
 
@@ -554,8 +554,8 @@ namespace detail {
     template <typename T>
     constexpr auto reading_through(const catenae::state_of<T>& state) noexcept {
         using found = stages_in<has_a_reading, T>;
-        if constexpr (found::is_chain) {
-            return reading_through<typename found::inside>(T::template stage_state<found::place>(state));
+        if constexpr (found::k_is_chain) {
+            return reading_through<typename found::inside>(T::template stage_state<found::k_place>(state));
         }
         else {
             return T::reduction_db(state);
@@ -574,11 +574,11 @@ namespace detail {
     template <typename T>
     constexpr auto reductions_through(const catenae::state_of<T>& state) noexcept {
         using found = stages_in<holds_bands, T>;
-        if constexpr (found::is_chain) {
-            return reductions_through<typename found::inside>(T::template stage_state<found::place>(state));
+        if constexpr (found::k_is_chain) {
+            return reductions_through<typename found::inside>(T::template stage_state<found::k_place>(state));
         }
         else {
-            return reductions_in<T>(state, std::make_index_sequence<bands_of<typename found::stage>::count>{});
+            return reductions_in<T>(state, std::make_index_sequence<bands_of<typename found::stage>::k_count>{});
         }
     }
 
@@ -608,11 +608,11 @@ constexpr void set_band(Chain& chain, std::size_t band, const Design& design) no
     static_assert(k_moves, "catedyn: set_band() changes the chain it is given, and this one is const");
     if constexpr (k_moves) {
         using found = detail::stages_in<detail::holds_bands, Chain>;
-        if constexpr (detail::one_holder_to_set<found::count>()) {
+        if constexpr (detail::one_holder_to_set<found::k_count>()) {
             using bands   = detail::bands_of<typename found::stage>;
             using answers = typename bands::template answers<detail::set_by<Design>>;
-            if constexpr (detail::one_stage_to_set<answers::band, answers::found>()) {
-                catenae::check_always(band < bands::count, catenae::check::argument_out_of_range);
+            if constexpr (detail::one_stage_to_set<answers::k_band, answers::k_found>()) {
+                catenae::check_always(band < bands::k_count, catenae::check::argument_out_of_range);
                 detail::set_band_through(chain, band, design);
             }
         }
@@ -629,9 +629,9 @@ template <typename Chain>
 constexpr auto reductions(const catenae::state_of<Chain>& state) noexcept {
     using chain_type = std::remove_const_t<Chain>;
     using found      = detail::stages_in<detail::holds_bands, chain_type>;
-    if constexpr (detail::one_holder_to_read<found::count>()) {
+    if constexpr (detail::one_holder_to_read<found::k_count>()) {
         using answers = typename detail::bands_of<typename found::stage>::template answers<detail::has_a_reading>;
-        if constexpr (detail::one_stage_to_read<answers::band, answers::found>()) {
+        if constexpr (detail::one_stage_to_read<answers::k_band, answers::k_found>()) {
             return detail::reductions_through<chain_type>(state);
         }
         else {
