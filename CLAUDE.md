@@ -144,7 +144,7 @@ compiled. The four stages say whether a stage's 512 bytes bind them by the filte
 (`tables.TheMultibandTablesAreThePrintersOutput`); the rows are `multiband_3_f32`, `multiband_5_f32` and
 `callmax_design_multiband` (`bench/icount/multiband_main.cpp`, `multiband_design_main.cpp`), the probe set is
 `multiband`, with `link_gate.MultibandImageHasNoSoftwareDouble`, and the chain's `from_spec()` is in the set
-`designers`; their baselines and ceilings come from the first Bench run that measures them.
+`designers`; their baselines and ceilings, and the set `designers`' again, are Bench run 52578303783's.
 
 **The four specs have defaults** (Y15, catenae's rule CAT-STAGE-027 and the maintainer's choices of
 2026-12-18): `compressor_spec{}`, `limiter_spec{}` and `expander_spec{}` are made by their designers
