@@ -39,6 +39,10 @@ compiles and the battery runs.
 
 - [Dynamics](dynamics.md). The compressor, the expander and the limiter: one level for a
   frame's channels, and a ceiling that holds.
+- [A multiband compressor](multiband.md). A compressor in each band of a crossover: a
+  threshold for each band, a ceiling for the sum, and each band's reduction read.
+- [Moving a band and a crossover](multiband_moves.md). A band muted, bypassed and brought
+  back, and a crossover moved under a signal.
 - [Leveling](leveling.md). The leveler `agc`, which brings a level toward a target over
   seconds.
 - [Ducking and de-essing](ducking.md). A level taken of a key, or of a filtered copy of
