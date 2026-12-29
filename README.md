@@ -8,7 +8,8 @@ and phase processing. The current stages control gain. The namespace is `catedyn
 **Status:** its first stages, `compressor`, `limiter`, `expander` and the leveler `agc` with
 their detector, came from catenae, which they have left, and the first two of its roadmap, a noise
 `gate` and a broadcast chain with a true-peak ceiling, are written here. The third, a multiband compressor,
-runs in float and double, with two presets and an example; its page and its fixed point are still to come. It builds against catenae
+runs in float and double, with two presets, an example and its two pages of the guide; its fixed point is
+still to come. It builds against catenae
 at a pinned commit (`catenae.pin`) and is tested on every leg. catenae's `docs/design/breakout.md`
 is the plan that made it, and [`PLAN.md`](PLAN.md) what is decided here. Next on the
 roadmap is a ducker.

@@ -145,7 +145,7 @@ compiled. The four stages say whether a stage's 512 bytes bind them by the filte
 `callmax_design_multiband` (`bench/icount/multiband_main.cpp`, `multiband_design_main.cpp`), the probe set is
 `multiband`, with `link_gate.MultibandImageHasNoSoftwareDouble`, and the chain's `from_spec()` is in the set
 `designers`; their baselines and ceilings, and the set `designers`' again, are Bench run 52578303783's.
-The third is written but for the guide's page: `examples/multiband_presets.h`, two chains at 48 kHz, `mix_multiband`
+The third is written: `examples/multiband_presets.h`, two chains at 48 kHz, `mix_multiband`
 of three bands for a finished mix and `programme_multiband` of five for a programme, the output of
 `tests/print_multiband_presets.cpp` (over `tests/print_multiband_support.h`, which the tables' printer shares) that CTest
 compares and `tests/test_multiband_design.cpp` checks against `from_spec()`, their values not chosen on programmes as MC30
@@ -156,8 +156,9 @@ limiter after them, a control thread's own chain posted whole through a mailbox,
 crossover moved far both ways, and each composition under an anchor, which the battery's compositions take as their
 types; the C ABI's section `capi/multiband.cpp` (`multiband_bus` and `multiband`, each made from every band's
 numbers with a reader of its three reductions, and what the notebook draws beside them, `multiband_ramps`,
-`multiband_beside`, `multiband_inside` and `multiband_one`); and the notebook `notebooks/multiband.ipynb`, its six figures in
-`guide/src/figures/multiband/`.
+`multiband_beside`, `multiband_inside` and `multiband_one`); the notebook `notebooks/multiband.ipynb`, its six figures in
+`guide/src/figures/multiband/`; and the guide's two pages after Dynamics, A multiband compressor (`guide/src/multiband.md`)
+and Moving a band and a crossover (`guide/src/multiband_moves.md`): the two threads, the mute, the bypass and far moves.
 
 **The four specs have defaults** (Y15, catenae's rule CAT-STAGE-027 and the maintainer's choices of
 2026-12-18): `compressor_spec{}`, `limiter_spec{}` and `expander_spec{}` are made by their designers

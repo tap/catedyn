@@ -64,8 +64,8 @@ release of 4,800.
   instructions executed, from
   [bench run 52578303783](https://github.com/tap/catedyn/actions/runs/52578303783),
   recorded in `bench/baselines.json`. `compressor_f32` is the one compressor's row,
-  over its own signal, a level that steps, as catedyn's record has it:
-  [Dynamics](dynamics.md) prints an earlier record of the same row.
+  over its own signal, a level that steps; [Dynamics](dynamics.md) prints an earlier
+  record of it.
 
 | Target | `multiband_3_f32` | `multiband_5_f32` | `compressor_f32` | `callmax_design_multiband` |
 |---|--:|--:|--:|--:|
@@ -157,8 +157,8 @@ catches it. The compressor has no fixed-point form yet: the alias refuses `q15` 
 
 ### What is composed in a band
 
-A band holds any stage of its width, so the variations are compositions on catenae's
-`multiband_of`, not options.
+A band holds any stage of its width, so variations are compositions on catenae's
+`multiband_of`. A band that looks ahead holds the others back (CDY-MULTIBAND-009).
 
 A band of the alias hears the louder of its channels and reduces both alike. Two mono
 compressors in a band reduce each channel by itself, and the others go into a band the
@@ -203,10 +203,9 @@ gain is -3.4 dB, where the input beside the bands had -13.9.
 
 ### What was given up
 
-**The response at work is not flat.** A tone shared by N bands alike, at a ratio R,
-falls further short of one compressor's reduction than the 4.5 dB above: by up to 20
-log10 N (1 - 1/R) dB, and by 6.8 dB in a default spec's six bands at 4:1
-(CDY-MULTIBAND-017).
+**The response at work is not flat.** A tone shared by N bands alike, at a ratio R, is
+reduced less than by one compressor by up to 20 log10 N (1 - 1/R) dB: by 6.8 in a
+default spec's six bands at 4:1, the tone 24 dB over the threshold (CDY-MULTIBAND-017).
 
 **The latency is nominal.** It is the crossover's, an all-pass's: the chain's
 `latency()` reports a `nominal` and a `deviation`, and the delay varies over the band
