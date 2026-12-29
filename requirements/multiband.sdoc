@@ -392,8 +392,9 @@ Every crossover of three bands at 20 kHz, set to 5 to 50 Hz in a step, under the
 full scale.
 <<<
 THEN: >>>
-The sum reaches 24 full scales with the bands idle and 11 with them at 4:1 above -24 dB; over a ramp
-of 480 frames it is under 5 idle.
+The sum reaches 24 full scales with the bands idle and 19 with them at 4:1 above -24 dB, that input
+silent wherever it adds nothing to the sum; what the compressors let through depends on what they
+heard before the step. The same input over a ramp of 480 frames gives under 5 idle.
 <<<
 RATIONALE: >>>
 The filters' states are large near the top of the band, and the compressors have not attacked when

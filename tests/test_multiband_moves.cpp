@@ -162,7 +162,7 @@ namespace {
         report<sample>("the_most_a_band_then_reads_db", deep);
         report<sample>("a_ramp_of_480_from_20_khz_idle_full_scales", ramped);
         EXPECT_NEAR(idle, 24.0, 0.5);
-        EXPECT_NEAR(works, 10.7, 0.5);
+        EXPECT_NEAR(works, 19.0, 0.5);
         EXPECT_GT(deep, 15.0);
         EXPECT_LT(ramped, 5.0);
     }

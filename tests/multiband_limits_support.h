@@ -235,7 +235,11 @@ namespace multiband_test {
         most.sum  = sum[most.at];
         most.worst.resize(whole);
         for (std::size_t m = 0; m < whole; ++m) {
-            most.worst[m] = m > settle + most.at || held[m * kept + most.at] >= 0.0f ? 1.0 : -1.0;
+            // A frame that puts nothing at the sum is silent, before the move: its sign is rounding's, which differs
+            // from one target to another, and the compressors would hear it.
+            const float at_sum = held[m * kept + most.at];
+            const bool  silent = m <= settle + most.at && std::fabs(at_sum) < 1e-9f;
+            most.worst[m]      = silent ? 0.0 : std::copysign(1.0, static_cast<double>(at_sum));
         }
         return most;
     }
