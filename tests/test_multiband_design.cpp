@@ -8,10 +8,10 @@
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
-#include <cstdio>
 #include <cstring>
 #include <limits>
 #include <type_traits>
+#include <utility>
 #include <vector>
 
 #include <gtest/gtest.h>
@@ -201,41 +201,51 @@ namespace {
         EXPECT_EQ((multiband_compressor_designer<S, 2, Bands, Order>::refused_band(spec)), Bands);
     }
 
-    template <std::size_t Bands>
-    void default_each_way() {
-        default_is_made<float, Bands, 4>();
-        default_is_made<double, Bands, 4>();
-        default_is_made<float, Bands, 8>();
-        default_is_made<double, Bands, 8>();
+    /// The default at every count from 2 to the most a format and an order take, in both forms: 13 bands, or 12 that
+    /// ramp, in `double` at order 8 (test_multiband_sizes.cpp), and 16 elsewhere.
+    template <typename S, std::size_t Order, std::size_t... I>
+    void default_at_every_count(std::index_sequence<I...>) {
+        (default_is_made<S, I + 2, Order>(), ...);
     }
 
+    /// The default's crossovers against those of catenae's own default, and of the list it says they are.
     template <std::size_t Bands>
-    void print_default() {
-        constexpr multiband_compressor_spec<Bands> spec{};
-        std::printf("[ multiband ] the default's crossovers at 48 kHz, %lu bands:", count(Bands));
-        for (const double f : spec.crossover) {
-            std::printf(" %.1f", f * k_rate);
+    void default_crossovers_are_the_crossovers() {
+        constexpr multiband_compressor_spec<Bands>       spec{};
+        constexpr catenae::crossover_spec<double, Bands> own{};
+        const auto                                       list = catenae::spaced_bands<Bands>(100.0, 10000.0);
+        ASSERT_TRUE(list.has_value());
+        const auto between = catenae::crossover_frequencies(*list);
+        for (std::size_t s = 0; s + 1 < Bands; ++s) {
+            EXPECT_EQ(spec.crossover[s], own.frequency[s]) << "crossover " << s << " of " << Bands << " bands";
+            EXPECT_NEAR(spec.crossover[s] * k_rate, between[s], 1e-9 * between[s]);
         }
-        std::printf(" Hz\n");
     }
 
-    // The default is made in every format and both forms, its crossovers catenae's.
+    template <std::size_t... I>
+    void default_crossovers_at_every_count(std::index_sequence<I...>) {
+        (default_crossovers_are_the_crossovers<I + 2>(), ...);
+    }
+
+    // The default is made in every format and both forms, at every count of bands they take, its crossovers
+    // catenae's and its bands a `compressor_spec{}` each.
     // @relation(CDY-MULTIBAND-002, CDY-MULTIBAND-003, scope=function)
     TEST(multiband_design, TheDefaultIsMade) {
-        default_each_way<2>();
-        default_each_way<3>();
-        default_each_way<4>();
-        default_each_way<5>();
-        default_each_way<6>();
-        print_default<2>();
-        print_default<3>();
-        print_default<4>();
-        print_default<5>();
-        print_default<6>();
+        default_at_every_count<float, 4>(std::make_index_sequence<15>{});
+        default_at_every_count<double, 4>(std::make_index_sequence<15>{});
+        default_at_every_count<float, 8>(std::make_index_sequence<15>{});
+        default_at_every_count<double, 8>(std::make_index_sequence<11>{});
+        default_crossovers_at_every_count(std::make_index_sequence<15>{});
+        EXPECT_NEAR(multiband_compressor_spec<3>{}.crossover[0] * k_rate, 316.23, 0.01);
+        EXPECT_NEAR(multiband_compressor_spec<3>{}.crossover[1] * k_rate, 3162.28, 0.01);
         constexpr compressor_spec one{};
         for (const compressor_spec& each : multiband_compressor_spec<5>{}.band) {
             EXPECT_EQ(each.threshold_db, one.threshold_db);
             EXPECT_EQ(each.ratio, one.ratio);
+            EXPECT_EQ(each.knee_db, one.knee_db);
+            EXPECT_EQ(each.attack_frames, one.attack_frames);
+            EXPECT_EQ(each.release_frames, one.release_frames);
+            EXPECT_EQ(each.makeup_db, one.makeup_db);
         }
     }
 
@@ -364,45 +374,80 @@ namespace {
     static_assert(catenae::stage<ramping_types::crossover>(k_ramps).design().ramp_frames == 480, "a table's ramps");
     static_assert(catenae::stage<ramping_types::crossover>(k_ten_ms).design().ramp_frames == 480, "a design's");
 
-    /// Whether a table's number is the designer's: bit for bit where the tables were printed, a hosted Linux on
-    /// x86-64, and within a float ulp where another maths library rounds the double design otherwise.
-    bool is_the_table_s(float made, float table) {
+    // Where the tables were printed, a hosted Linux on x86-64, their numbers are the designers' bit for bit. Another
+    // maths library may round the double design to the next float of a word, and what is worked out from that word
+    // moves with it: the tails by a frame, the latency and the residue in their last digits.
 #if defined(__linux__) && defined(__x86_64__) && !defined(CATENAE_TEST_EMULATED)
-        return std::memcmp(&made, &table, sizeof made) == 0;
+    constexpr bool k_printed_here = true;
 #else
-        return made >= std::nextafter(table, -std::numeric_limits<float>::infinity())
-               && made <= std::nextafter(table, std::numeric_limits<float>::infinity());
+    constexpr bool k_printed_here = false;
 #endif
+
+    /// Whether two floats are the same bits, or no further apart than neighbours.
+    bool within_an_ulp(float made, float table) {
+        return std::memcmp(&made, &table, sizeof made) == 0
+               || (made >= std::nextafter(table, -std::numeric_limits<float>::infinity())
+                   && made <= std::nextafter(table, std::numeric_limits<float>::infinity()));
     }
 
-    /// Frames, the same way, a frame apart elsewhere.
-    bool is_the_table_s(std::size_t made, std::size_t table) {
-#if defined(__linux__) && defined(__x86_64__) && !defined(CATENAE_TEST_EMULATED)
-        return made == table;
-#else
-        return made + 1 >= table && made <= table + 1;
-#endif
+    /// Whether two floats are the same bits where the tables were printed, and there or an ulp away elsewhere.
+    bool is_the_table_s(float made, float table) {
+        return within_an_ulp(made, table) && (!k_printed_here || std::memcmp(&made, &table, sizeof made) == 0);
+    }
+
+    /// Whether a crossover's numbers are a table's but for another library's rounding of its words.
+    bool within_rounding(const catenae::svf_numbers& made, const catenae::svf_numbers& table) {
+        const auto frames = [](std::size_t a, std::size_t b) { return a + 1 >= b && a <= b + 1; };
+        const auto near   = [](float a, float b) {
+            return std::fabs(static_cast<double>(a) - static_cast<double>(b))
+                   <= 1e-5 * std::fabs(static_cast<double>(b));
+        };
+        return frames(made.tail_frames, table.tail_frames)
+               && frames(made.practical_tail_frames, table.practical_tail_frames)
+               && near(made.nominal_latency, table.nominal_latency)
+               && near(made.latency_deviation, table.latency_deviation)
+               && near(made.flush_residue, table.flush_residue);
+    }
+
+    bool same_numbers(const catenae::svf_numbers& a, const catenae::svf_numbers& b) {
+        return a.tail_frames == b.tail_frames && a.practical_tail_frames == b.practical_tail_frames
+               && std::memcmp(&a.nominal_latency, &b.nominal_latency, sizeof(float)) == 0
+               && std::memcmp(&a.latency_deviation, &b.latency_deviation, sizeof(float)) == 0
+               && std::memcmp(&a.flush_residue, &b.flush_residue, sizeof(float)) == 0;
     }
 
     template <std::size_t Bands>
     void the_tables_are_the_designers(const std::array<float, Bands - 1>& g, const catenae::svf_numbers& numbers) {
-        const auto made = catenae::crossover_design<float, Bands, 4>::from_spec(
-            example::multiband_rows_spec<Bands>.template crossovers_in<float>());
+        using design    = catenae::crossover_design<float, Bands, 4>;
+        const auto spec = example::multiband_rows_spec<Bands>.template crossovers_in<float>();
+        const auto made = design::from_spec(spec);
         ASSERT_TRUE(made.has_value());
         for (std::size_t s = 0; s + 1 < Bands; ++s) {
             EXPECT_TRUE(is_the_table_s(made->g()[s], g[s])) << "crossover " << s << " of " << Bands << " bands";
         }
         const auto& n = made->numbers();
-        EXPECT_TRUE(is_the_table_s(n.tail_frames, numbers.tail_frames));
-        EXPECT_TRUE(is_the_table_s(n.practical_tail_frames, numbers.practical_tail_frames));
-#if defined(__linux__) && defined(__x86_64__) && !defined(CATENAE_TEST_EMULATED)
-        EXPECT_TRUE(is_the_table_s(n.nominal_latency, numbers.nominal_latency));
-        EXPECT_TRUE(is_the_table_s(n.latency_deviation, numbers.latency_deviation));
-#else
-        EXPECT_NEAR(n.nominal_latency, numbers.nominal_latency, 1e-5f * numbers.nominal_latency);
-        EXPECT_NEAR(n.latency_deviation, numbers.latency_deviation, 1e-5f * numbers.latency_deviation);
-#endif
-        EXPECT_EQ(std::memcmp(&n.flush_residue, &numbers.flush_residue, sizeof n.flush_residue), 0);
+        EXPECT_TRUE(within_rounding(n, numbers)) << Bands << " bands";
+        if constexpr (k_printed_here) {
+            EXPECT_TRUE(same_numbers(n, numbers)) << Bands << " bands";
+        }
+
+        // What is allowed elsewhere, held on every target: a crossover a float off, either way, which moves its word by
+        // one float or a few, is within it, and one a thousandth off is not.
+        bool moved = false;
+        for (std::size_t s = 0; s + 1 < Bands; ++s) {
+            for (const float to : {0.0f, 1.0f}) {
+                auto near         = spec;
+                near.frequency[s] = std::nextafter(spec.frequency[s], to);
+                const auto other  = design::from_spec(near);
+                ASSERT_TRUE(other.has_value());
+                moved = moved || !same_numbers(other->numbers(), n);
+                EXPECT_TRUE(within_rounding(other->numbers(), n)) << "crossover " << s << " of " << Bands << " bands";
+            }
+        }
+        EXPECT_TRUE(moved) << "some number follows a word";
+        auto far = spec;
+        far.frequency[0] *= 1.001f;
+        EXPECT_FALSE(within_rounding(design::from_spec(far).value().numbers(), n)) << Bands << " bands";
     }
 
     // examples/multiband_tables.h, the rows' chains: every number the designers', of three bands and of five.
