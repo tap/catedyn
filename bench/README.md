@@ -64,7 +64,9 @@ in reduction. Each chain is a constant of `examples/multiband_tables.h`:
 | `callmax_design_multiband` | the worst single `multiband_compressor_designer<float, 2, Bands>::from_spec()` of ten, at three bands and at five: that spec at 44.1, 48, 96 and 192 kHz, and at 192 kHz with its lowest crossover at 20 Hz (`multiband_design_main.cpp`; QEMU keys only) |
 
 They have no baseline yet: theirs come from the first Bench run that measures them, as the `multiband`
-probe set's ceilings and the `designers` set's `multiband` figures do.
+probe set's ceilings do. The `designers` set is recorded again from the same run: with the multiband's
+designer in it the image grows, and the compressor's designer, called from two places there, is no longer
+inlined into the one, so its call takes more stack.
 
 A baseline is never typed in: it is copied from the `measured-<key>.json` artifacts of the Bench run
 that measured it (`own-<key>.json` before the carry's retirement), and the run is named here. The
