@@ -426,7 +426,7 @@ namespace {
         const auto each = compressor_spec{}.with_threshold_db(-40.0);
         const auto c    = of<sample, 3>::make(multiband_compressor_spec<3>{}.with_band(each));
         player<std::remove_const_t<decltype(c)>> p(c);
-        static_cast<void>(p.run(noise<sample>(1.0, 24000)));
+        static_cast<void>(p.run(noise<sample>(24000, 1)));
         const auto   frames = static_cast<std::size_t>(p.chain.flush_remaining(p.state(), catenae::tail::practical));
         const auto   out    = p.run(std::vector<sample>(frames + 9600));
         const double left   = db(std::max(peak(out, frames), 1e-300));

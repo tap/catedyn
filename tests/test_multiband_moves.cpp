@@ -163,17 +163,21 @@ namespace {
         constexpr std::size_t           settle = 960;
         auto                            worst  = most_of_a_move<3, 4>(top, low, 0, settle, 64).worst;
         worst.resize(worst.size() + 960, 1.0);
+        std::vector<sample> in(worst.size());
+        for (std::size_t f = 0; f < in.size(); ++f) {
+            in[f] = static_cast<sample>(worst[f]);
+        }
         const auto played = [&](std::uint32_t ramp, const compressor_spec& each, double& read) {
             const auto                    spec = multiband_compressor_spec<3>{}.with_band(each);
             player<typename built::chain> p(
                 built::designer::from_spec(spec.with_crossover(cycles<2>(top)), ramp).value());
             using split = typename built::types::crossover;
-            static_cast<void>(p.run({worst.begin(), worst.begin() + settle}));
+            static_cast<void>(p.run({in.begin(), in.begin() + settle}));
             catenae::apply_design<split>(p.chain,
                                          split::design_type::from_spec(
                                              spec.with_crossover(cycles<2>(low)).template crossovers_in<sample>(), ramp)
                                              .value());
-            const auto out        = p.run({worst.begin() + settle, worst.end()});
+            const auto out        = p.run({in.begin() + settle, in.end()});
             const auto each_reads = built::reductions(p.state());
             read                  = *std::max_element(each_reads.begin(), each_reads.end());
             return peak(out);
