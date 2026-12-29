@@ -116,10 +116,15 @@ struct multiband_compressor_spec {
     }
 
     /// The same in the two pairs of braces a `std::array` is written with, whose own rule fills a short one
-    /// with 0. One number in two pairs is the list above, of one.
+    /// with 0. One number in two pairs is the list above, of one. The list is copied out of its outer pair, whose
+    /// one element MSVC does not index in a constant expression where a reference is taken to it.
     template <std::size_t N, std::enable_if_t<(N > 1), int> = 0>
     constexpr multiband_compressor_spec with_crossover(const double (&value)[1][N]) const noexcept {
-        return with_crossover(value[0]);
+        double list[N] = {};
+        for (std::size_t s = 0; s < N; ++s) {
+            list[s] = value[0][s];
+        }
+        return with_crossover(list);
     }
 
     /// A copy with crossover `split`, the lowest 0, at `value`.
@@ -165,7 +170,11 @@ struct multiband_compressor_spec {
     /// One spec in two pairs is the list above, of one, and too short.
     template <std::size_t N, std::enable_if_t<(N > 1), int> = 0>
     constexpr multiband_compressor_spec with_band(const compressor_spec (&value)[1][N]) const noexcept {
-        return with_band(value[0]);
+        compressor_spec list[N] = {};
+        for (std::size_t b = 0; b < N; ++b) {
+            list[b] = value[0][b];
+        }
+        return with_band(list);
     }
 
     /// A copy with this compressor in every band.

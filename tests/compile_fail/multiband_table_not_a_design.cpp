@@ -2,7 +2,7 @@
 //
 // A table whose crossover is no corner is no constant, as its design's own from_table() has it.
 // @relation(CDY-MULTIBAND-007, scope=line)
-// Expect: constant expression|non-.?constexpr
+// Expect: check_failed
 
 #include "catedyn/multiband_compressor.h"
 

@@ -2,7 +2,7 @@
 //
 // A constant chain names no band past its last: the check stops being a constant.
 // @relation(CDY-MULTIBAND-012, scope=line)
-// Expect: constant expression|non-.?constexpr
+// Expect: check_failed
 
 #include <cstddef>
 
