@@ -20,6 +20,7 @@
 #include "catedyn/multiband_design.h"
 #include "catenae/bands.h"
 #include "catenae/crossover_design.h"
+#include "multiband_presets.h"
 #include "multiband_support.h"
 #include "multiband_tables.h"
 
@@ -417,9 +418,10 @@ namespace {
     }
 
     template <std::size_t Bands>
-    void the_tables_are_the_designers(const std::array<float, Bands - 1>& g, const catenae::svf_numbers& numbers) {
+    void the_tables_are_the_designers(const multiband_compressor_spec<Bands>& asked,
+                                      const std::array<float, Bands - 1>& g, const catenae::svf_numbers& numbers) {
         using design    = catenae::crossover_design<float, Bands, 4>;
-        const auto spec = example::multiband_rows_spec<Bands>.template crossovers_in<float>();
+        const auto spec = asked.template crossovers_in<float>();
         const auto made = design::from_spec(spec);
         ASSERT_TRUE(made.has_value());
         for (std::size_t s = 0; s + 1 < Bands; ++s) {
@@ -450,15 +452,11 @@ namespace {
         EXPECT_FALSE(within_rounding(design::from_spec(far).value().numbers(), n)) << Bands << " bands";
     }
 
-    // examples/multiband_tables.h, the rows' chains: every number the designers', of three bands and of five.
-    // @relation(CDY-MULTIBAND-007, scope=function)
-    TEST(multiband_design, TheRowsTablesAreTheDesignersOutput) {
-        the_tables_are_the_designers<3>(example::multiband_rows_3_g, example::multiband_rows_3_numbers);
-        the_tables_are_the_designers<5>(example::multiband_rows_5_g, example::multiband_rows_5_numbers);
-        const auto made = catedyn::compressor_design<float>::from_spec(example::multiband_rows_band_spec);
+    /// A band's table, every number the designer's of `spec`.
+    void the_band_is_the_designers(const compressor_spec& spec, const catedyn::compressor_numbers<float>& x) {
+        const auto made = catedyn::compressor_design<float>::from_spec(spec);
         ASSERT_TRUE(made.has_value());
         const auto& y = made->numbers();
-        const auto& x = example::multiband_rows_band;
         for (const auto& [designed, table] : {std::array<float, 2>{y.threshold, x.threshold},
                                               {y.half_knee, x.half_knee},
                                               {y.above, x.above},
@@ -470,18 +468,58 @@ namespace {
                                               {y.release_complement, x.release_complement}}) {
             EXPECT_TRUE(is_the_table_s(designed, table)) << designed << " and the table's " << table;
         }
-        static_assert(is(example::multiband_rows_spec<5>.band[4].threshold_db, -40.0), "every band's");
-#if defined(__linux__) && defined(__x86_64__) && !defined(CATENAE_TEST_EMULATED)
-        const auto in = noise<float>(2000, 2);
-        EXPECT_TRUE(same_bits(
-            run(example::multiband_rows_3, in, 64),
-            run(multiband_compressor_designer<float, 2, 3>::from_spec(example::multiband_rows_spec<3>).value(), in,
-                64)));
-        EXPECT_TRUE(same_bits(
-            run(example::multiband_rows_5, in, 64),
-            run(multiband_compressor_designer<float, 2, 5>::from_spec(example::multiband_rows_spec<5>).value(), in,
-                64)));
-#endif
+    }
+
+    /// Where the tables were printed, a constant chain is what its spec makes, bit for bit.
+    template <std::size_t Bands>
+    void the_chain_is_its_specs(const multiband_compressor<float, 2, Bands>& table,
+                                const multiband_compressor_spec<Bands>&      spec) {
+        const auto made = multiband_compressor_designer<float, 2, Bands>::from_spec(spec);
+        ASSERT_TRUE(made.has_value());
+        if constexpr (k_printed_here) {
+            const auto in = noise<float>(2000, 2);
+            EXPECT_TRUE(same_bits(run(table, in, 64), run(made.value(), in, 64)));
+        }
+    }
+
+    // examples/multiband_tables.h, the rows' chains: every number the designers', of three bands and of five.
+    // @relation(CDY-MULTIBAND-007, scope=function)
+    TEST(multiband_design, TheRowsTablesAreTheDesignersOutput) {
+        constexpr auto three = example::multiband_rows_spec<3>;
+        constexpr auto five  = example::multiband_rows_spec<5>;
+        the_tables_are_the_designers<3>(three, example::multiband_rows_3_g, example::multiband_rows_3_numbers);
+        the_tables_are_the_designers<5>(five, example::multiband_rows_5_g, example::multiband_rows_5_numbers);
+        the_band_is_the_designers(example::multiband_rows_band_spec, example::multiband_rows_band);
+        static_assert(is(five.band[4].threshold_db, -40.0), "every band's");
+        the_chain_is_its_specs<3>(example::multiband_rows_3, three);
+        the_chain_is_its_specs<5>(example::multiband_rows_5, five);
+    }
+
+    // examples/multiband_presets.h, the two presets: every number the designers' of the specs beside them, each band's
+    // own, and no band with make-up.
+    // @relation(CDY-MULTIBAND-007, scope=function)
+    TEST(multiband_design, ThePresetsAreTheDesignersOutput) {
+        constexpr auto mix       = example::mix_multiband_spec;
+        constexpr auto programme = example::programme_multiband_spec;
+        the_tables_are_the_designers<3>(mix, example::mix_multiband_g, example::mix_multiband_numbers);
+        the_tables_are_the_designers<5>(programme, example::programme_multiband_g,
+                                        example::programme_multiband_numbers);
+        the_band_is_the_designers(mix.band[0], example::mix_multiband_band_0);
+        the_band_is_the_designers(mix.band[1], example::mix_multiband_band_1);
+        the_band_is_the_designers(mix.band[2], example::mix_multiband_band_2);
+        the_band_is_the_designers(programme.band[0], example::programme_multiband_band_0);
+        the_band_is_the_designers(programme.band[1], example::programme_multiband_band_1);
+        the_band_is_the_designers(programme.band[2], example::programme_multiband_band_2);
+        the_band_is_the_designers(programme.band[3], example::programme_multiband_band_3);
+        the_band_is_the_designers(programme.band[4], example::programme_multiband_band_4);
+        the_chain_is_its_specs<3>(example::mix_multiband, mix);
+        the_chain_is_its_specs<5>(example::programme_multiband, programme);
+        for (const auto& band : mix.band) {
+            EXPECT_TRUE(is(band.makeup_db, 0.0));
+        }
+        for (const auto& band : programme.band) {
+            EXPECT_TRUE(is(band.makeup_db, 0.0));
+        }
     }
 
     // Handed the designs or the numbers that from_spec() makes, the two constant makers give its chain, bit for bit,

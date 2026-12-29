@@ -75,16 +75,22 @@ catenae_add_test_image(catedyn_tests_multiband
 target_link_libraries(catedyn_tests_multiband PRIVATE catedyn)
 target_include_directories(catedyn_tests_multiband PRIVATE ../examples)
 
-# examples/multiband_tables.h is a program's output, compared where its double arithmetic and its C
-# library are the ones it was printed with, a hosted Linux on x86-64; test_multiband_design.cpp holds
-# the tables to the designers on every leg.
+# examples/multiband_tables.h and multiband_presets.h are two programs' outputs, compared where their
+# double arithmetic and C library are the ones they were printed with, a hosted Linux on x86-64;
+# test_multiband_design.cpp holds the tables to the designers on every leg.
 if(CMAKE_SYSTEM_NAME STREQUAL "Linux" AND CMAKE_SYSTEM_PROCESSOR MATCHES "^(x86_64|AMD64)$" AND NOT CMAKE_CROSSCOMPILING)
-    add_executable(catedyn_print_multiband_tables print_multiband_tables.cpp)
-    target_link_libraries(catedyn_print_multiband_tables PRIVATE catedyn catenae::trap_handler
-                                                                 catenae::test_warnings catenae::contraction)
+    foreach(_header IN ITEMS tables presets)
+        add_executable(catedyn_print_multiband_${_header} print_multiband_${_header}.cpp)
+        target_link_libraries(catedyn_print_multiband_${_header} PRIVATE catedyn catenae::trap_handler
+                                                                         catenae::test_warnings catenae::contraction)
+    endforeach()
     add_test(NAME tables.TheMultibandTablesAreThePrintersOutput
              COMMAND ${CMAKE_COMMAND} -DPRINTER=$<TARGET_FILE:catedyn_print_multiband_tables>
                      -DHEADER=${PROJECT_SOURCE_DIR}/examples/multiband_tables.h
+                     -P "${CMAKE_CURRENT_SOURCE_DIR}/compare_printed.cmake")
+    add_test(NAME tables.TheMultibandPresetsAreThePrintersOutput
+             COMMAND ${CMAKE_COMMAND} -DPRINTER=$<TARGET_FILE:catedyn_print_multiband_presets>
+                     -DHEADER=${PROJECT_SOURCE_DIR}/examples/multiband_presets.h
                      -P "${CMAKE_CURRENT_SOURCE_DIR}/compare_printed.cmake")
 endif()
 
