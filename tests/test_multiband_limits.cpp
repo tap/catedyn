@@ -501,31 +501,42 @@ namespace {
     };
 
     /// `Bands` bands of the default, linked over a tone of 100 Hz at `left_db` and `right_db`; with `reset`, run again
-    /// from a reset with the left whole.
+    /// from a reset with the left whole. A buffer at a time: the whole of it in `double` is all of the M55's heap.
     template <typename S, std::size_t Bands>
     beside_a_broken right_of(double left_db, double right_db, S bad, bool reset = false) {
-        using built                 = of<S, Bands, 4, redesign::steps, 2>;
-        constexpr std::size_t whole = 36000;
-        const auto            quiet = tone<S>(100.0, level(right_db), whole);
-        std::vector<S>        in    = tone<S>(100.0, level(left_db), whole, 2);
-        for (std::size_t f = 0; f < whole; ++f) {
-            in[2 * f + 1] = quiet[f];
-        }
-        const S kept = in[2 * 2400];
-        in[2 * 2400] += bad;
+        using built                         = of<S, Bands, 4, redesign::steps, 2>;
+        constexpr std::size_t         whole = 36000;
         player<typename built::chain> p(built::make({}));
-        auto                          out = p.run(in);
+        const auto                    peak_after = [&](S added) {
+            double         most = 0.0;
+            std::vector<S> in(2 * k_buffer);
+            for (std::size_t at = 0; at < whole; at += k_buffer) {
+                in.resize(2 * std::min(k_buffer, whole - at));
+                for (std::size_t f = 0; f < in.size() / 2; ++f) {
+                    const double wave =
+                        std::sin(2.0 * k_pi * std::fmod(100.0 / k_rate * static_cast<double>(at + f), 1.0)); // tone()'s
+                    in[2 * f]     = static_cast<S>(level(left_db) * wave);
+                    in[2 * f + 1] = static_cast<S>(level(right_db) * wave);
+                    if (at + f == 2400) {
+                        in[2 * f] += added;
+                    }
+                }
+                const auto out = p.run(in);
+                for (std::size_t f = 0; f < in.size() / 2; ++f) {
+                    if (at + f >= 28800) {
+                        most = std::max(most, std::fabs(static_cast<double>(out[2 * f + 1])));
+                    }
+                }
+            }
+            return most;
+        };
+        double most = peak_after(bad);
         if (reset) {
-            in[2 * 2400] = kept;
             p.reset();
-            out = p.run(in);
-        }
-        beside_a_broken left;
-        for (std::size_t f = 28800; f < whole; ++f) {
-            left.peak = std::max(left.peak, std::fabs(static_cast<double>(out[2 * f + 1])));
+            most = peak_after(S(0));
         }
         const auto every = built::reductions(p.state());
-        return {db(left.peak), every[0], *std::max_element(every.begin(), every.end())};
+        return {db(most), every[0], *std::max_element(every.begin(), every.end())};
     }
 
     // From three bands a sample that is not finite is heard by no compressor, so what is left is the other channel's
