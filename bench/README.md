@@ -51,6 +51,21 @@ baselines are Bench run [51418230842](https://github.com/tap/catedyn/actions/run
 every other row counted as its baseline and checksum except `broadcast_f32` on `m4-softfp`, 36,909
 instructions more of 1,457,794,372, the same checksum, inside the gate's tolerance and left as it was.
 
+**The multiband compressor** (`multiband_main.cpp`, `multiband_design_main.cpp`), the chain in float at
+order 4, its crossover stepping, on uniform noise within half of full scale, 1000 calls of 64 stereo
+frames from the reset. Every band is 4:1 above -40 dB with a knee of 6 dB, an attack of 240 frames, a
+release of 4,800 and 6 dB of make-up, between the default's crossovers, and the noise holds every band
+in reduction. Each chain is a constant of `examples/multiband_tables.h`:
+
+| Row | What it runs (`icount/`) |
+|---|---|
+| `multiband_3_f32` | `multiband_compressor<float, 2, 3>` (`multiband_main.cpp`) |
+| `multiband_5_f32` | `multiband_compressor<float, 2, 5>` |
+| `callmax_design_multiband` | the worst single `multiband_compressor_designer<float, 2, Bands>::from_spec()` of ten, at three bands and at five: that spec at 44.1, 48, 96 and 192 kHz, and at 192 kHz with its lowest crossover at 20 Hz (`multiband_design_main.cpp`; QEMU keys only) |
+
+They have no baseline yet: theirs come from the first Bench run that measures them, as the `multiband`
+probe set's ceilings and the `designers` set's `multiband` figures do.
+
 A baseline is never typed in: it is copied from the `measured-<key>.json` artifacts of the Bench run
 that measured it (`own-<key>.json` before the carry's retirement), and the run is named here. The
 gate's float rows are Bench run 50109638975's, on all six keys, and its q31 rows Bench run
@@ -96,10 +111,11 @@ one-sided against its ceiling, the figure as recorded plus 3 %. The sets and the
 | `agc_fixed` | the microphone's strip in q31 |
 | `gate` | a stereo gate of `examples/gate_tables.h`, in float and in q31 |
 | `broadcast` | the programme of `examples/broadcast.h` in float and in q31, and its true-peak limiter alone, from the tables of `examples/broadcast_tables.h` |
-| `designers` | one `from_spec()` each of the compressor, the limiter, the expander, the stereo leveler and the gate, in float |
-| `designers_fixed` | the same five in q31 |
+| `multiband` | the multiband compressor of three bands and of five in float, from the tables of `examples/multiband_tables.h` |
+| `designers` | one `from_spec()` each of the compressor, the limiter, the expander, the stereo leveler, the gate and a multiband compressor of five bands, in float |
+| `designers_fixed` | the first five in q31 |
 
-On the four Arm keys catenae's `scripts/link_gate.py` reads them too (CTest, `-L link_gate`): the six
+On the four Arm keys catenae's `scripts/link_gate.py` reads them too (CTest, `-L link_gate`): the seven
 probes of a stage whose designs are tables link no software-double or double-libm routine; where
 double is software (the M4, the M4F, the M33) the `designers` probe is refused, the gate's proof on
 this tree's images; and neither library nor any probe's object references an allocator. A ceiling is

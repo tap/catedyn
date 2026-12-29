@@ -150,7 +150,7 @@ These are catedyn's own files, written by hand, that take something of catenae's
 | In catedyn | What it takes, from catenae at the pin |
 |---|---|
 | `tests/fixtures/catedyn_fixtures/` | One stage of each of catenae's fixtures `catenae_fixtures::swept`, `added` and `lagged` (`tests/fixtures/catenae_fixtures/controlled.h`, `keyed.h`, `backed.h`), written again for the carried compile-fail cases, which take a stage with a control, a key or a backing: catenae's fixtures are its own. |
-| `tests/test_multiband.cpp` | The composition the audit of the plan checked (`docs/sketches/breakout/audit/multiband.cpp`), written again as a test. |
+| `tests/test_multiband.cpp` | The composition the audit of the plan checked (`docs/sketches/breakout/audit/multiband.cpp`), written again as a test, which `multiband_compressor` is held to. |
 | `tests/link/calls_designer.cpp` and the link cases in `tests/CMakeLists.txt` | The pattern of catenae's `tests/consumer/` (`link/calls_trim_word.cpp` and its `CMakeLists.txt`): an object at each level linked into a probe at each level. |
 | `scripts/fetch_catenae.sh` | The form of catenae's `scripts/fetch_cmsis.sh`: a fetch by commit, checked against it. |
 | `.github/workflows/ci.yml` | catenae's legs, their install steps and the Hexagon toolchain's pin, from its `.github/workflows/ci.yml`. |
