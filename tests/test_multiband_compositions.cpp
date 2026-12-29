@@ -244,7 +244,7 @@ namespace {
         const auto high   = compressor::from_spec(k_hard.with_ratio(2.0)).value();
         const auto chain  = example::gated_low(split_of<sample, 1, 3, 4>(k_wide), gate, middle, high);
         using chain_t     = std::remove_const_t<decltype(chain)>;
-        const auto read   = [&](double hz) {
+        const auto read   = [&](double hz) -> std::array<double, 3> {
             player<chain_t> p(chain);
             static_cast<void>(p.run(tone<sample>(hz, level(-6.0), 12000)));
             const auto            one = reductions<chain_t>(p.state());
