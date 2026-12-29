@@ -104,7 +104,7 @@ namespace {
 
         // Under a signal: at a length of 0 the ramping form is the static form's step, bit for bit; over
         // 480 frames it is neither that nor the old filter.
-        const auto under = [&](auto one, auto to, auto stage) {
+        const auto under = [&](auto one, auto to, auto stage) -> std::vector<float> {
             using chain_t = decltype(one);
             using split_t = typename decltype(stage)::type;
             auto m        = std::make_unique<catenae::memory_of<chain_t>>();
