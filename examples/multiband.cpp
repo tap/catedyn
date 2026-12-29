@@ -259,14 +259,14 @@ namespace {
     // ANCHOR: moving_bus
     // Three bands whose crossovers move, passed whole as the bus is: 480 frames is the shipped design's
     // ramp, and each design after it has its own.
-    using moving_bus_t             = example::moving_types_t::chain;
-    constexpr moving_bus_t k_moves = example::moving_designer_t::from_table(
+    using moving_bus_t                  = example::moving_types_t::chain;
+    constexpr moving_bus_t k_moving_bus = example::moving_designer_t::from_table(
         example::mix_multiband_g, example::mix_multiband_numbers,
         {{example::mix_multiband_band_0, example::mix_multiband_band_1, example::mix_multiband_band_2}}, 480);
 
     CATENAE_CONSTINIT catenae::mailbox<moving_bus_t> s_newest_moving;
-    CATENAE_CONSTINIT moving_bus_t                   s_moving      = k_moves; // the audio thread's
-    CATENAE_CONSTINIT moving_bus_t                   s_moving_desk = k_moves; // the control thread's
+    CATENAE_CONSTINIT moving_bus_t                   s_moving      = k_moving_bus; // the audio thread's
+    CATENAE_CONSTINIT moving_bus_t                   s_moving_desk = k_moving_bus; // the control thread's
     CATENAE_CONSTINIT catenae::memory_of<moving_bus_t> s_moving_memory{};
 
     void moving_callback(const buffer& in, buffer& out) noexcept {
