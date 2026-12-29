@@ -1,0 +1,199 @@
+// Copyright 2026 Timothy Place
+//
+// A design set under a signal in a multiband compressor (include/catedyn/multiband_compressor.h): a far
+// move of a crossover by its two ways, a step from the highest corner, and a band back from its bypass,
+// each a Limit of the card. Each tone is the one the design measured to be worst
+// (docs/design/multiband.md, sections 5.2 and 5.3), and what each came to is printed as "[ multiband ]" lines.
+
+#include <algorithm>
+#include <array>
+#include <cmath>
+#include <cstddef>
+#include <cstdint>
+#include <cstdio>
+#include <type_traits>
+#include <vector>
+
+#include <gtest/gtest.h>
+
+#include "catedyn/multiband_compressor.h"
+#include "multiband_limits_support.h"
+#include "multiband_support.h"
+
+namespace {
+
+    using namespace multiband_test;
+
+    /// Prints what a test measured, by the format it ran in.
+    template <typename S>
+    void report(const char* what, double value) {
+        std::printf("[ multiband ] %s %s %.4g\n", std::is_same<S, float>::value ? "float " : "double", what, value);
+    }
+
+    template <typename S>
+    class multiband_moves : public ::testing::Test {};
+    using numbers = ::testing::Types<float, double>;
+    TYPED_TEST_SUITE(multiband_moves, numbers, );
+
+    const auto k_works = compressor_spec{}.with_threshold_db(-24.0);
+
+    // The lower crossover's 4.3 octaves, and its 8.1.
+    constexpr pair_hz k_near_low{{100.0, 1000.0}};
+    constexpr pair_hz k_near_high{{2000.0, 12000.0}};
+    constexpr pair_hz k_far_low{{30.0, 1000.0}};
+    constexpr pair_hz k_far_high{{8000.0, 12000.0}};
+
+    // Small steps over twenty attacks at LR4 and forty at LR8, or one ramp of forty and of a hundred, take a move of
+    // four octaves to within 0.8 dB of what a tone at rest at a crossover has over one inside a band, 4.5 dB at 4:1,
+    // both ways. Small steps over twenty attacks at LR8 do not.
+    // @relation(CDY-MULTIBAND-023, scope=function)
+    TYPED_TEST(multiband_moves, FourOctavesByEitherWay) {
+        using S            = TypeParam;
+        const auto   steps = [](const pair_hz& from, const pair_hz& to) { return small_steps(from, to, 150); };
+        const double up    = tone_over<S, 4>(k_near_low, steps(k_near_low, k_near_high), 64, k_works, 317.0, 0.0);
+        const double down  = tone_over<S, 4>(k_near_high, steps(k_near_high, k_near_low), 64, k_works, 317.0, 0.0);
+        const double one   = tone_over<S, 4>(k_near_low, {k_near_high}, 19200, k_works, 307.0, 0.0);
+        const double back  = tone_over<S, 4>(k_near_high, {k_near_low}, 19200, k_works, 288.0, 0.0);
+        report<S>("four_octaves_small_steps_up_db", up);
+        report<S>("four_octaves_small_steps_down_db", down);
+        report<S>("four_octaves_one_ramp_up_db", one);
+        report<S>("four_octaves_one_ramp_down_db", back);
+        for (const double over : {up, down, one, back}) {
+            EXPECT_GT(over, 3.8);
+            EXPECT_LT(over, 4.7);
+        }
+        const auto steps_8 = [&](const pair_hz& from, const pair_hz& to, std::size_t buffers, double hz) {
+            return tone_over<S, 8>(from, small_steps(from, to, buffers), 64, k_works, hz, 0.0);
+        };
+        const double up_8   = steps_8(k_near_low, k_near_high, 300, 317.0);
+        const double down_8 = steps_8(k_near_high, k_near_low, 300, 261.0);
+        const double one_8  = tone_over<S, 8>(k_near_low, {k_near_high}, 48000, k_works, 207.0, 0.0);
+        const double back_8 = tone_over<S, 8>(k_near_high, {k_near_low}, 48000, k_works, 200.0, 0.0);
+        report<S>("four_octaves_small_steps_lr8_up_db", up_8);
+        report<S>("four_octaves_small_steps_lr8_down_db", down_8);
+        report<S>("four_octaves_one_ramp_lr8_up_db", one_8);
+        report<S>("four_octaves_one_ramp_lr8_down_db", back_8);
+        for (const double over : {up_8, down_8, one_8, back_8}) {
+            EXPECT_GT(over, 4.6);
+            EXPECT_LT(over, 5.3);
+        }
+        const double soon = steps_8(k_near_high, k_near_low, 150, 229.0);
+        report<S>("four_octaves_small_steps_lr8_over_twenty_attacks_down_db", soon);
+        EXPECT_GT(soon, 5.7);
+        EXPECT_LT(soon, 6.3);
+    }
+
+    // Those lengths are in attacks down to one of 480 frames. At LR8 a hundred attacks of 48 are too short a ramp for
+    // four octaves, and a hundred of 480 are enough for them too.
+    // @relation(CDY-MULTIBAND-023, scope=function)
+    TYPED_TEST(multiband_moves, AShortAttackTakesAMoveAsLongAs480FramesDo) {
+        using S = TypeParam;
+        constexpr pair_hz low{{100.0, 12000.0}};
+        constexpr pair_hz high{{1600.0, 12000.0}};
+        const auto        quick = k_works.with_attack_frames(48.0).with_release_frames(480.0);
+        const auto        over  = [&](std::uint32_t ramp, double hz) {
+            return std::max(tone_over<S, 8>(low, {high}, ramp, quick, hz, 0.0),
+                                    tone_over<S, 8>(high, {low}, ramp, quick, hz, 0.0));
+        };
+        const double soon = over(4800, 182.0);
+        const double slow = std::max(over(48000, 182.0), over(48000, 288.0));
+        report<S>("four_octaves_attack_48_ramp_of_4800_lr8_db", soon);
+        report<S>("four_octaves_attack_48_ramp_of_48000_lr8_db", slow);
+        EXPECT_GT(soon, 6.0);
+        EXPECT_LT(slow, 5.3);
+    }
+
+    // Over eight octaves the one ramp is the worse way by far, and small steps over the same frames are not.
+    // @relation(CDY-MULTIBAND-023, scope=function)
+    TYPED_TEST(multiband_moves, EightOctavesBySmallStepsAlone) {
+        using S         = TypeParam;
+        const double up = tone_over<S, 4>(k_far_low, small_steps(k_far_low, k_far_high, 300), 64, k_works, 176.0, 0.0);
+        const double down =
+            tone_over<S, 4>(k_far_high, small_steps(k_far_high, k_far_low, 300), 64, k_works, 154.0, 0.0);
+        const double one  = tone_over_four_turns<S, 4>(k_far_low, {k_far_high}, 19200, k_works, 80.0);
+        const double back = tone_over<S, 4>(k_far_high, {k_far_low}, 19200, k_works, 131.0, 0.0);
+        report<S>("eight_octaves_small_steps_up_db", up);
+        report<S>("eight_octaves_small_steps_down_db", down);
+        report<S>("eight_octaves_one_ramp_up_db", one);
+        report<S>("eight_octaves_one_ramp_down_db", back);
+        EXPECT_LT(up, 5.3);
+        EXPECT_LT(down, 5.3);
+        EXPECT_GT(one, 9.0);
+        EXPECT_LT(one, 10.5);
+        EXPECT_GT(back, 13.0);
+        EXPECT_LT(back, 14.5);
+    }
+
+    // The loudest input of a far step from 20 kHz, played: idle it is twenty times full scale and more, a compressor of
+    // ten milliseconds passes much of it and then reads a deep reduction; the same input over a ramp of 480 frames is
+    // under five times.
+    // @relation(CDY-MULTIBAND-024, scope=function)
+    TYPED_TEST(multiband_moves, AStepFromTheTopIsNotTheCompressorsToHold) {
+        using S                                = TypeParam;
+        using built                            = of<S, 3, 4, redesign::ramps>;
+        constexpr std::array<double, 2> top    = {{20000.0, 20000.1}};
+        constexpr std::array<double, 2> low    = {{5.0, 50.0}};
+        constexpr std::size_t           settle = 960;
+        auto                            worst  = most_of_a_move<3, 4>(top, low, 0, settle, 64).worst;
+        worst.resize(worst.size() + 960, 1.0);
+        const auto played = [&](std::uint32_t ramp, const compressor_spec& each, double& read) {
+            const auto                    spec = multiband_compressor_spec<3>{}.with_band(each);
+            player<typename built::chain> p(
+                built::designer::from_spec(spec.with_crossover(cycles<2>(top)), ramp).value());
+            using split = typename built::types::crossover;
+            static_cast<void>(p.run({worst.begin(), worst.begin() + settle}));
+            catenae::apply_design<split>(
+                p.chain,
+                split::design_type::from_spec(spec.with_crossover(cycles<2>(low)).template crossovers_in<S>(), ramp)
+                    .value());
+            const auto out        = p.run({worst.begin() + settle, worst.end()});
+            const auto each_reads = built::reductions(p.state());
+            read                  = *std::max_element(each_reads.begin(), each_reads.end());
+            return peak(out);
+        };
+        double       read   = 0.0;
+        const double idle   = played(0, compressor_spec{}.with_ratio(1.0), read);
+        const double works  = played(0, k_works, read);
+        const double deep   = read;
+        const double ramped = played(480, compressor_spec{}.with_ratio(1.0), read);
+        report<S>("a_step_from_20_khz_idle_full_scales", idle);
+        report<S>("a_step_from_20_khz_at_work_full_scales", works);
+        report<S>("the_most_a_band_then_reads_db", deep);
+        report<S>("a_ramp_of_480_from_20_khz_idle_full_scales", ramped);
+        EXPECT_GT(idle, 20.0);
+        EXPECT_GT(works, 9.0);
+        EXPECT_LT(works, idle);
+        EXPECT_GT(deep, 15.0);
+        EXPECT_LT(ramped, 5.0);
+    }
+
+    // A band put back whole from its bypass is louder than either of its states by nearly its make-up; its design with
+    // no make-up and the make-up spread evenly in decibels over five attacks, a design a buffer, is not. What that
+    // way costs is a dip under the quieter state.
+    // @relation(CDY-MULTIBAND-025, scope=function)
+    TYPED_TEST(multiband_moves, ABandBackFromItsBypassOverFiveAttacks) {
+        using S = TypeParam;
+        for (const double makeup : {6.0, 12.0}) {
+            const auto on    = k_works.with_makeup_db(makeup);
+            const auto whole = brought_back<S>(on, way_back::whole);
+            const auto over5 = brought_back<S>(on, way_back::spread);
+            report<S>(makeup < 7.0 ? "back_whole_6_db_over" : "back_whole_12_db_over", whole.over);
+            report<S>(makeup < 7.0 ? "back_over_five_attacks_6_db_over" : "back_over_five_attacks_12_db_over",
+                      over5.over);
+            report<S>(makeup < 7.0 ? "back_over_five_attacks_6_db_under" : "back_over_five_attacks_12_db_under",
+                      over5.under);
+            EXPECT_GT(whole.over, makeup - 1.0);
+            EXPECT_LE(whole.over, makeup);
+            EXPECT_LT(over5.over, 0.1);
+            EXPECT_GT(over5.under, makeup < 7.0 ? 1.0 : 4.0);
+            EXPECT_LT(over5.under, makeup < 7.0 ? 2.5 : 5.5);
+        }
+        for (const double attack : {48.0, 2400.0}) {
+            const auto over5 =
+                brought_back<S>(k_works.with_makeup_db(12.0).with_attack_frames(attack), way_back::spread);
+            report<S>(attack < 100.0 ? "back_attack_48_over" : "back_attack_2400_over", over5.over);
+            EXPECT_LT(over5.over, 0.1);
+        }
+    }
+
+} // namespace

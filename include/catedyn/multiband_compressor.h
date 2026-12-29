@@ -51,8 +51,8 @@
 /// |           | the top; a band back from a bypass; a neighbour's skirts; readings beside a look-ahead;  |
 /// |           | latency and tail; a sample not finite, and an infinite one at two bands                  |
 ///
-/// Its requirements, @reqref{CDY-MULTIBAND-001} to @reqref{CDY-MULTIBAND-999}, are in
-/// `requirements/multiband.sdoc`, its limits from @reqref{CDY-MULTIBAND-998}.
+/// Its requirements, @reqref{CDY-MULTIBAND-001} to @reqref{CDY-MULTIBAND-030}, are in
+/// `requirements/multiband.sdoc`, its limits from @reqref{CDY-MULTIBAND-016}.
 //
 // Copyright 2026 Timothy Place
 

@@ -1,0 +1,470 @@
+// Copyright 2026 Timothy Place
+//
+// A multiband compressor's spec, its setters and its defaults (include/catedyn/multiband_design.h);
+// its designer, what it refuses and in what order; and a chain of tables, a constant, which is what
+// its spec makes.
+
+#include <array>
+#include <cmath>
+#include <cstddef>
+#include <cstdint>
+#include <cstdio>
+#include <cstring>
+#include <limits>
+#include <type_traits>
+#include <vector>
+
+#include <gtest/gtest.h>
+
+#include "catedyn/multiband_compressor.h"
+#include "catedyn/multiband_design.h"
+#include "catenae/bands.h"
+#include "catenae/crossover_design.h"
+#include "multiband_support.h"
+#include "multiband_tables.h"
+
+namespace {
+
+    using namespace multiband_test;
+    using catenae::status;
+
+    constexpr double k_nan = std::numeric_limits<double>::quiet_NaN();
+
+    /// Whether two numbers are one, which a warning asks not to be written as ==.
+    constexpr bool is(double a, double b) {
+        return a <= b && a >= b;
+    }
+
+    // Written by name, a spec is a constant and an aggregate.
+    // @relation(CDY-MULTIBAND-003, scope=function)
+    TEST(multiband_design, ASpecIsWrittenByName) {
+        constexpr auto spec = multiband_compressor_spec<3>{}
+                                  .with_crossover({160.0 / k_rate, 3000.0 / k_rate})
+                                  .with_crossover(1, 2500.0 / k_rate)
+                                  .with_band(compressor_spec{}.with_ratio(2.0))
+                                  .with_band(0, compressor_spec{}.with_threshold_db(-30.0));
+        static_assert(std::is_aggregate<multiband_compressor_spec<3>>::value, "an aggregate");
+        static_assert(std::is_trivially_copyable<multiband_compressor_spec<3>>::value, "and a mailbox's");
+        static_assert(is(spec.crossover[0], 160.0 / k_rate) && is(spec.crossover[1], 2500.0 / k_rate),
+                      "one by its place");
+        static_assert(is(spec.band[0].threshold_db, -30.0) && is(spec.band[0].ratio, 4.0), "one band's");
+        static_assert(is(spec.band[1].ratio, 2.0) && is(spec.band[2].ratio, 2.0), "every band's");
+        constexpr auto each = spec.with_band({{compressor_spec{}, compressor_spec{}, spec.band[0]}});
+        static_assert(is(each.band[2].threshold_db, -30.0) && is(each.band[1].ratio, 4.0), "a spec a band");
+        SUCCEED();
+    }
+
+    // A band or a crossover past the last is a host's knob gone wrong: it reaches the handler.
+    // @relation(CDY-MULTIBAND-005, scope=function)
+    TEST(multiband_design, APlacePastTheLastReachesTheHandler) {
+        const multiband_compressor_spec<3> spec;
+        for (const std::size_t past : {std::size_t{3}, ~std::size_t{0}}) {
+            CATENAE_EXPECT_CHECK(catenae::check::argument_out_of_range,
+                                 static_cast<void>(spec.with_band(past, compressor_spec{})));
+            CATENAE_EXPECT_CHECK(catenae::check::argument_out_of_range,
+                                 static_cast<void>(spec.with_crossover(past - 1, 0.1)));
+        }
+        EXPECT_TRUE(is(spec.with_band(2, compressor_spec{}.with_ratio(3.0)).band[2].ratio, 3.0));
+        EXPECT_TRUE(is(spec.with_crossover(1, 0.2).crossover[1], 0.2));
+    }
+
+    // Every spelling of a list, which is whole or does not compile (compile_fail/multiband_spec_*.cpp): one pair of
+    // braces or two, an array of either kind, and one spec in one pair of braces, which is every band's. A `std::array`
+    // named by its type and a member assigned are filled by C++'s own rule, and empty braces are crossovers of 0,
+    // refused by from_spec().
+    // @relation(CDY-MULTIBAND-004, scope=function)
+    TEST(multiband_design, AListOfBandsOrCrossoversIsWhole) {
+        constexpr multiband_compressor_spec<3>   k_none{};
+        constexpr auto                           k_low = compressor_spec{}.with_threshold_db(-40.0);
+        constexpr auto                           k_mid = compressor_spec{}.with_threshold_db(-30.0);
+        constexpr auto                           k_top = compressor_spec{}.with_threshold_db(-20.0);
+        constexpr std::array<compressor_spec, 3> k_std{{k_low, k_mid, k_top}};
+        constexpr compressor_spec                k_raw[3] = {k_low, k_mid, k_top};
+        constexpr auto                           k_whole  = [](const multiband_compressor_spec<3>& s) {
+            return is(s.band[0].threshold_db, -40.0) && is(s.band[1].threshold_db, -30.0)
+                   && is(s.band[2].threshold_db, -20.0) && is(s.band[2].ratio, 4.0);
+        };
+        static_assert(k_whole(k_none.with_band({k_low, k_mid, k_top})), "a list");
+        static_assert(k_whole(k_none.with_band({{k_low, k_mid, k_top}})), "in two pairs of braces");
+        static_assert(k_whole(k_none.with_band(k_std)) && k_whole(k_none.with_band(k_raw)), "an array of either kind");
+        static_assert(is(k_none.with_band({k_low}).band[2].threshold_db, -40.0), "one in braces is every band's");
+        static_assert(is(k_none.with_band(k_low).band[2].threshold_db, -40.0), "as one without is");
+
+        constexpr std::array<double, 2> k_at{{0.1, 0.2}};
+        constexpr double                k_c[2] = {0.1, 0.2};
+        constexpr auto                  k_both = [](const multiband_compressor_spec<3>& s) {
+            return is(s.crossover[0], 0.1) && is(s.crossover[1], 0.2);
+        };
+        static_assert(k_both(k_none.with_crossover({0.1, 0.2})) && k_both(k_none.with_crossover({{0.1, 0.2}})), "");
+        static_assert(k_both(k_none.with_crossover(k_at)) && k_both(k_none.with_crossover(k_c)), "");
+        static_assert(k_both(k_none.with_crossover(0, 0.1).with_crossover(1, 0.2)), "one by its place");
+        static_assert(is(multiband_compressor_spec<2>{}.with_crossover({0.1}).crossover[0], 0.1), "two bands' one");
+
+        auto assigned = k_none;
+        assigned.band = {k_low, k_mid};
+        for (const auto& filled : {assigned, k_none.with_band(std::array<compressor_spec, 3>{k_low, k_mid})}) {
+            EXPECT_TRUE(is(filled.band[1].threshold_db, -30.0));
+            EXPECT_TRUE(is(filled.band[2].threshold_db, compressor_spec{}.threshold_db)) << "the default's";
+        }
+        using two   = multiband_compressor_designer<float, 2, 2>;
+        using three = multiband_compressor_designer<float, 2, 3>;
+        EXPECT_FALSE(two::from_spec(multiband_compressor_spec<2>{}.with_crossover({})));
+        EXPECT_FALSE(three::from_spec(k_none.with_crossover({})));
+    }
+
+    template <typename S>
+    void the_highest_corner_is_the_crossovers() {
+        using designer      = multiband_compressor_designer<S, 2, 3>;
+        using design        = typename designer::crossover_design;
+        constexpr double at = static_cast<double>(catenae::crossover_max_frequency<S>);
+        const auto       of = [](double f) { return multiband_compressor_spec<3>{}.with_crossover(1, f); };
+        const S          up = std::nextafter(catenae::crossover_max_frequency<S>, S(1));
+        EXPECT_NEAR(at, 0.49, 1e-7);
+        const auto made = designer::from_spec(of(at));
+        ASSERT_TRUE(made.has_value());
+        EXPECT_EQ(designer::from_spec(of(static_cast<double>(up))).error(), status::out_of_range);
+        // A table is held to the same corner, one part in 10,000 past it refused.
+        using split      = typename multiband_compressor_types<S, 2, 3>::crossover;
+        const auto& good = catenae::stage<split>(*made).design();
+        auto        g    = good.g();
+        CATENAE_EXPECT_NO_CHECK(static_cast<void>(design::from_table(g, good.numbers())));
+        g[1] *= S(1.01);
+        CATENAE_EXPECT_CHECK(catenae::check::table_rejected, static_cast<void>(design::from_table(g, good.numbers())));
+        generic(*made);
+    }
+
+    // A corner is at most 0.49 of the rate, in every format alike, in a spec and in a table: catenae's crossover's.
+    // @relation(CDY-MULTIBAND-006, scope=function)
+    TEST(multiband_design, ACrossoverIsAtMostFortyNineHundredthsOfTheRate) {
+        the_highest_corner_is_the_crossovers<float>();
+        the_highest_corner_is_the_crossovers<double>();
+    }
+
+    // catenae's own crossover ramps by default, and this alias steps: a chain written out by hand is the alias's
+    // type where its last argument is written.
+    // @relation(CDY-MULTIBAND-001, scope=function)
+    TEST(multiband_design, TheHandWrittenChainsFormIsWritten) {
+        using comp    = catedyn::compressor<float, 2>;
+        using unsaid  = catenae::multiband<catenae::crossover<float, 2, 3>, comp, comp, comp>;
+        using written = catenae::multiband<catenae::crossover<float, 2, 3, 4, redesign::steps>, comp, comp, comp>;
+        static_assert(std::is_same<unsaid, multiband_compressor<float, 2, 3, 4, redesign::ramps>>::value, "ramps");
+        static_assert(!std::is_same<unsaid, multiband_compressor<float, 2, 3>>::value, "and not the default");
+        static_assert(std::is_same<written, multiband_compressor<float, 2, 3>>::value, "the alias's");
+        SUCCEED();
+    }
+
+    // A list of centres gives the crossovers at the means of neighbours, in either type.
+    // @relation(CDY-MULTIBAND-003, scope=function)
+    TEST(multiband_design, ACountAndTwoEndsGiveTheCrossovers) {
+        constexpr auto list = catenae::spaced_bands<3>(100.0, 10000.0);
+        const auto     spec = multiband_compressor_spec<3>{}.with_crossover(*catenae::at_rate<double>(*list, k_rate));
+        EXPECT_NEAR(spec.crossover[0] * k_rate, 316.22776601683796, 1e-9);
+        EXPECT_NEAR(spec.crossover[1] * k_rate, 3162.2776601683795, 1e-8);
+        const auto iso = multiband_compressor_spec<5>{}.with_crossover(*catenae::at_rate<float>(
+            *catenae::explicit_bands<float, 5>({60.0f, 250.0f, 1000.0f, 4000.0f, 12000.0f}), 48000.0f));
+        EXPECT_NEAR(iso.crossover[1] * k_rate, 500.0, 1e-3);
+    }
+
+    template <typename S, std::size_t Bands, std::size_t Order>
+    void default_is_made() {
+        constexpr multiband_compressor_spec<Bands> spec{};
+        EXPECT_TRUE((multiband_compressor_designer<S, 2, Bands, Order>::from_spec(spec).has_value()));
+        EXPECT_TRUE(
+            (multiband_compressor_designer<S, 2, Bands, Order, redesign::ramps>::from_spec(spec, 480).has_value()));
+        EXPECT_EQ((multiband_compressor_designer<S, 2, Bands, Order>::refused_band(spec)), Bands);
+    }
+
+    template <std::size_t Bands>
+    void default_each_way() {
+        default_is_made<float, Bands, 4>();
+        default_is_made<double, Bands, 4>();
+        default_is_made<float, Bands, 8>();
+        default_is_made<double, Bands, 8>();
+    }
+
+    template <std::size_t Bands>
+    void print_default() {
+        constexpr multiband_compressor_spec<Bands> spec{};
+        std::printf("[ multiband ] the default's crossovers at 48 kHz, %lu bands:", count(Bands));
+        for (const double f : spec.crossover) {
+            std::printf(" %.1f", f * k_rate);
+        }
+        std::printf(" Hz\n");
+    }
+
+    // The default is made in every format and both forms, its crossovers catenae's.
+    // @relation(CDY-MULTIBAND-002, CDY-MULTIBAND-003, scope=function)
+    TEST(multiband_design, TheDefaultIsMade) {
+        default_each_way<2>();
+        default_each_way<3>();
+        default_each_way<4>();
+        default_each_way<5>();
+        default_each_way<6>();
+        print_default<2>();
+        print_default<3>();
+        print_default<4>();
+        print_default<5>();
+        print_default<6>();
+        constexpr compressor_spec one{};
+        for (const compressor_spec& each : multiband_compressor_spec<5>{}.band) {
+            EXPECT_EQ(each.threshold_db, one.threshold_db);
+            EXPECT_EQ(each.ratio, one.ratio);
+        }
+    }
+
+    // The first refusal is the one returned: the ramp's length, the crossovers, then the bands from the
+    // lowest, and the band is named.
+    // @relation(CDY-MULTIBAND-006, scope=function)
+    TEST(multiband_design, TheFirstRefusalIsReturned) {
+        using steps              = multiband_compressor_designer<float, 2, 3>;
+        using ramps              = multiband_compressor_designer<float, 2, 3, 4, redesign::ramps>;
+        constexpr auto good      = multiband_compressor_spec<3>{};
+        const auto     bad_level = compressor_spec{}.with_threshold_db(300.0); // past 200 dB
+        const status   of_level  = catedyn::compressor<float, 2>::from_spec(bad_level).error();
+        const auto     bad_knee  = compressor_spec{}.with_knee_db(k_nan);
+        const status   of_knee   = catedyn::compressor<float, 2>::from_spec(bad_knee).error();
+        ASSERT_EQ(of_level, status::out_of_range);
+        ASSERT_EQ(of_knee, status::invalid_argument);
+
+        const auto both = good.with_band(1, bad_level).with_band(2, bad_knee);
+        EXPECT_EQ(steps::from_spec(both).error(), of_level);
+        EXPECT_EQ(steps::refused_band(both), 1u);
+        const auto other = good.with_band(2, bad_level).with_band(1, bad_knee);
+        EXPECT_EQ(steps::from_spec(other).error(), of_knee);
+        EXPECT_EQ(steps::refused_band(other), 1u);
+        // Each band by itself, the lowest and the highest among them.
+        for (std::size_t b = 0; b < 3; ++b) {
+            EXPECT_EQ(steps::from_spec(good.with_band(b, bad_knee)).error(), of_knee) << "band " << b;
+            EXPECT_EQ(steps::refused_band(good.with_band(b, bad_knee)), b);
+        }
+
+        // The crossovers before any band: beyond the format's corners, out of order, not a number.
+        EXPECT_EQ(steps::from_spec(good.with_crossover(1, 0.6).with_band(0, bad_knee)).error(), status::out_of_range);
+        EXPECT_EQ(steps::from_spec(good.with_crossover({0.1, 0.05})).error(), status::invalid_argument);
+        EXPECT_EQ(steps::from_spec(good.with_crossover(0, k_nan)).error(), status::invalid_argument);
+        EXPECT_EQ(steps::refused_band(good.with_crossover(0, k_nan)), 3u) << "no band's: the crossover's";
+
+        // It says which band is bad, whatever the status is of: here a crossover is refused before band 0.
+        const auto crossover_first = good.with_crossover(1, 0.6).with_band(0, bad_knee);
+        EXPECT_EQ(steps::from_spec(crossover_first).error(), status::out_of_range) << "the crossover's";
+        EXPECT_EQ(steps::refused_band(crossover_first), 0u);
+        EXPECT_EQ(steps::crossover_design::from_spec(crossover_first.crossovers_in<float>()).error(),
+                  status::out_of_range)
+            << "which is how the two are told apart";
+
+        // The ramp's length before the crossovers.
+        EXPECT_EQ(ramps::from_spec(both.with_crossover(0, k_nan), (1u << 24) + 1).error(), status::out_of_range);
+        EXPECT_EQ(ramps::from_spec(both.with_crossover(0, k_nan), 1u << 24).error(), status::invalid_argument);
+
+        // Two crossovers apart in double and one number in float: apart is the format's to say.
+        const auto near = good.with_crossover({0.01, 0.01 * (1.0 + 1e-12)});
+        EXPECT_EQ(steps::from_spec(near).error(), status::invalid_argument);
+        EXPECT_TRUE((multiband_compressor_designer<double, 2, 3>::from_spec(near).has_value()));
+    }
+
+    // The form that ramps takes its length beside the spec and holds it in its crossover's design. 0 may be
+    // written, a jump; nothing without one compiles (compile_fail/multiband_ramps_*.cpp), and no such chain is
+    // made with nothing written at all.
+    // @relation(CDY-MULTIBAND-008, scope=function)
+    TEST(multiband_design, TheRampsLengthIsTheCrossoversDesigns) {
+        using ramps       = multiband_compressor_designer<float, 2, 3, 4, redesign::ramps>;
+        using types       = multiband_compressor_types<float, 2, 3, 4, redesign::ramps>;
+        const auto spec   = multiband_compressor_spec<3>{};
+        const auto ten_ms = ramps::from_spec(spec, 480).value();
+        const auto jumps  = ramps::from_spec(spec, 0).value();
+        static_assert(!std::is_default_constructible<types::chain>::value, "no chain of no design");
+        static_assert(!std::is_default_constructible<ramps::crossover_design>::value, "and no design of no length");
+        EXPECT_EQ(catenae::stage<types::crossover>(ten_ms).design().ramp_frames, 480u);
+        EXPECT_EQ(catenae::stage<types::crossover>(jumps).design().ramp_frames, 0u);
+
+        // Empty braces in the length's place are a written 0, and a filter changed keeps the length its design has.
+        const auto split  = catenae::stage<types::crossover>(ten_ms).design();
+        const auto braces = ramps::from_spec(spec, {}).value();
+        EXPECT_EQ(catenae::stage<types::crossover>(braces).design().ramp_frames, 0u);
+        EXPECT_EQ((ramps::crossover_design{split.filter, {}}.ramp_frames), 0u);
+        EXPECT_EQ(split.with_filter(split.filter).ramp_frames, 480u);
+
+        // A length is checked where a designer makes it. from_designs() takes the parts as they are, catenae's
+        // aggregate among them with whatever length it was given, and the crossover runs one above 2^24 as 2^24.
+        const auto& bands = catenae::stage<types::bands>(ten_ms);
+        const auto  whole = [&](std::uint32_t frames) {
+            return ramps::from_designs({split.filter, frames},
+                                        {{catenae::stage<0>(bands).design(), catenae::stage<1>(bands).design(),
+                                         catenae::stage<2>(bands).design()}});
+        };
+        EXPECT_EQ(ramps::from_spec(spec, 1u << 30).error(), status::out_of_range);
+        const auto taken = whole(1u << 30);
+        EXPECT_EQ(catenae::stage<types::crossover>(taken).design().ramp_frames, 1u << 30);
+        const auto moved = ramps::filter_design::from_spec(spec.with_crossover(0, 0.02).crossovers_in<float>()).value();
+        const auto in    = noise<float>(500, 2);
+        const auto after = [&](std::uint32_t frames) {
+            return run_between(whole(frames), in, 100, [&](auto& chain, std::size_t at) {
+                if (at == 200) {
+                    catenae::apply_design<types::crossover>(chain, ramps::crossover_design{moved, frames});
+                }
+            });
+        };
+        EXPECT_TRUE(same_bits(after(1u << 30), after(1u << 24)));
+        EXPECT_FALSE(same_bits(after(1u << 24), after(1u << 20)));
+
+        // The static form's crossover takes a filter alone, which is all its design.
+        using still = multiband_compressor_designer<float, 2, 3>;
+        static_assert(std::is_same<still::crossover_design, still::filter_design>::value, "the words themselves");
+        static_assert(!std::is_same<ramps::crossover_design, ramps::filter_design>::value, "and a length beside them");
+        static_assert(std::is_same<ramps::filter_design, still::filter_design>::value, "the same words");
+    }
+
+    constexpr auto k_steps = multiband_compressor_designer<float, 2, 3>::from_table(
+        example::multiband_rows_3_g, example::multiband_rows_3_numbers, three_bands_compressors);
+    constexpr auto k_jumps = multiband_compressor_designer<float, 2, 3, 4, redesign::ramps>::from_table(
+        example::multiband_rows_3_g, example::multiband_rows_3_numbers, three_bands_compressors, 0);
+    constexpr auto k_ramps = multiband_compressor_designer<float, 2, 3, 4, redesign::ramps>::from_table(
+        example::multiband_rows_3_g, example::multiband_rows_3_numbers, three_bands_compressors, 480);
+    static_assert(std::is_same<decltype(k_steps), const multiband_compressor<float, 2, 3>>::value,
+                  "the chain, constant");
+
+    // The form that ramps is a constant of a table and a length, and of the parts' designs, the length in
+    // the crossover's.
+    using ramping_types     = multiband_compressor_types<float, 2, 3, 4, redesign::ramps>;
+    using ramping_designer  = multiband_compressor_designer<float, 2, 3, 4, redesign::ramps>;
+    constexpr auto k_ten_ms = ramping_designer::from_designs(
+        {ramping_designer::filter_design::from_table(example::multiband_rows_3_g, example::multiband_rows_3_numbers),
+         480},
+        {{ramping_designer::band_design::from_table(three_bands_compressors[0]),
+          ramping_designer::band_design::from_table(three_bands_compressors[1]),
+          ramping_designer::band_design::from_table(three_bands_compressors[2])}});
+    static_assert(catenae::stage<ramping_types::crossover>(k_jumps).design().ramp_frames == 0, "a jump, written");
+    static_assert(catenae::stage<ramping_types::crossover>(k_ramps).design().ramp_frames == 480, "a table's ramps");
+    static_assert(catenae::stage<ramping_types::crossover>(k_ten_ms).design().ramp_frames == 480, "a design's");
+
+    /// Whether a table's number is the designer's: bit for bit where the tables were printed, a hosted Linux on
+    /// x86-64, and within a float ulp where another maths library rounds the double design otherwise.
+    bool is_the_table_s(float made, float table) {
+#if defined(__linux__) && defined(__x86_64__) && !defined(CATENAE_TEST_EMULATED)
+        return std::memcmp(&made, &table, sizeof made) == 0;
+#else
+        return made >= std::nextafter(table, -std::numeric_limits<float>::infinity())
+               && made <= std::nextafter(table, std::numeric_limits<float>::infinity());
+#endif
+    }
+
+    /// Frames, the same way, a frame apart elsewhere.
+    bool is_the_table_s(std::size_t made, std::size_t table) {
+#if defined(__linux__) && defined(__x86_64__) && !defined(CATENAE_TEST_EMULATED)
+        return made == table;
+#else
+        return made + 1 >= table && made <= table + 1;
+#endif
+    }
+
+    template <std::size_t Bands>
+    void the_tables_are_the_designers(const std::array<float, Bands - 1>& g, const catenae::svf_numbers& numbers) {
+        const auto made = catenae::crossover_design<float, Bands, 4>::from_spec(
+            example::multiband_rows_spec<Bands>.template crossovers_in<float>());
+        ASSERT_TRUE(made.has_value());
+        for (std::size_t s = 0; s + 1 < Bands; ++s) {
+            EXPECT_TRUE(is_the_table_s(made->g()[s], g[s])) << "crossover " << s << " of " << Bands << " bands";
+        }
+        const auto& n = made->numbers();
+        EXPECT_TRUE(is_the_table_s(n.tail_frames, numbers.tail_frames));
+        EXPECT_TRUE(is_the_table_s(n.practical_tail_frames, numbers.practical_tail_frames));
+#if defined(__linux__) && defined(__x86_64__) && !defined(CATENAE_TEST_EMULATED)
+        EXPECT_TRUE(is_the_table_s(n.nominal_latency, numbers.nominal_latency));
+        EXPECT_TRUE(is_the_table_s(n.latency_deviation, numbers.latency_deviation));
+#else
+        EXPECT_NEAR(n.nominal_latency, numbers.nominal_latency, 1e-5f * numbers.nominal_latency);
+        EXPECT_NEAR(n.latency_deviation, numbers.latency_deviation, 1e-5f * numbers.latency_deviation);
+#endif
+        EXPECT_EQ(std::memcmp(&n.flush_residue, &numbers.flush_residue, sizeof n.flush_residue), 0);
+    }
+
+    // examples/multiband_tables.h, the rows' chains: every number the designers', of three bands and of five.
+    // @relation(CDY-MULTIBAND-007, scope=function)
+    TEST(multiband_design, TheRowsTablesAreTheDesignersOutput) {
+        the_tables_are_the_designers<3>(example::multiband_rows_3_g, example::multiband_rows_3_numbers);
+        the_tables_are_the_designers<5>(example::multiband_rows_5_g, example::multiband_rows_5_numbers);
+        const auto made = catedyn::compressor_design<float>::from_spec(example::multiband_rows_band_spec);
+        ASSERT_TRUE(made.has_value());
+        const auto& y = made->numbers();
+        const auto& x = example::multiband_rows_band;
+        for (const auto& [designed, table] : {std::array<float, 2>{y.threshold, x.threshold},
+                                              {y.half_knee, x.half_knee},
+                                              {y.above, x.above},
+                                              {y.knee_scale, x.knee_scale},
+                                              {y.makeup, x.makeup},
+                                              {y.attack, x.attack},
+                                              {y.attack_complement, x.attack_complement},
+                                              {y.release, x.release},
+                                              {y.release_complement, x.release_complement}}) {
+            EXPECT_TRUE(is_the_table_s(designed, table)) << designed << " and the table's " << table;
+        }
+        static_assert(is(example::multiband_rows_spec<5>.band[4].threshold_db, -40.0), "every band's");
+#if defined(__linux__) && defined(__x86_64__) && !defined(CATENAE_TEST_EMULATED)
+        const auto in = noise<float>(2000, 2);
+        EXPECT_TRUE(same_bits(
+            run(example::multiband_rows_3, in, 64),
+            run(multiband_compressor_designer<float, 2, 3>::from_spec(example::multiband_rows_spec<3>).value(), in,
+                64)));
+        EXPECT_TRUE(same_bits(
+            run(example::multiband_rows_5, in, 64),
+            run(multiband_compressor_designer<float, 2, 5>::from_spec(example::multiband_rows_spec<5>).value(), in,
+                64)));
+#endif
+    }
+
+    // Handed the designs or the numbers that from_spec() makes, the two constant makers give its chain, bit for bit,
+    // in either form.
+    // @relation(CDY-MULTIBAND-007, scope=function)
+    TEST(multiband_design, AChainOfDesignsOrOfNumbersIsWhatItsSpecMakes) {
+        const auto agrees = [](auto form, auto number) {
+            using S                                     = decltype(number);
+            constexpr redesign k_form                   = decltype(form)::value;
+            using designer                              = multiband_compressor_designer<S, 2, 3, 4, k_form>;
+            using types                                 = multiband_compressor_types<S, 2, 3, 4, k_form>;
+            const auto                            spec  = busy<3>();
+            const auto                            made  = made_of<designer>(spec).value();
+            const auto&                           split = catenae::stage<typename types::crossover>(made).design();
+            typename designer::band_designs       bands{{designer::band_design::from_spec(spec.band[0]).value(),
+                                                         designer::band_design::from_spec(spec.band[1]).value(),
+                                                         designer::band_design::from_spec(spec.band[2]).value()}};
+            const typename designer::band_numbers numbers{{bands[0].numbers(), bands[1].numbers(), bands[2].numbers()}};
+            const auto                            in   = noise<S>(1500, 2);
+            const auto                            said = run_to_the_end(made, in, 3, 300);
+            EXPECT_TRUE(same_bits(run_to_the_end(designer::from_designs(split, bands), in, 3, 300), said));
+            if constexpr (k_form == redesign::ramps) {
+                const auto& words = split.filter;
+                EXPECT_TRUE(same_bits(
+                    run_to_the_end(designer::from_table(words.g(), words.numbers(), numbers, 0), in, 3, 300), said));
+            }
+            else {
+                EXPECT_TRUE(same_bits(
+                    run_to_the_end(designer::from_table(split.g(), split.numbers(), numbers), in, 3, 300), said));
+            }
+        };
+        agrees(std::integral_constant<redesign, redesign::steps>{}, 0.0f);
+        agrees(std::integral_constant<redesign, redesign::ramps>{}, 0.0f);
+        agrees(std::integral_constant<redesign, redesign::steps>{}, 0.0);
+        agrees(std::integral_constant<redesign, redesign::ramps>{}, 0.0);
+    }
+
+    // A chain of tables is a constant in either form, and at rest the form is not heard.
+    // @relation(CDY-MULTIBAND-007, scope=function)
+    TEST(multiband_design, AChainOfTablesIsAConstant) {
+        const auto in = noise<float>(2000, 2);
+        EXPECT_TRUE(same_bits(run(k_steps, in, 64), run(k_jumps, in, 64)));
+        EXPECT_TRUE(same_bits(run(k_steps, in, 64), run(k_ramps, in, 64)));
+        EXPECT_TRUE(same_bits(run(k_steps, in, 64), run(k_ten_ms, in, 64)));
+    }
+
+    // A length its designer refuses is a table that fails, at run time the handler's.
+    // @relation(CDY-MULTIBAND-007, scope=function)
+    TEST(multiband_design, ATablesLengthIsCheckedAsItsWordsAre) {
+        CATENAE_EXPECT_CHECK(catenae::check::table_rejected,
+                             static_cast<void>(ramping_designer::from_table(example::multiband_rows_3_g,
+                                                                            example::multiband_rows_3_numbers,
+                                                                            three_bands_compressors, (1u << 24) + 1)));
+        CATENAE_EXPECT_NO_CHECK(static_cast<void>(ramping_designer::from_table(
+            example::multiband_rows_3_g, example::multiband_rows_3_numbers, three_bands_compressors, 1u << 24)));
+    }
+
+} // namespace

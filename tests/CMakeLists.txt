@@ -6,8 +6,7 @@
 # catenae is listed in NOTICE.md.
 
 # The compressor, the limiter and the expander, their designs and their fixed point, as catenae's
-# main image holds them; with what their readings say, the composition of two bands and the tables
-# catedyn writes for itself.
+# main image holds them; with what their readings say and the tables catedyn writes for itself.
 catenae_add_test_image(catedyn_tests_dynamics
     SOURCES
         test_dynamics.cpp
@@ -15,7 +14,6 @@ catenae_add_test_image(catedyn_tests_dynamics
         test_dynamics_fixed.cpp
         test_dynamics_floors.cpp
         test_dynamics_reading.cpp
-        test_multiband.cpp
         test_tables.cpp)
 target_link_libraries(catedyn_tests_dynamics PRIVATE catedyn)
 target_include_directories(catedyn_tests_dynamics PRIVATE ../examples)
@@ -56,6 +54,39 @@ catenae_add_test_image(catedyn_tests_broadcast
         test_broadcast_fixed.cpp
         test_broadcast_limits.cpp)
 target_link_libraries(catedyn_tests_broadcast PRIVATE catedyn)
+
+# The multiband compressor: its type and its spec, its designer and tables, set_band() and
+# reductions(), what is composed around it and in its bands, catenae's generic harness over its shapes, its
+# limits, and the composition of two bands by hand that it is held to.
+catenae_add_test_image(catedyn_tests_multiband
+    SOURCES
+        test_multiband.cpp
+        test_multiband_band_chains.cpp
+        test_multiband_chain.cpp
+        test_multiband_compositions.cpp
+        test_multiband_design.cpp
+        test_multiband_generic.cpp
+        test_multiband_generic_double.cpp
+        test_multiband_limits.cpp
+        test_multiband_moves.cpp
+        test_multiband_reaching.cpp
+        test_multiband_sizes.cpp
+        test_multiband_two_bands.cpp)
+target_link_libraries(catedyn_tests_multiband PRIVATE catedyn)
+target_include_directories(catedyn_tests_multiband PRIVATE ../examples)
+
+# examples/multiband_tables.h is a program's output, compared where its double arithmetic and its C
+# library are the ones it was printed with, a hosted Linux on x86-64; test_multiband_design.cpp holds
+# the tables to the designers on every leg.
+if(CMAKE_SYSTEM_NAME STREQUAL "Linux" AND CMAKE_SYSTEM_PROCESSOR MATCHES "^(x86_64|AMD64)$" AND NOT CMAKE_CROSSCOMPILING)
+    add_executable(catedyn_print_multiband_tables print_multiband_tables.cpp)
+    target_link_libraries(catedyn_print_multiband_tables PRIVATE catedyn catenae::trap_handler
+                                                                 catenae::test_warnings catenae::contraction)
+    add_test(NAME tables.TheMultibandTablesAreThePrintersOutput
+             COMMAND ${CMAKE_COMMAND} -DPRINTER=$<TARGET_FILE:catedyn_print_multiband_tables>
+                     -DHEADER=${PROJECT_SOURCE_DIR}/examples/multiband_tables.h
+                     -P "${CMAKE_CURRENT_SOURCE_DIR}/compare_printed.cmake")
+endif()
 
 # What must not compile: the carried cases, over catedyn's own fixtures where a case takes a stage
 # with a control, a key or a backing.

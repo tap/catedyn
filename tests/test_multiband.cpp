@@ -1,7 +1,7 @@
 // Copyright 2026 Timothy Place
 //
-// A compressor of two bands, composed from catenae's holders and catedyn's stage and nothing new
-// (catenae's docs/design/breakout.md, E11 and F13): `mix` copies a stereo input to four channels,
+// A compressor of two bands, composed by hand from catenae's holders and catedyn's stage: the reference
+// the multiband compressor is held to (test_multiband_two_bands.cpp). `mix` copies a stereo input to four channels,
 // `parallel` runs a band on each pair, two of the cookbook's sections each way at 1 kHz (a
 // Linkwitz-Riley split of the fourth order) and then a compressor, and `mix` sums the pairs. With
 // the compressors out the split is flat; with them each band sits on its own compressor's curve.

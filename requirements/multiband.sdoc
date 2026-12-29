@@ -1,0 +1,492 @@
+[DOCUMENT]
+TITLE: multiband
+METADATA:
+  COPYRIGHT: Copyright 2026 Timothy Place
+
+[GRAMMAR]
+IMPORT_FROM_FILE: catenae.sgra
+
+[TEXT]
+STATEMENT: >>>
+What the multiband compressor (``include/catedyn/multiband_compressor.h``) and its spec
+(``include/catedyn/multiband_design.h``) promise: catenae's crossover, a compressor a band and the
+bands' sum, one chain made from a ``multiband_compressor_spec`` by ``multiband_compressor_designer``,
+and the two functions that set a band and read every band by a number. Its design is
+``docs/design/multiband.md``. R is a compressor's ratio, and the frequencies in hertz are at 48 kHz.
+<<<
+
+[REQUIREMENT]
+UID: CDY-MULTIBAND-001
+TITLE: The chain's type
+KIND: Promise
+WHEN: >>>
+``multiband_compressor<S, Ch, Bands, Order, Redesign>`` in float or double, ``Order`` 4 and
+``Redesign`` ``redesign::steps`` by default.
+<<<
+THEN: >>>
+It is the type of ``crossover<S, Ch, Bands, Order, Redesign> | each_band<compressor<S, Ch>, ...> |
+band_sum<S, Ch, Bands>``, a compressor a band, and does what that chain written out does, bit for
+bit. It passes catenae's generic checks. ``multiband_compressor_types`` of the same arguments names
+its parts, ``crossover``, ``bands`` (the holder), ``compressor`` and ``chain``, and
+``multiband_compressor_designer``'s ``chain_type`` is the same type.
+<<<
+RATIONALE: >>>
+An alias over a catenae chain carries every contract of the chain, and each part is reached by its
+type. The crossover steps by default, the cheap form: a crossover that never moves pays for no ramp.
+<<<
+
+[REQUIREMENT]
+UID: CDY-MULTIBAND-002
+TITLE: The shapes it takes
+KIND: Promise
+WHEN: The alias or its designer is formed.
+THEN: >>>
+It takes float and double, one channel or more, 2 to 16 bands and order 4 or 8. Any other format, no
+channel, another count of bands, an odd order or one past 16, and an even order that is not 4 or 8
+yet are each refused by one message of catedyn's, asked in that order. In double at order 8 the
+crossover's design passes a stage's 512 bytes from 14 bands, and from 13 where it ramps, which
+catenae's crossover refuses. A stage that takes a key is refused in a band by catenae's holder.
+<<<
+RATIONALE: >>>
+An odd order's bands are not in phase, so a band's gain would turn the phase of the sum. Fixed point
+waits for a crossover and a band sum in Q4.27, and the other even orders for catenae's crossover to
+have them.
+<<<
+
+[REQUIREMENT]
+UID: CDY-MULTIBAND-003
+TITLE: The spec and its default
+KIND: Promise
+WHEN: A ``multiband_compressor_spec<Bands>``.
+THEN: >>>
+It is an aggregate and trivially copyable: ``crossover``, ``Bands - 1`` frequencies in cycles per
+sample, ascending, and ``band``, a ``compressor_spec`` a band, the lowest first.
+``with_crossover()`` takes every crossover, one by its place, or a list of ``Bands`` centres, whose
+crossovers are the geometric means of its neighbours; ``with_band()`` takes a spec a band, one for
+every band, or one band's by its place. The default is a ``compressor_spec{}`` in every band between
+the crossovers of ``crossover_spec{}``, 316 and 3,162 Hz at three bands and 48 kHz, and is made at
+every count of bands. Six numbers in one pair of braces are ambiguous to the compiler, so a band's
+spec is written by its name.
+<<<
+RATIONALE: >>>
+One spec holds what each part's designer is asked for, so a host keeps one value, and a band's knob
+is a copy of it with that band changed.
+<<<
+
+[REQUIREMENT]
+UID: CDY-MULTIBAND-004
+TITLE: A list in braces is whole
+KIND: Promise
+WHEN: ``with_band({...})`` or ``with_crossover({...})`` is given a list in braces.
+THEN: >>>
+It holds a spec for every band, or every crossover, in one pair of braces or two; a shorter or a
+longer one does not compile. One spec in one pair of braces is every band's.
+<<<
+RATIONALE: >>>
+C++ fills a short list with its element's defaults, which would leave the bands past it at a spec
+the caller did not write, and a crossover at 0.
+<<<
+
+[REQUIREMENT]
+UID: CDY-MULTIBAND-005
+TITLE: A place past the last in a spec
+KIND: Promise
+WHEN: ``with_band(b, value)`` or ``with_crossover(s, value)`` is given a place past the last.
+THEN: >>>
+The handler is called with ``check::argument_out_of_range``, and the call is no constant expression.
+<<<
+RATIONALE: >>>
+The place is often a knob's number, known at run time alone.
+<<<
+
+[REQUIREMENT]
+UID: CDY-MULTIBAND-006
+TITLE: The designer and its refusals
+KIND: Promise
+WHEN: ``from_spec(spec)``, or ``from_spec(spec, ramp_frames)`` on the form that ramps.
+THEN: >>>
+It returns the chain made of each part's own designer's output, or the first status: a ramp's
+length, then the crossovers, rounded to S before they are checked, then each band's compressor from
+the lowest. Two crossovers that are one word of S are not ascending, and one above 0.49 of the rate
+is refused. ``refused_band(spec)`` is the lowest band whose compressor is refused, and ``Bands``
+where none is, whatever ``from_spec()`` returned.
+<<<
+RATIONALE: >>>
+A status names no band, and each part's designer already says what it refuses, so the chain adds no
+rule of its own and only an order.
+<<<
+
+[REQUIREMENT]
+UID: CDY-MULTIBAND-007
+TITLE: A chain of designs or of tables
+KIND: Promise
+WHEN: >>>
+``from_designs(split, bands)`` or ``from_table(g, numbers, bands)``, the latter with a ramp's length
+on the form that ramps.
+<<<
+THEN: >>>
+It is a constant expression in either form, and handed the designs or the numbers that
+``from_spec()`` makes it gives the same chain, bit for bit. A table that a part's ``from_table()``
+refuses, or a length past 2^24 frames, is no constant; a design handed to ``from_designs()`` keeps
+the length it holds, and a longer one runs as 2^24.
+<<<
+RATIONALE: >>>
+A chain from a table links no designer, and so no software double on a part without an FPU for it. A
+design is a value its designer checked, so what is made of designs checks nothing again.
+<<<
+
+[REQUIREMENT]
+UID: CDY-MULTIBAND-008
+TITLE: A ramp's length is always written
+KIND: Promise
+WHEN: A chain is made, or its crossover's design set.
+THEN: >>>
+On the form that ramps the length is an argument of ``from_spec()`` and ``from_table()`` and a
+member of the crossover's design, 0 for a jump, and without it nothing compiles; on the form that
+steps a length does not compile. Each is refused by one message that says what to write.
+<<<
+RATIONALE: >>>
+A length left out would be a jump or a guess, and either would be heard only when a crossover moves.
+<<<
+
+[REQUIREMENT]
+UID: CDY-MULTIBAND-009
+TITLE: Its latency, its tails and its rest
+KIND: Promise
+WHEN: The chain made from any spec.
+THEN: >>>
+Its latency and its tails are the crossover's, the compressors and the sum adding none, and it has
+no exact latency. From rest silence leaves as silence. A band that looks ahead is aligned by the
+holder: with a limiter 48 frames ahead in one band and its ceiling not reached, the chain is
+``crossover | band_sum`` 48 frames later, bit for bit.
+<<<
+RATIONALE: >>>
+A compressor writes each frame at the frame it reads, and the holder keeps every band to the latest
+one's time.
+<<<
+
+[REQUIREMENT]
+UID: CDY-MULTIBAND-010
+TITLE: Every band idle
+KIND: Promise
+WHEN: Every band at a ratio of 1 with no make-up.
+THEN: >>>
+The chain is ``crossover | band_sum``, bit for bit: an all-pass, flat in magnitude. Channels
+compressed apart in each band, and mid and side with a matrix either side, are flat the same way,
+the second to rounding, and reduce a channel, or the side, by itself alone.
+<<<
+RATIONALE: >>>
+A gain of exactly 1 leaves each band's bits, so what is heard with nothing reduced is the
+crossover's alone.
+<<<
+
+[REQUIREMENT]
+UID: CDY-MULTIBAND-011
+TITLE: A design set between calls
+KIND: Promise
+WHEN: >>>
+A band's design or the crossover's is set in the chain, by ``catenae::apply_design()`` through the
+chain and its holder.
+<<<
+THEN: >>>
+The configuration is the one made afresh from that spec, and from a reset its output is the same
+bits. On the form that ramps the same holds once the ramp has run out in silence; a length of 0 is
+the static form's step, bit for bit. A band is found in its holder by its place: a type that two
+bands have, a band asked of the chain, and a place past the last do not compile.
+<<<
+RATIONALE: >>>
+The parts are catenae's and are set as any stage of a chain is; the chain keeps no design of its
+own.
+<<<
+
+[REQUIREMENT]
+UID: CDY-MULTIBAND-012
+TITLE: set_band()
+KIND: Promise
+WHEN: ``set_band(chain, b, design)``, b known at run time.
+THEN: >>>
+It gives band b the design, by that stage's own ``set_design()``: the configuration
+``apply_design()`` by the same place makes, bit for bit, with every other band as it was. A band
+past the last calls the handler with ``check::argument_out_of_range`` and sets nothing. It is a
+constant expression where its band is one.
+<<<
+RATIONALE: >>>
+A band is a type in its holder, so a knob's number needs a choice at run time, which a host would
+write for itself.
+<<<
+
+[REQUIREMENT]
+UID: CDY-MULTIBAND-013
+TITLE: reductions()
+KIND: Promise
+WHEN: ``reductions(state)`` or ``reductions<T>(state)``, between calls after a reset.
+THEN: >>>
+It returns every band's ``reduction_db()``, a ``std::array`` with the lowest band first, of
+``double`` where any band's stage is in double and of ``float`` otherwise. The short form takes the
+state of a chain, which names its chain; the told form takes T, a chain or a holder of bands, and
+its state. A state that names no chain does not compile in the short form, whose message says to
+write the other.
+<<<
+RATIONALE: >>>
+A meter a band is what a host draws, and each state holds its reading already, so it costs nothing
+in the run.
+<<<
+
+[REQUIREMENT]
+UID: CDY-MULTIBAND-014
+TITLE: How far both look
+KIND: Promise
+WHEN: A chain that holds bands is given to ``set_band()``, or its state to ``reductions()``.
+THEN: >>>
+Each finds the one holder of bands in it, the alias's or one written by hand, through chains, names
+and chunks around it. In each band it finds the one stage that answers, the band itself or a stage
+of the chain it is, again through names, chunks and chains: the stage whose ``design_type`` is
+exactly the design's type, or the stage that has a reading. What is inside a ``parallel`` or another
+holder is not looked for and not counted; a ``steady`` takes the design of the stage it holds and
+has no reading. Each of these does not compile, in one message of its own: no holder or two; a const
+chain to set; and a band in which no stage answers, or more than one.
+<<<
+RATIONALE: >>>
+A band is often a chain, ``compressor | gain``, and which stage is meant is then clear from the
+design's type or from which one has a reading. Where it is not clear the message says how to reach
+the stage by hand.
+<<<
+
+[REQUIREMENT]
+UID: CDY-MULTIBAND-015
+TITLE: The magnitude stays between the bands' gains
+KIND: Promise
+WHEN: Three bands at gains of 0, -12 and -6 dB, and a tone from 20 Hz to 23 kHz.
+THEN: >>>
+The chain's gain at the tone is no less than the least of the bands' gains and no more than the
+largest, within 0.001 dB.
+<<<
+RATIONALE: >>>
+At an even order the bands are in phase at every frequency, so their sum is a weighted mean of their
+gains.
+<<<
+
+[REQUIREMENT]
+UID: CDY-MULTIBAND-016
+TITLE: A tone at a crossover is reduced less
+KIND: Limit
+WHEN: A tone at a crossover of two bands alike, no third near, above the threshold in each.
+THEN: >>>
+It is reduced less than by one compressor of the same spec, by 6.02 (1 - 1/R) dB of the levels
+heard, at order 4 and at order 8: 3.0 dB at 2:1, 4.5 at 4:1 and 6.0 at an infinite ratio.
+<<<
+RATIONALE: >>>
+Each of the two bands hears the tone 6 dB down, and the two outputs add in phase.
+<<<
+
+[REQUIREMENT]
+UID: CDY-MULTIBAND-017
+TITLE: A tone in many bands is reduced less yet
+KIND: Limit
+WHEN: N bands alike share a tone.
+THEN: >>>
+It is reduced less than by one compressor by up to 20 log10 N (1 - 1/R) dB: at 4:1 with the tone 24
+dB over the threshold by 6.8 dB in the default's six bands and by 10.6 with the six a third of an
+octave apart, whose bound is 11.7.
+<<<
+RATIONALE: >>>
+Each band hears a smaller share of the tone the more bands share it.
+<<<
+
+[REQUIREMENT]
+UID: CDY-MULTIBAND-018
+TITLE: The order narrows a crossover's reach
+KIND: Limit
+WHEN: The middle one of the default's five bands, 1.66 octaves wide, at 4:1.
+THEN: >>>
+A tone at its middle is reduced less than by one compressor at order 8 too: by 0.42, 1.21 and 3.10
+dB at 12, 24 and 36 dB over the threshold, where order 4 has 3.16 and 6.18 at the first two.
+<<<
+RATIONALE: >>>
+A steeper slope leaves the neighbours less of the tone, and a louder tone brings that back over the
+threshold.
+<<<
+
+[REQUIREMENT]
+UID: CDY-MULTIBAND-019
+TITLE: A threshold for the whole is not a band's
+KIND: Limit
+WHEN: One spec, in every band and in one compressor, under the same programme.
+THEN: >>>
+The bands reduce noise less and can reduce a square or a clipped programme more. Pink noise at -18
+dBFS that one default compressor lowers by more than 5 dB reads under 3.5 dB in every one of five
+bands; a square of 1 kHz falls by 1.8 dB more in three bands than through one compressor, and pink
+noise driven 18 dB into a clip by 1.2 dB more in two.
+<<<
+RATIONALE: >>>
+Each band hears its part of the noise alone, and a band of a square can peak higher than the square
+does.
+<<<
+
+[REQUIREMENT]
+UID: CDY-MULTIBAND-020
+TITLE: Bands held to a level do not hold their sum
+KIND: Limit
+WHEN: Three bands each held to a ceiling c, by a compressor at an infinite ratio or by a limiter.
+THEN: >>>
+Their sum passes c, by up to 9.54 dB, 20 log10 3, for held bands; a limiter after the chain holds
+it.
+<<<
+RATIONALE: >>>
+The peaks of the bands can meet, and nothing in the chain hears the sum.
+<<<
+
+[REQUIREMENT]
+UID: CDY-MULTIBAND-021
+TITLE: The input beside the chain nulls
+KIND: Limit
+WHEN: Half the input mixed beside half the chain, every band idle.
+THEN: >>>
+At a frequency near a crossover the two cancel, to more than 100 dB under either. A dry level beside
+the compressor inside each band does not: it is flat within 0.0001 dB, and is what one split gives
+with its bands mixed dry and wet.
+<<<
+RATIONALE: >>>
+The sum is an all-pass and not a delay, so it is half a turn from the input at some frequency.
+<<<
+
+[REQUIREMENT]
+UID: CDY-MULTIBAND-022
+TITLE: A crossover moved under a tone overshoots
+KIND: Limit
+WHEN: >>>
+Three bands at 4:1 reducing a tone by 13.5 dB at order 4, the crossovers moved from 100 Hz and 1 kHz
+to 2 and 12 kHz and back in one design.
+<<<
+THEN: >>>
+The output passes the tone's settled peak by 13 dB up and 16 down in a step, and by 11 and 15 over a
+ramp of 480 frames, which lowers the click by more than 25 dB.
+<<<
+RATIONALE: >>>
+The band the tone enters has not heard it, so it passes until that band has attacked; a ramp cures
+the filters' break alone.
+<<<
+
+[REQUIREMENT]
+UID: CDY-MULTIBAND-023
+TITLE: A far move takes time
+KIND: Limit
+WHEN: A crossover moved far while the bands reduce a tone, at 4:1 and an attack of 480 frames.
+THEN: >>>
+Over 4.3 octaves the output stays within 0.8 dB of the 4.5 dB a tone at a crossover has at rest by a
+design a buffer over 9,600 frames at order 4 and 19,200 at order 8, or by one ramp of 19,200 and of
+48,000. An attack under 480 frames takes as long as 480 does. Over 8.1 octaves the small steps hold
+and one ramp does not, passing the settled peak by 9.9 dB up and 13.9 down.
+<<<
+RATIONALE: >>>
+Each band has to attack as the tone comes to it, and one ramp moves the corner fastest, in octaves,
+where it is low.
+<<<
+
+[REQUIREMENT]
+UID: CDY-MULTIBAND-024
+TITLE: A step from the top is loud
+KIND: Limit
+WHEN: >>>
+Every crossover of three bands at 20 kHz, set to 5 to 50 Hz in a step, under the worst input within
+full scale.
+<<<
+THEN: >>>
+The sum reaches 24 full scales with the bands idle and 11 with them at 4:1 above -24 dB; over a ramp
+of 480 frames it is under 5 idle.
+<<<
+RATIONALE: >>>
+The filters' states are large near the top of the band, and the compressors have not attacked when
+they are let go.
+<<<
+
+[REQUIREMENT]
+UID: CDY-MULTIBAND-025
+TITLE: A band back from its bypass is loud
+KIND: Limit
+WHEN: >>>
+A band bypassed under a tone and given back a design with a make-up, at an attack of 480 frames.
+<<<
+THEN: >>>
+Its design set whole passes the louder of its two states by nearly the make-up, 5.6 dB of 6 and 11.3
+of 12. With the make-up spread evenly in decibels over five attacks, a design a buffer, it passes it
+by less than 0.1 dB, and dips under the quieter state by up to 1.8 dB and 5.0.
+<<<
+RATIONALE: >>>
+The make-up returns with the design and the reduction over the attack.
+<<<
+
+[REQUIREMENT]
+UID: CDY-MULTIBAND-026
+TITLE: A band hears its neighbours
+KIND: Limit
+WHEN: A stage in a band, and a tone past the band's crossover.
+THEN: >>>
+At order 4 a tone two octaves past the crossover is heard 48 dB down. A gate at -50 dB in the low
+band is opened by such a tone at -12 dB there and not at -30, nor at order 8.
+<<<
+RATIONALE: >>>
+The crossover's slope is 24 dB an octave at order 4 and 48 at order 8.
+<<<
+
+[REQUIREMENT]
+UID: CDY-MULTIBAND-027
+TITLE: Readings beside a band that looks ahead
+KIND: Limit
+WHEN: ``reductions()`` in a multiband with a stage in one band that looks ahead.
+THEN: >>>
+Each reading is of the frame its own band wrote last, within 0.0001 dB of that band's gain, and the
+other bands' frames leave the chain that many frames later: beside a limiter 48 frames ahead a
+gate's reading stands more than a decibel from the chain's last frame. The alias has no such band.
+<<<
+RATIONALE: >>>
+The holder keeps the other bands' output back, and a reading is what a state holds, with none added
+to wait beside it.
+<<<
+
+[REQUIREMENT]
+UID: CDY-MULTIBAND-028
+TITLE: Its latency is nominal and its tail leaves a make-up out
+KIND: Limit
+WHEN: The chain's latency, and what follows its practical tail.
+THEN: >>>
+The latency has a deviation about as large as itself, more than 0.9 of it at the default's
+crossovers and at 1 kHz, and more than 10 times it with a crossover at 20 kHz. What follows the
+practical tail is under -120 dB for full scale at three idle bands; the tail does not count a
+make-up, and with 36 dB of it in the low band of two it is heard above -120 dB.
+<<<
+RATIONALE: >>>
+The crossover is an all-pass, whose delay varies over the band, and its designer does not know the
+bands' gains.
+<<<
+
+[REQUIREMENT]
+UID: CDY-MULTIBAND-029
+TITLE: A sample that is not finite
+KIND: Limit
+WHEN: A sample that is a NaN or an infinity enters one channel, with three bands.
+THEN: >>>
+Every band of that channel, and its sum, is not finite until a reset; the other channel stays
+finite. After a reset the chain is what it was.
+<<<
+RATIONALE: >>>
+The crossover's filters are recursive and hold what entered them. ``sanitize`` ahead of the chain
+prevents it.
+<<<
+
+[REQUIREMENT]
+UID: CDY-MULTIBAND-030
+TITLE: An infinity at two bands
+KIND: Limit
+WHEN: >>>
+An infinite sample enters one channel of two bands linked, with a ratio above 1 and an attack or a
+release.
+<<<
+THEN: >>>
+The low band's reduction is infinite until a reset, on every channel, so the other channel loses
+that band. With three bands the other channel keeps its level within 1 dB.
+<<<
+RATIONALE: >>>
+The low band of two is the one whose filter passes an infinity on as one, and a one-pole of decibels
+never leaves it; past it the filters make it a NaN, which the detector does not hear.
+<<<
