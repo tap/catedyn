@@ -97,8 +97,11 @@ endforeach()
 catedyn_add_icount(multiband_3_f32 icount/multiband_main.cpp DEFINITIONS CATEDYN_MULTIBAND_BANDS=3)
 catedyn_add_icount(multiband_5_f32 icount/multiband_main.cpp DEFINITIONS CATEDYN_MULTIBAND_BANDS=5)
 catedyn_add_icount(callmax_design_multiband icount/multiband_design_main.cpp)
-# The designer's row unwraps a design made at run time, and Hexagon's clang keeps the check out of line.
-target_link_libraries(catedyn_icount_callmax_design_multiband PRIVATE catenae::trap_handler)
+# The designer unwraps the designs it makes, so its row links the check's handler; the chains' rows link it
+# too, where a compiler keeps the chain's checks out of line.
+foreach(_row IN ITEMS multiband_3_f32 multiband_5_f32 callmax_design_multiband)
+    target_link_libraries(catedyn_icount_${_row} PRIVATE catenae::trap_handler)
+endforeach()
 
 # --- The size and stack probes -----------------------------------------------------------
 # catedyn_probe_<set> (sizes, from its map) and catedyn_stack_<set> (the stack painted and bounded),
@@ -136,6 +139,9 @@ catedyn_add_probe(broadcast probe/broadcast_probe.cpp)
 catedyn_add_probe(multiband probe/multiband_probe.cpp)
 catedyn_add_probe(designers probe/designers_probe.cpp)
 catedyn_add_probe(designers_fixed probe/designers_fixed_probe.cpp)
+# The multiband compressor's designer unwraps the designs it makes, so its probe links the check's handler.
+target_link_libraries(catedyn_probe_designers PRIVATE catenae::trap_handler)
+target_link_libraries(catedyn_stack_designers PRIVATE catenae::trap_handler)
 
 # --- The link-stage gate -----------------------------------------------------------------
 # catenae's scripts/link_gate.py over each probe of a stage whose designs are tables: an image of

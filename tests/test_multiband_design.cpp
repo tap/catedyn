@@ -444,10 +444,10 @@ namespace {
     // @relation(CDY-MULTIBAND-007, scope=function)
     TEST(multiband_design, AChainOfDesignsOrOfNumbersIsWhatItsSpecMakes) {
         const auto agrees = [](auto form, auto number) {
-            using S                                     = decltype(number);
+            using sample                                = decltype(number);
             constexpr redesign k_form                   = decltype(form)::value;
-            using designer                              = multiband_compressor_designer<S, 2, 3, 4, k_form>;
-            using types                                 = multiband_compressor_types<S, 2, 3, 4, k_form>;
+            using designer                              = multiband_compressor_designer<sample, 2, 3, 4, k_form>;
+            using types                                 = multiband_compressor_types<sample, 2, 3, 4, k_form>;
             const auto                            spec  = busy<3>();
             const auto                            made  = made_of<designer>(spec).value();
             const auto&                           split = catenae::stage<typename types::crossover>(made).design();
@@ -455,7 +455,7 @@ namespace {
                                                          designer::band_design::from_spec(spec.band[1]).value(),
                                                          designer::band_design::from_spec(spec.band[2]).value()}};
             const typename designer::band_numbers numbers{{bands[0].numbers(), bands[1].numbers(), bands[2].numbers()}};
-            const auto                            in   = noise<S>(1500, 2);
+            const auto                            in   = noise<sample>(1500, 2);
             const auto                            said = run_to_the_end(made, in, 3, 300);
             EXPECT_TRUE(same_bits(run_to_the_end(designer::from_designs(split, bands), in, 3, 300), said));
             if constexpr (k_form == redesign::ramps) {

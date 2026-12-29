@@ -13,6 +13,7 @@
 #include <cstdio>
 #include <limits>
 #include <memory>
+#include <string>
 #include <type_traits>
 #include <utility>
 #include <vector>
@@ -39,9 +40,9 @@ namespace {
     /// A tone's settled gain through a chain, dB: by its peak, the tone 0.03 % off its name.
     template <typename Chain>
     double gain(const Chain& chain, double hz, double peak_db) {
-        using S = typename Chain::input_port::value_type;
+        using sample = typename Chain::input_port::value_type;
         player<Chain> p(chain);
-        const auto    out = p.run(tone<S>(1.0003 * hz, level(peak_db), 33600));
+        const auto    out = p.run(tone<sample>(1.0003 * hz, level(peak_db), 33600));
         return db(peak(out, 24000)) - peak_db;
     }
 
@@ -57,14 +58,15 @@ namespace {
     // 6.02 (1 - 1/R).
     // @relation(CDY-MULTIBAND-016, scope=function)
     TYPED_TEST(multiband_limits, ToneAtACrossoverIsReducedLess) {
-        using S = TypeParam;
+        using sample = TypeParam;
         for (const double ratio : {2.0, 4.0, static_cast<double>(HUGE_VALF)}) {
             const auto   each = k_hard.with_ratio(ratio);
-            const double one  = gain(catenae::chain(catedyn::compressor<S, 1>::from_spec(each).value()), 250.0, -12.0);
-            const double four = gain(of<S, 3, 4>::make(k_wide.with_band(each)), 250.0, -12.0) - one;
-            const double last = gain(of<S, 3, 8>::make(k_wide.with_band(each)), 250.0, -12.0) - one;
+            const double one =
+                gain(catenae::chain(catedyn::compressor<sample, 1>::from_spec(each).value()), 250.0, -12.0);
+            const double four = gain(of<sample, 3, 4>::make(k_wide.with_band(each)), 250.0, -12.0) - one;
+            const double last = gain(of<sample, 3, 8>::make(k_wide.with_band(each)), 250.0, -12.0) - one;
             const double said = 6.0206 * (1.0 - 1.0 / ratio);
-            report<S>("crossover_less_reduced_lr4_db", four);
+            report<sample>("crossover_less_reduced_lr4_db", four);
             EXPECT_NEAR(four, said, 0.1);
             EXPECT_NEAR(last, said, 0.1);
         }
@@ -75,20 +77,20 @@ namespace {
     // the bound.
     // @relation(CDY-MULTIBAND-017, scope=function)
     TYPED_TEST(multiband_limits, ToneInManyBandsIsReducedLessYet) {
-        using S         = TypeParam;
+        using sample    = TypeParam;
         const auto each = compressor_spec{}.with_threshold_db(-36.0);
         const auto less = [&](const multiband_compressor_spec<6>& at) {
             const auto   spec = at.with_band(each);
             const double hz   = sweep<6, 4>(spec, -12.0).hz;
-            return gain(of<S, 6, 4>::make(spec), hz, -12.0)
-                   - gain(catenae::chain(catedyn::compressor<S, 1>::from_spec(each).value()), hz, -12.0);
+            return gain(of<sample, 6, 4>::make(spec), hz, -12.0)
+                   - gain(catenae::chain(catedyn::compressor<sample, 1>::from_spec(each).value()), hz, -12.0);
         };
         const double third = std::exp2(1.0 / 3.0);
         const double plain = less({});
         const double close = less(multiband_compressor_spec<6>{}.with_crossover(
             cycles<5>({1000.0 / third / third, 1000.0 / third, 1000.0, 1000.0 * third, 1000.0 * third * third})));
-        report<S>("six_default_bands_less_reduced_db", plain);
-        report<S>("six_bands_a_third_apart_less_reduced_db", close);
+        report<sample>("six_default_bands_less_reduced_db", plain);
+        report<sample>("six_bands_a_third_apart_less_reduced_db", close);
         EXPECT_GT(plain, 6.0);
         EXPECT_GT(close, 10.0);
         EXPECT_LE(close, most_less(6, 4.0) + 0.05);
@@ -97,11 +99,11 @@ namespace {
     // Bands at unlike gains: the magnitude never leaves them.
     // @relation(CDY-MULTIBAND-015, scope=function)
     TYPED_TEST(multiband_limits, UnlikeBandsStayBetweenTheirGains) {
-        using S          = TypeParam;
+        using sample     = TypeParam;
         const auto idle  = compressor_spec{}.with_ratio(1.0);
-        const auto h     = impulse(of<S, 3, 4>::make(k_wide.with_band(0, idle.with_makeup_db(-6.0))
-                                                         .with_band(1, idle)
-                                                         .with_band(2, idle.with_makeup_db(-12.0))),
+        const auto h     = impulse(of<sample, 3, 4>::make(k_wide.with_band(0, idle.with_makeup_db(-6.0))
+                                                              .with_band(1, idle)
+                                                              .with_band(2, idle.with_makeup_db(-12.0))),
                                    16384);
         double     least = 1e9;
         double     most  = -1e9;
@@ -110,8 +112,8 @@ namespace {
             least          = std::min(least, g);
             most           = std::max(most, g);
         }
-        report<S>("unlike_least_db", least);
-        report<S>("unlike_most_db", most);
+        report<sample>("unlike_least_db", least);
+        report<sample>("unlike_most_db", most);
         EXPECT_GE(least, -12.0 - 1e-3);
         EXPECT_LE(most, 1e-3);
     }
@@ -120,31 +122,32 @@ namespace {
     // compressor.
     // @relation(CDY-MULTIBAND-020, scope=function)
     TYPED_TEST(multiband_limits, HeldBandsDoNotHoldTheirSum) {
-        using S                     = TypeParam;
+        using sample                = TypeParam;
         constexpr std::size_t bands = 3;
         const double          c     = -30.0;
-        const auto limit = catedyn::limiter<S, 1, 48>::from_spec(catedyn::limiter_spec{}.with_threshold_db(c)).value();
+        const auto            limit =
+            catedyn::limiter<sample, 1, 48>::from_spec(catedyn::limiter_spec{}.with_threshold_db(c)).value();
         const multiband_compressor_spec<bands> spec{};
-        const auto     held = catenae::multiband_of(split_of<S, 1, bands, 4>(spec), limit, limit, limit);
-        const auto     safe = held | limit;
-        std::vector<S> in(24000);
+        const auto          held = catenae::multiband_of(split_of<sample, 1, bands, 4>(spec), limit, limit, limit);
+        const auto          safe = held | limit;
+        std::vector<sample> in(24000);
         for (const double hz : centres<bands>(spec)) {
-            const auto one = tone<S>(hz, 1.0 / 3.0, in.size());
+            const auto one = tone<sample>(hz, 1.0 / 3.0, in.size());
             for (std::size_t f = 0; f < in.size(); ++f) {
                 in[f] += one[f];
             }
         }
         const double over  = db(peak(player<std::remove_const_t<decltype(held)>>(held).run(in), 9600)) - c;
         const double after = db(peak(player<std::remove_const_t<decltype(safe)>>(safe).run(in))) - c;
-        report<S>("held_bands_sum_over_db", over);
-        report<S>("limited_sum_over_db", after);
+        report<sample>("held_bands_sum_over_db", over);
+        report<sample>("limited_sum_over_db", after);
         const auto   flat  = compressor_spec{}.with_threshold_db(c).with_ratio(HUGE_VAL).with_attack_frames(48.0);
-        const auto   comp  = of<S, bands>::make(spec.with_band(flat));
+        const auto   comp  = of<sample, bands>::make(spec.with_band(flat));
         const auto   whole = comp | limit;
         const double loose = db(peak(player<std::remove_const_t<decltype(comp)>>(comp).run(in), 9600)) - c;
         const double tight = db(peak(player<std::remove_const_t<decltype(whole)>>(whole).run(in))) - c;
-        report<S>("compressed_bands_sum_over_db", loose);
-        report<S>("compressed_and_limited_over_db", tight);
+        report<sample>("compressed_bands_sum_over_db", loose);
+        report<sample>("compressed_and_limited_over_db", tight);
         EXPECT_GT(loose, 9.0);
         EXPECT_LE(tight, 1e-3);
         EXPECT_GT(over, 9.0);
@@ -155,45 +158,56 @@ namespace {
     // Half the input beside half the compressor nulls; a dry gain inside each band does not.
     // @relation(CDY-MULTIBAND-021, scope=function)
     TYPED_TEST(multiband_limits, DryPathBesideNullsAndInsideDoesNot) {
-        using S             = TypeParam;
-        const auto   idle   = compressor_spec{}.with_ratio(1.0);
-        const auto   spec   = multiband_compressor_spec<2>{}.with_band(idle);
-        const auto   comp   = catedyn::compressor<S, 1>::from_spec(idle).value();
-        const auto   beside = dry_beside<S, 1>(of<S, 2, 4>::make(spec), 0.5, 0.5);
-        const auto   inside = catenae::multiband_of(split_of<S, 1, 2, 4>(spec), with_dry<S, 1>(comp, 0.5, 0.5),
-                                                    with_dry<S, 1>(comp, 0.5, 0.5));
-        const double null   = db(std::abs(response(impulse(beside, 16384), 1000.0)));
-        const auto   h      = impulse(inside, 16384);
-        double       off    = 0.0;
+        using sample      = TypeParam;
+        const auto idle   = compressor_spec{}.with_ratio(1.0);
+        const auto spec   = multiband_compressor_spec<2>{}.with_band(idle);
+        const auto comp   = catedyn::compressor<sample, 1>::from_spec(idle).value();
+        const auto beside = dry_beside<sample, 1>(of<sample, 2, 4>::make(spec), 0.5, 0.5);
+        const auto inside = catenae::multiband_of(split_of<sample, 1, 2, 4>(spec), with_dry<sample, 1>(comp, 0.5, 0.5),
+                                                  with_dry<sample, 1>(comp, 0.5, 0.5));
+        const double null = db(std::abs(response(impulse(beside, 16384), 1000.0)));
+        const auto   h    = impulse(inside, 16384);
+        double       off  = 0.0;
         for (double hz = 20.0; hz < 23000.0; hz *= std::exp2(1.0 / 6.0)) {
             off = std::max(off, std::fabs(db(std::abs(response(h, hz)))));
         }
-        report<S>("dry_beside_null_db", null);
-        report<S>("dry_inside_off_flat_db", off);
+        report<sample>("dry_beside_null_db", null);
+        report<sample>("dry_inside_off_flat_db", off);
         EXPECT_LT(null, -100.0);
         EXPECT_LT(off, 1e-4);
     }
+
+    /// One direction of the move below: the tones it is measured under, Hz, and what is heard over the louder rest, dB.
+    struct moved_way {
+        bool   up;
+        double ramp_hz;        ///< idle, ramped
+        double step_hz;        ///< compressing, stepped
+        double worked_ramp_hz; ///< compressing, ramped
+        double idle_under;
+        double step;
+        double ramp_past;
+    };
 
     // A crossover moved under a tone while the bands compress: the band it enters has not heard it. Each
     // tone is the one the design's far move is worst at, over four places in its cycle. What the ramp
     // does take away is the click, the tone itself taken out, while they compress as well.
     // @relation(CDY-MULTIBAND-022, scope=function)
     TYPED_TEST(multiband_limits, MovedCrossoverOvershootsAsTheBandsAttack) {
-        using S          = TypeParam;
-        using built      = of<S, 3, 4, redesign::ramps>;
+        using sample     = TypeParam;
+        using built      = of<sample, 3, 4, redesign::ramps>;
         using split      = typename built::types::crossover;
         double     click = 0.0;
         const auto over  = [&](bool up, double ratio, std::uint32_t ramp, double hz) {
             const auto spec  = multiband_compressor_spec<3>{}.with_band(k_hard.with_ratio(ratio));
             const auto low   = spec.with_crossover(cycles<2>({100.0, 1000.0}));
             const auto high  = spec.with_crossover(cycles<2>({2000.0, 12000.0}));
-            const auto goal  = (up ? high : low).template crossovers_in<S>();
+            const auto goal  = (up ? high : low).template crossovers_in<sample>();
             const auto first = built::designer::from_spec(up ? low : high, ramp).value();
             double     most  = -1e9;
             click            = -1e9;
             for (int turn = 0; turn < 4; ++turn) {
                 player<typename built::chain> p(first);
-                const auto   out  = p.run(tone<S>(hz, 0.5, 72000, 1, turn / 8.0), 64, [&](std::size_t f) {
+                const auto   out  = p.run(tone<sample>(hz, 0.5, 72000, 1, turn / 8.0), 64, [&](std::size_t f) {
                     if (f == 24000) {
                         catenae::apply_design<split>(p.chain, split::design_type::from_spec(goal, ramp).value());
                     }
@@ -204,40 +218,42 @@ namespace {
             }
             return most;
         };
-        for (const bool up : {true, false}) {
-            const double idle   = over(up, 1.0, 480, up ? 66.0 : 378.0);
-            const double step   = over(up, 4.0, 0, up ? 4594.0 : 5896.0);
+        const auto hears = [&](const moved_way& way) {
+            const double idle   = over(way.up, 1.0, 480, way.ramp_hz);
+            const double step   = over(way.up, 4.0, 0, way.step_hz);
             const double broken = click;
-            const double ramp   = over(up, 4.0, 480, up ? 295.0 : 378.0);
-            static_cast<void>(over(up, 4.0, 480, up ? 4594.0 : 5896.0));
-            const double smooth = click;
-            report<S>(up ? "moved_up_idle_ramp_db" : "moved_down_idle_ramp_db", idle);
-            report<S>(up ? "moved_up_step_db" : "moved_down_step_db", step);
-            report<S>(up ? "moved_up_ramp_480_db" : "moved_down_ramp_480_db", ramp);
-            report<S>(up ? "moved_up_step_click_db" : "moved_down_step_click_db", broken);
-            report<S>(up ? "moved_up_ramp_480_click_db" : "moved_down_ramp_480_click_db", smooth);
-            EXPECT_LT(idle, up ? 1.0 : 6.0);
-            EXPECT_GT(step, up ? 13.0 : 15.5);
-            EXPECT_LT(step, up ? 14.0 : 16.5);
-            EXPECT_GT(ramp, up ? 10.0 : 14.0); // a ramp does not take it away
+            const double ramp   = over(way.up, 4.0, 480, way.worked_ramp_hz);
+            static_cast<void>(over(way.up, 4.0, 480, way.step_hz));
+            const double      smooth = click;
+            const std::string named  = way.up ? "moved_up_" : "moved_down_";
+            report<sample>((named + "idle_ramp_db").c_str(), idle);
+            report<sample>((named + "step_db").c_str(), step);
+            report<sample>((named + "ramp_480_db").c_str(), ramp);
+            report<sample>((named + "step_click_db").c_str(), broken);
+            report<sample>((named + "ramp_480_click_db").c_str(), smooth);
+            EXPECT_LT(idle, way.idle_under);
+            EXPECT_NEAR(step, way.step, 0.5);
+            EXPECT_GT(ramp, way.ramp_past); // a ramp does not take it away
             EXPECT_LT(ramp, step);
             EXPECT_GT(broken, 0.0);
             EXPECT_GT(broken - smooth, 25.0);
             EXPECT_LT(smooth, -15.0); // and does take the jump away
-        }
+        };
+        hears({true, 66.0, 4594.0, 295.0, 1.0, 13.3, 10.0});
+        hears({false, 378.0, 5896.0, 378.0, 6.0, 15.91, 14.0});
     }
 
     // A gate in a band hears its neighbours' skirts: a tone two octaves over the crossover holds it open.
     // @relation(CDY-MULTIBAND-026, scope=function)
     TYPED_TEST(multiband_limits, GateInABandHearsItsNeighbours) {
-        using S         = TypeParam;
-        const auto gate = catedyn::gate<S, 1>::from_spec(catedyn::gate_spec{}).value();
-        const auto idle = catedyn::compressor<S, 1>::from_spec(compressor_spec{}.with_ratio(1.0)).value();
+        using sample    = TypeParam;
+        const auto gate = catedyn::gate<sample, 1>::from_spec(catedyn::gate_spec{}).value();
+        const auto idle = catedyn::compressor<sample, 1>::from_spec(compressor_spec{}.with_ratio(1.0)).value();
         const auto open = [&](auto split, double tone_db) {
             const auto c   = catenae::multiband_of(split, gate, idle, idle);
             using chain    = std::remove_const_t<decltype(c)>;
-            auto       in  = tone<S>(50.0, level(-60.0), 36000);
-            const auto two = tone<S>(1000.0, level(tone_db), in.size());
+            auto       in  = tone<sample>(50.0, level(-60.0), 36000);
+            const auto two = tone<sample>(1000.0, level(tone_db), in.size());
             for (std::size_t f = 0; f < in.size(); ++f) {
                 in[f] += two[f];
             }
@@ -247,22 +263,22 @@ namespace {
             return decltype(gate)::is_open(bands::template stage_state<0>(chain::template stage_state<1>(p.state())));
         };
         const double skirt =
-            db(std::abs(response(impulse(catenae::chain(split_of<S, 1, 3, 4>(k_wide)), 16384, 0), 1000.0)));
-        report<S>("skirt_two_octaves_past_db", skirt);
+            db(std::abs(response(impulse(catenae::chain(split_of<sample, 1, 3, 4>(k_wide)), 16384, 0), 1000.0)));
+        report<sample>("skirt_two_octaves_past_db", skirt);
         EXPECT_NEAR(skirt, -48.2, 0.2);
-        EXPECT_FALSE(open(split_of<S, 1, 3, 4>(k_wide), -30.0));
-        EXPECT_TRUE(open(split_of<S, 1, 3, 4>(k_wide), -12.0));
-        EXPECT_FALSE(open(split_of<S, 1, 3, 8>(k_wide), -12.0));
+        EXPECT_FALSE(open(split_of<sample, 1, 3, 4>(k_wide), -30.0));
+        EXPECT_TRUE(open(split_of<sample, 1, 3, 4>(k_wide), -12.0));
+        EXPECT_FALSE(open(split_of<sample, 1, 3, 8>(k_wide), -12.0));
     }
 
     // Each band's reading is the gain of the frame it wrote last, a gate's among them; beside a band that looks
     // ahead the others' is of a frame the holder has not let out yet.
     // @relation(CDY-MULTIBAND-013, CDY-MULTIBAND-027, scope=function)
     TYPED_TEST(multiband_limits, AReadingIsOfTheFrameItsBandWroteLast) {
-        using S            = TypeParam;
-        const double bound = std::is_same<S, float>::value ? 2e-5 : 1e-11;
-        const auto   level = readings_beside<S, 0>(24000);
-        const auto   ahead = readings_beside<S, 48>(24000);
+        using sample       = TypeParam;
+        const double bound = std::is_same<sample, float>::value ? 2e-5 : 1e-11;
+        const auto   level = readings_beside<sample, 0>(24000);
+        const auto   ahead = readings_beside<sample, 48>(24000);
         for (std::size_t b = 0; b < 4; ++b) {
             EXPECT_GT(level[b].calls, 300u);
             EXPECT_GT(level[b].most, 10.0) << "band " << b << " reduces";
@@ -272,9 +288,9 @@ namespace {
         }
         EXPECT_GT(ahead[0].now, 1.0) << "the gate's reading is ahead of what the chain wrote";
         EXPECT_LT(ahead[3].now, bound) << "the limiter's is of what it wrote";
-        report<S>("the_gate_s_reading_in_its_band_at_most_dB", level[0].most);
-        report<S>("and_its_furthest_from_the_last_frame_s_gain_dB", level[0].own);
-        report<S>("beside_a_limiter_48_ahead_from_the_frame_the_chain_wrote_dB", ahead[0].now);
+        report<sample>("the_gate_s_reading_in_its_band_at_most_dB", level[0].most);
+        report<sample>("and_its_furthest_from_the_last_frame_s_gain_dB", level[0].own);
+        report<sample>("beside_a_limiter_48_ahead_from_the_frame_the_chain_wrote_dB", ahead[0].now);
     }
 
     // A band hears its own band's level: one wideband threshold in every band reduces noise less than one compressor
@@ -282,7 +298,7 @@ namespace {
     // buffer at a time: a second of either in `double` is a third of the M55's heap.
     // @relation(CDY-MULTIBAND-019, scope=function)
     TYPED_TEST(multiband_limits, WidebandThresholdReducesNoiseLessAndASquareMore) {
-        using S = TypeParam;
+        using sample = TypeParam;
         // The noise is what its header says it is, 18 dB under full scale.
         pink_into_a_clip pink(0.0, 1e9);
         double           sum = 0.0;
@@ -291,22 +307,22 @@ namespace {
             sum += x * x;
         }
         EXPECT_NEAR(10.0 * std::log10(sum / 96000.0), -18.0, 1e-6);
-        const auto noisy = beside_one<S, 5, 4>({}, {}, pink_into_a_clip(0.0, 1e9), 96000);
-        report<S>("pink_one_compressor_reads_db", noisy.one);
-        report<S>("pink_most_of_five_db", noisy.band);
+        const auto noisy = beside_one<sample, 5, 4>({}, {}, pink_into_a_clip(0.0, 1e9), 96000);
+        report<sample>("pink_one_compressor_reads_db", noisy.one);
+        report<sample>("pink_most_of_five_db", noisy.band);
         EXPECT_GT(noisy.one, 5.0);
         EXPECT_LT(noisy.band, 3.5);
         EXPECT_GT(noisy.lower - noisy.lower_all, 4.0);
 
-        const auto square = beside_one<S, 3, 4>({}, {}, square_at(1000.0, 0.9), 48000);
-        report<S>("square_one_compressor_reads_db", square.one);
-        report<S>("square_most_of_three_db", square.band);
-        report<S>("square_falls_more_with_three_bands_db", square.lower_all - square.lower);
+        const auto square = beside_one<sample, 3, 4>({}, {}, square_at(1000.0, 0.9), 48000);
+        report<sample>("square_one_compressor_reads_db", square.one);
+        report<sample>("square_most_of_three_db", square.band);
+        report<sample>("square_falls_more_with_three_bands_db", square.lower_all - square.lower);
         EXPECT_GT(square.band - square.one, 2.0);
         EXPECT_GT(square.lower_all - square.lower, 1.5);
 
-        const auto pushed = beside_one<S, 2, 4>({}, {}, pink_into_a_clip(18.0, 0.5), 96000);
-        report<S>("clipped_pink_falls_more_with_two_bands_db", pushed.lower_all - pushed.lower);
+        const auto pushed = beside_one<sample, 2, 4>({}, {}, pink_into_a_clip(18.0, 0.5), 96000);
+        report<sample>("clipped_pink_falls_more_with_two_bands_db", pushed.lower_all - pushed.lower);
         EXPECT_GT(pushed.lower_all - pushed.lower, 0.8);
     }
 
@@ -314,12 +330,12 @@ namespace {
     // wide, LR8 is near one compressor 12 dB over the threshold and 3 dB from it 36 dB over.
     // @relation(CDY-MULTIBAND-018, scope=function)
     TYPED_TEST(multiband_limits, TheOrderNarrowsACrossoversReachByTheTonesLevel) {
-        using S            = TypeParam;
+        using sample       = TypeParam;
         const auto   five  = multiband_compressor_spec<5>{}.with_band(compressor_spec{}.with_threshold_db(-40.0));
         const double hz    = centres<5>(five)[2];
-        const auto   one   = catenae::chain(catedyn::compressor<S, 1>::from_spec(five.band[0]).value());
-        const auto   wide  = of<S, 5, 4>::make(five);
-        const auto   steep = of<S, 5, 8>::make(five);
+        const auto   one   = catenae::chain(catedyn::compressor<sample, 1>::from_spec(five.band[0]).value());
+        const auto   wide  = of<sample, 5, 4>::make(five);
+        const auto   steep = of<sample, 5, 8>::make(five);
         std::array<double, 3> four{};
         std::array<double, 3> eight{};
         for (std::size_t i = 0; i < 3; ++i) {
@@ -328,11 +344,11 @@ namespace {
             four[i]            = gain(wide, hz, at) - alone;
             eight[i]           = gain(steep, hz, at) - alone;
         }
-        report<S>("mid_band_lr4_12_over_less_by_db", four[0]);
-        report<S>("mid_band_lr4_24_over_less_by_db", four[1]);
-        report<S>("mid_band_lr8_12_over_less_by_db", eight[0]);
-        report<S>("mid_band_lr8_24_over_less_by_db", eight[1]);
-        report<S>("mid_band_lr8_36_over_less_by_db", eight[2]);
+        report<sample>("mid_band_lr4_12_over_less_by_db", four[0]);
+        report<sample>("mid_band_lr4_24_over_less_by_db", four[1]);
+        report<sample>("mid_band_lr8_12_over_less_by_db", eight[0]);
+        report<sample>("mid_band_lr8_24_over_less_by_db", eight[1]);
+        report<sample>("mid_band_lr8_36_over_less_by_db", eight[2]);
         EXPECT_NEAR(four[0], 3.16, 0.1);
         EXPECT_NEAR(four[1], 6.18, 0.1);
         EXPECT_NEAR(eight[0], 0.42, 0.1);
@@ -344,28 +360,29 @@ namespace {
     // make-up past the room the order leaves is heard after it, by the input that leaves the most.
     // @relation(CDY-MULTIBAND-009, CDY-MULTIBAND-028, scope=function)
     TYPED_TEST(multiband_limits, PracticalFlushIsLongEnough) {
-        using S                                       = TypeParam;
+        using sample                                  = TypeParam;
         const auto                               each = compressor_spec{}.with_threshold_db(-40.0);
-        const auto                               c    = of<S, 3>::make(k_wide.with_band(each));
+        const auto                               c    = of<sample, 3>::make(k_wide.with_band(each));
         player<std::remove_const_t<decltype(c)>> p(c);
-        static_cast<void>(p.run(noise<S>(1.0, 24000)));
+        static_cast<void>(p.run(noise<sample>(1.0, 24000)));
         const auto   frames = static_cast<std::size_t>(p.chain.flush_remaining(p.state(), catenae::tail::practical));
-        const auto   out    = p.run(std::vector<S>(frames + 9600));
+        const auto   out    = p.run(std::vector<sample>(frames + 9600));
         const double left   = db(std::max(peak(out, frames), 1e-300));
-        report<S>("left_after_practical_dbfs", left);
+        report<sample>("left_after_practical_dbfs", left);
         EXPECT_LT(left, -120.0);
         EXPECT_FALSE(decltype(c)::has_exact_latency);
         const double part = static_cast<double>(c.latency().deviation) / static_cast<double>(c.latency().nominal);
-        report<S>("deviation_of_nominal", part);
+        report<sample>("deviation_of_nominal", part);
         EXPECT_GT(part, 0.9);
         EXPECT_LE(part, 1.0);
         const auto at = [](double hz) {
-            const auto l = of<S, 2>::make(multiband_compressor_spec<2>{}.with_crossover(cycles<1>({hz}))).latency();
+            const auto l =
+                of<sample, 2>::make(multiband_compressor_spec<2>{}.with_crossover(cycles<1>({hz}))).latency();
             return static_cast<double>(l.deviation) / static_cast<double>(l.nominal);
         };
-        report<S>("deviation_of_nominal_at_1_khz", at(1000.0));
-        report<S>("deviation_of_nominal_at_10_khz", at(10000.0));
-        report<S>("deviation_of_nominal_at_20_khz", at(20000.0));
+        report<sample>("deviation_of_nominal_at_1_khz", at(1000.0));
+        report<sample>("deviation_of_nominal_at_10_khz", at(10000.0));
+        report<sample>("deviation_of_nominal_at_20_khz", at(20000.0));
         EXPECT_NEAR(at(1000.0), 1.0, 0.02);
         EXPECT_LT(at(10000.0), 0.7);
         EXPECT_GT(at(20000.0), 10.0);
@@ -373,16 +390,17 @@ namespace {
         // Two bands and 36 dB of make-up in the low one, where most of what is left would cancel in the sum.
         const auto flat = compressor_spec{}.with_ratio(1.0);
         const auto raised =
-            of<S, 2>::make(multiband_compressor_spec<2>{}.with_band(flat).with_band(0, flat.with_makeup_db(36.0)));
-        const auto     until = static_cast<std::size_t>(raised.practical_tail_frames());
-        const auto     h     = impulse(raised, until + 4800);
-        std::vector<S> loud(h.size());
+            of<sample, 2>::make(multiband_compressor_spec<2>{}.with_band(flat).with_band(0, flat.with_makeup_db(36.0)));
+        const auto          until = static_cast<std::size_t>(raised.practical_tail_frames());
+        const auto          h     = impulse(raised, until + 4800);
+        std::vector<sample> loud(h.size());
         for (std::size_t f = until; f < h.size(); ++f) {
-            loud[h.size() - 1 - f] = h[f] < 0.0 ? S(-1) : S(1); // full scale, each frame the sign it is heard at
+            loud[h.size() - 1 - f] =
+                h[f] < 0.0 ? sample(-1) : sample(1); // full scale, each frame the sign it is heard at
         }
         player<std::remove_const_t<decltype(raised)>> q(raised);
         const double                                  made_up = db(peak(q.run(loud), loud.size() - 1));
-        report<S>("made_up_36_db_after_practical_dbfs", made_up);
+        report<sample>("made_up_36_db_after_practical_dbfs", made_up);
         EXPECT_GT(made_up, -120.0);
         EXPECT_LT(made_up, -100.0);
     }
@@ -391,11 +409,11 @@ namespace {
     // audio.
     // @relation(CDY-MULTIBAND-029, scope=function)
     TYPED_TEST(multiband_limits, NotFiniteReachesEveryBandOfItsChannel) {
-        using S     = TypeParam;
-        using built = of<S, 3, 4, redesign::steps, 2>;
-        for (const S bad : {std::numeric_limits<S>::quiet_NaN(), std::numeric_limits<S>::infinity()}) {
-            const auto cross = catenae::chain(split_of<S, 2, 3, 4>(k_wide));
-            auto       in    = scaled_noise<S>(0.5, 2 * 9600);
+        using sample = TypeParam;
+        using built  = of<sample, 3, 4, redesign::steps, 2>;
+        for (const sample bad : {std::numeric_limits<sample>::quiet_NaN(), std::numeric_limits<sample>::infinity()}) {
+            const auto cross = catenae::chain(split_of<sample, 2, 3, 4>(k_wide));
+            auto       in    = scaled_noise<sample>(0.5, 2 * 9600);
             const auto kept  = in[2 * 2400];
             in[2 * 2400]     = bad;
             const auto bands = player<std::remove_const_t<decltype(cross)>>(cross).run(in);
@@ -418,13 +436,13 @@ namespace {
     // reduction it holds is infinite until a reset, on every channel. From three bands it leaves as a NaN.
     // @relation(CDY-MULTIBAND-030, scope=function)
     TYPED_TEST(multiband_limits, AnInfinityHoldsTwoBandsLowOneShutOnEveryChannel) {
-        using S          = TypeParam;
+        using sample     = TypeParam;
         const auto right = [](auto bands, bool broken, bool reset) {
-            using built = of<S, decltype(bands)::value, 4, redesign::steps, 2>;
+            using built = of<sample, decltype(bands)::value, 4, redesign::steps, 2>;
             player<typename built::chain> p(built::make({}));
-            auto                          in   = tone<S>(100.0, 0.1, 24000, 2);
-            const S                       kept = in[2 * 2400];
-            in[2 * 2400]                       = broken ? std::numeric_limits<S>::infinity() : kept;
+            auto                          in   = tone<sample>(100.0, 0.1, 24000, 2);
+            const sample                  kept = in[2 * 2400];
+            in[2 * 2400]                       = broken ? std::numeric_limits<sample>::infinity() : kept;
             auto         out                   = p.run(in);
             const double reduction             = built::reductions(p.state())[0];
             if (reset) {
@@ -442,13 +460,13 @@ namespace {
         using three        = std::integral_constant<std::size_t, 3>;
         const double clean = right(two{}, false, false).first;
         const auto   shut  = right(two{}, true, false);
-        report<S>("the_other_channel_after_an_infinity_two_bands_db", shut.first - clean);
+        report<sample>("the_other_channel_after_an_infinity_two_bands_db", shut.first - clean);
         EXPECT_LT(shut.first - clean, -60.0);
         EXPECT_TRUE(std::isinf(shut.second));
         EXPECT_EQ(right(two{}, true, true).first, clean);
         const auto open = right(three{}, true, false);
-        report<S>("the_other_channel_after_an_infinity_three_bands_db",
-                  open.first - right(three{}, false, false).first);
+        report<sample>("the_other_channel_after_an_infinity_three_bands_db",
+                       open.first - right(three{}, false, false).first);
         EXPECT_NEAR(open.first, clean, 1.0);
         EXPECT_FALSE(std::isinf(open.second));
     }

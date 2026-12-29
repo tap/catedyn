@@ -69,7 +69,8 @@ namespace {
     }
 
     // Every shape is taken but in `double` at order 8, whose crossover's design is past a stage's 512 bytes from 14
-    // bands, and from 13 where it holds a ramp's length beside its words.
+    // bands, and from 13 where it holds a ramp's length beside its words and its alignment is a host's: a 32-bit
+    // target's design is smaller and takes 13.
     // @relation(CDY-MULTIBAND-002, scope=function)
     TEST(multiband_sizes, TheCrossoversBytesBoundTheBandsInDoubleAtOrderEight) {
         constexpr std::make_index_sequence<15> every{};
@@ -77,7 +78,7 @@ namespace {
         static_assert(most_bands<float, 8, redesign::ramps>(every) == 16, "");
         static_assert(most_bands<double, 4, redesign::ramps>(every) == 16, "");
         static_assert(most_bands<double, 8, redesign::steps>(every) == 13, "");
-        static_assert(most_bands<double, 8, redesign::ramps>(every) == 12, "");
+        static_assert(most_bands<double, 8, redesign::ramps>(every) == (sizeof(void*) == 4 ? 13 : 12), "");
         const auto steps = multiband_compressor_designer<double, 1, 13, 8>::from_spec({});
         const auto ramps = multiband_compressor_designer<double, 1, 12, 8, redesign::ramps>::from_spec({}, 480);
         EXPECT_TRUE(steps.has_value());

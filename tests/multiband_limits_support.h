@@ -108,6 +108,30 @@ namespace multiband_test {
         double under = 0.0; ///< the least 48 frames' peak under the quieter of them, dB
     };
 
+    /// What a host sends the band on buffer `i` of its way back, of `many`.
+    template <typename Built, typename Chain>
+    void send_back(Chain& chain, const compressor_spec& on, way_back way, std::size_t i, std::size_t many) {
+        if (way == way_back::whole && i == 0) {
+            Built::template set<1>(chain, on);
+        }
+        if (way == way_back::spread && i <= many) {
+            Built::template set<1>(
+                chain, on.with_makeup_db(on.makeup_db * static_cast<double>(i) / static_cast<double>(many)));
+        }
+    }
+
+    /// The largest of `out` before the band comes back at frame `back`, at the end, and from `back` on, and the
+    /// least 48 whole frames' peak from there.
+    inline heard_back heard_of(const std::vector<double>& out, std::size_t back) {
+        const double bypassed = peak(out, back - 4800, back);
+        const double working  = peak(out, out.size() - 4800);
+        double       least    = 1e9;
+        for (std::size_t f = back; f + 48 <= out.size(); f += 48) {
+            least = std::min(least, peak(out, f, f + 48));
+        }
+        return {db(peak(out, back) / std::max(bypassed, working)), db(std::min(bypassed, working) / least)};
+    }
+
     /// The middle band of the default's three, every band of `on`, bypassed over 48 and 48 frames and brought back
     /// 48,000 frames later, under a tone of 1 kHz at -6 dBFS begun at `turn` of its cycle.
     template <typename S>
@@ -121,47 +145,23 @@ namespace multiband_test {
         const auto                    spec = multiband_compressor_spec<3>{}.with_band(on);
         player<typename built::chain> p(built::make(spec));
         built::template set<1>(p.chain, off);
-        std::vector<S>        sent(k_buffer);
-        std::array<double, 2> rest{}; // bypassed, working
-        double                most  = 0.0;
-        double                least = 1e9;
-        double                here  = 0.0;
+        std::vector<S>      sent(k_buffer);
+        std::vector<double> all;
+        all.reserve(end);
         for (std::size_t at = 0; at < end; at += k_buffer) {
             if (at >= C) {
-                const std::size_t i = (at - C) / k_buffer;
-                if (way == way_back::whole && i == 0) {
-                    built::template set<1>(p.chain, on);
-                }
-                if (way == way_back::spread && i <= many) {
-                    built::template set<1>(
-                        p.chain, on.with_makeup_db(on.makeup_db * static_cast<double>(i) / static_cast<double>(many)));
-                }
+                send_back<built>(p.chain, on, way, (at - C) / k_buffer, many);
             }
             for (std::size_t f = 0; f < k_buffer; ++f) {
                 const double t = std::fmod(1000.0 / k_rate * static_cast<double>(at + f), 1.0) + turn;
                 sent[f]        = static_cast<S>(level(-6.0) * std::sin(2.0 * k_pi * t));
             }
             const auto out = p.run(sent);
-            for (std::size_t i = 0; i < k_buffer; ++i) {
-                const std::size_t f = at + i;
-                const double      x = std::fabs(static_cast<double>(out[i]));
-                if (f >= C - 4800 && f < C) {
-                    rest[0] = std::max(rest[0], x);
-                }
-                if (f >= end - 4800) {
-                    rest[1] = std::max(rest[1], x);
-                }
-                if (f >= C) {
-                    most = std::max(most, x);
-                    here = std::max(here, x);
-                    if ((f + 1) % 48 == 0) {
-                        least = std::min(least, here);
-                        here  = 0.0;
-                    }
-                }
+            for (const S x : out) {
+                all.push_back(static_cast<double>(x));
             }
         }
-        return {db(most / std::max(rest[0], rest[1])), db(std::min(rest[0], rest[1]) / least)};
+        return heard_of(all, C);
     }
 
     /// The largest under any input over a move, in full scales.

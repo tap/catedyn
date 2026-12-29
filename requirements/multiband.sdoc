@@ -44,8 +44,8 @@ THEN: >>>
 It takes float and double, one channel or more, 2 to 16 bands and order 4 or 8. Any other format, no
 channel, another count of bands, an odd order or one past 16, and an even order that is not 4 or 8
 yet are each refused by one message of catedyn's, asked in that order. In double at order 8 the
-crossover's design passes a stage's 512 bytes from 14 bands, and from 13 where it ramps, which
-catenae's crossover refuses. A stage that takes a key is refused in a band by catenae's holder.
+crossover's design passes a stage's 512 bytes from 14 bands, and from 13 where it ramps on a 64-bit
+target, which catenae's crossover refuses. A stage that takes a key is refused in a band by catenae's holder.
 <<<
 RATIONALE: >>>
 An odd order's bands are not in phase, so a band's gain would turn the phase of the sum. Fixed point
