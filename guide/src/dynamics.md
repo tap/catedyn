@@ -250,8 +250,9 @@ level within rounding of it may fall on either side. All three also run in
 [Fixed point](fixed_point.md). Their
 reductions are within 0.0006 dB, 0.0001 dB and 0.004 dB of `double`, in that order.
 
-[Leveling](leveling.md) has the leveler, and [Ducking and de-essing](ducking.md) a level
-taken of a key or of a filtered copy. The cards are on the pages of [`compressor.h`](api/compressor_8h.html),
+[A multiband compressor](multiband.md) has one in each band, [Leveling](leveling.md) the
+leveler, and [Ducking and de-essing](ducking.md) a level of a key or a filtered copy.
+The cards are at [`compressor.h`](api/compressor_8h.html),
 [`expander.h`](api/expander_8h.html), [`limiter.h`](api/limiter_8h.html) and
 [`dynamics_design.h`](api/dynamics__design_8h.html).
 

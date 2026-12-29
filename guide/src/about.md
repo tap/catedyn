@@ -4,8 +4,8 @@
 
 catedyn is a library of dynamics processing for audio: stages that measure a level, of
 their input or of a key, compute a gain from that level and apply it. It has a
-compressor, a look-ahead limiter, an expander, a gate and a leveler, in namespace
-`catedyn::`.
+compressor, a look-ahead limiter, an expander, a gate and a leveler, and two chains made
+of them, a multiband compressor and a broadcast chain, in namespace `catedyn::`.
 
 It is written on [catenae](https://tap.github.io/catenae/), and its stages are catenae
 stages. A `catedyn::compressor<float, 2>` joins a `catenae::gain<float, 2>` with `|`, and
@@ -40,13 +40,16 @@ compiles and the battery runs.
 - [Dynamics](dynamics.md). The compressor, the expander and the limiter: one level for a
   frame's channels, and a ceiling that holds.
 - [A multiband compressor](multiband.md). A compressor in each band of a crossover: a
-  threshold for each band, a ceiling for the sum, and each band's reduction read.
-- [Moving a band and a crossover](multiband_moves.md). A band muted, bypassed and brought
-  back, and a crossover moved under a signal.
+  threshold for each band, a ceiling for the sum, and what is composed in a band.
+- [Moving a band and a crossover](multiband_moves.md). A band's design set from a control
+  thread and its reduction read; a band muted, bypassed and brought back; and a
+  crossover moved under a signal.
 - [Leveling](leveling.md). The leveler `agc`, which brings a level toward a target over
   seconds.
 - [Ducking and de-essing](ducking.md). A level taken of a key, or of a filtered copy of
   the input.
+- [A broadcast programme](broadcast.md). A programme brought to a loudness target under
+  a true-peak ceiling.
 - [Fixed point](fixed_point.md). The same stages in integers, with no maths library.
 - [Glossary](glossary.md). The words these pages use in a fixed sense beyond catenae's.
 
