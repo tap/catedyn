@@ -40,8 +40,6 @@ namespace {
     // The lower crossover's 4.3 octaves, and its 8.1.
     constexpr pair_hz k_near_low{{100.0, 1000.0}};
     constexpr pair_hz k_near_high{{2000.0, 12000.0}};
-    constexpr pair_hz k_far_low{{30.0, 1000.0}};
-    constexpr pair_hz k_far_high{{8000.0, 12000.0}};
 
     // Small steps over twenty attacks at LR4 and forty at LR8, or one ramp of forty and of a hundred, take a move of
     // four octaves to within 0.8 dB of what a tone at rest at a crossover has over one inside a band, 4.5 dB at 4:1,
@@ -103,17 +101,20 @@ namespace {
         EXPECT_LT(slow, 5.3);
     }
 
+#ifndef CATENAE_TEST_EMULATED // ten moves in each format, a minute and more on the soft-float core: the hosted legs'
     // Over eight octaves the frames that do for four do not: small steps over them pass what a tone at a crossover has
     // at rest by a decibel and a half at LR4 and by two at LR8, and over twice as many come within 0.9 dB of it. One
     // ramp of those twice as many is the worse way by far.
     // @relation(CDY-MULTIBAND-023, scope=function)
     TYPED_TEST(multiband_moves, EightOctavesBySmallStepsAlone) {
-        using sample     = TypeParam;
-        const auto small = [](auto order, bool up, std::size_t buffers, double hz) {
+        using sample = TypeParam;
+        static constexpr pair_hz k_far_low{{30.0, 1000.0}};
+        static constexpr pair_hz k_far_high{{8000.0, 12000.0}};
+        const auto               small = [](auto order, bool up, std::size_t buffers, double hz) {
             const pair_hz& from = up ? k_far_low : k_far_high;
             const pair_hz& to   = up ? k_far_high : k_far_low;
             return tone_over<sample, decltype(order)::value>(from, small_steps(from, to, buffers), 64, k_works, hz,
-                                                             0.0);
+                                                                           0.0);
         };
         constexpr std::integral_constant<std::size_t, 4> lr4{};
         constexpr std::integral_constant<std::size_t, 8> lr8{};
@@ -148,6 +149,7 @@ namespace {
         EXPECT_GT(back, 13.0);
         EXPECT_LT(back, 14.5);
     }
+#endif
 
     // The loudest input of a far step from 20 kHz, played: idle it is twenty times full scale and more, a compressor of
     // ten milliseconds passes much of it and then reads a deep reduction; the same input over a ramp of 480 frames is
