@@ -166,14 +166,15 @@ namespace {
                     static_cast<double>(low), static_cast<double>(mid), static_cast<double>(high));
     }
 
-    // A band bypassed under a signal: the reduction it had fades over the band's own release and then is
-    // exactly none, and the make-up goes at once.
+    // A band bypassed under a signal: the make-up goes at once, and the reduction it had fades over the band's own
+    // release and then is exactly none. It comes back by its design with no make-up at first, the make-up spread evenly
+    // in decibels over five attacks (what is heard on that way is test_multiband_moves.cpp's).
     // @relation(CDY-MULTIBAND-011, CDY-MULTIBAND-013, scope=function)
-    TEST(multiband_reaching, ABypassFadesOverTheRelease) {
+    TEST(multiband_reaching, ABypassFadesOverTheReleaseAndTheBandComesBack) {
         using types       = multiband_compressor_types<float, 2, 3>;
         using chain_t     = types::chain;
         const auto one    = compressor_spec{}.with_makeup_db(6.0);
-        const auto spec   = multiband_compressor_spec<3>{}.with_band(one);
+        const auto spec   = multiband_compressor_spec<3>{}.with_band(1, one);
         auto       chain  = multiband_compressor_designer<float, 2, 3>::from_spec(spec).value();
         auto       memory = std::make_unique<catenae::memory_of<chain_t>>();
         chain.reset(memory->state);
@@ -188,9 +189,16 @@ namespace {
         const auto  off    = catedyn::compressor_design<float>::from_spec(one.with_ratio(1.0).with_makeup_db(0.0));
         catenae::apply_design<1>(catenae::stage<types::bands>(chain), off.value());
         EXPECT_EQ(read(), before) << "a new design leaves the state";
+        // The tone's next cycle, 48 frames of the 4,800 its reduction fades over, has lost the make-up whole,
+        // but for the neighbours' share of the tone, which had none.
+        const std::vector<float> cycle(in.begin(), in.begin() + 2 * 48);
+        std::vector<float>       bypassed(cycle.size());
+        ASSERT_EQ(chain.process(*memory, cycle, bypassed), 48u);
+        EXPECT_NEAR(db(peak(bypassed) / peak(out, out.size() - 2 * 48)), -6.0, 0.3);
+        EXPECT_GT(read(), before - 0.5f) << "and all but keeps the reduction";
         std::size_t tenth = 0;
         std::size_t rest  = 0;
-        float       last  = before;
+        float       last  = read();
         for (std::size_t frame = 1; frame <= 480000 && rest == 0; ++frame) {
             const std::array<float, 2> silent{};
             std::array<float, 2>       one_frame{};
@@ -207,31 +215,19 @@ namespace {
             " none in %lu\n",
             static_cast<double>(before), count(tenth), count(rest));
 
-        // Back from it, in two steps, as a host writes it: the band's curve with no make-up, five attacks of that, then
-        // the make-up by at most half a decibel ahead of each buffer. It ends as the band's own design.
-        using designer                       = multiband_compressor_designer<float, 2, 3>;
-        std::size_t                  buffers = 0;
+        // Back from it, as a host writes it, a design ahead of each buffer: the band's own with no make-up, and then
+        // the make-up in even steps of its decibels, over five attacks. It ends as the band's own design.
+        using designer = multiband_compressor_designer<float, 2, 3>;
         const std::array<float, 128> quiet{};
         std::array<float, 128>       played{};
-        const auto                   play = [&] {
-            chain.process(*memory, quiet, played);
-            ++buffers;
-        };
-        const auto on   = spec.band[1];
-        const auto with = [&](double makeup_db) {
-            return designer::band_design::from_spec(on.with_makeup_db(makeup_db)).value();
-        };
-        set_band(chain, 1, with(0.0));
-        for (double waited = 0.0; waited < 5.0 * on.attack_frames; waited += 64.0) {
-            play();
+        const auto                   on   = spec.band[1];
+        const int                    many = std::max(1, static_cast<int>(std::ceil(5.0 * on.attack_frames / 64.0)));
+        EXPECT_EQ(many, 38);
+        for (int i = 0; i <= many; ++i) {
+            const auto step = on.with_makeup_db(on.makeup_db * i / many);
+            set_band(chain, 1, designer::band_design::from_spec(step).value());
+            chain.process(*memory, quiet, played); // a buffer of 64 frames
         }
-        EXPECT_EQ(buffers, 38u);
-        for (double up = 0.0; up < on.makeup_db;) {
-            up = std::min(up + 0.5, on.makeup_db);
-            set_band(chain, 1, with(up));
-            play();
-        }
-        EXPECT_EQ(buffers, 50u);
         const auto noisy = noise<float>(500, 2);
         EXPECT_TRUE(same_bits(run(chain, noisy, 64), run(designer::from_spec(spec).value(), noisy, 64)));
     }

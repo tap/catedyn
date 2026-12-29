@@ -21,9 +21,42 @@
 #include "catenae/gain.h"
 #include "catenae/named.h"
 #include "catenae/parallel.h"
+#include "catenae/stage.h"
 #include "catenae/steady.h"
 #include "multiband_support.h"
 #include "multiband_tables.h"
+
+namespace multiband_test {
+
+    /// Two channels of one floating format taken to the other, which catenae's `convert` does not do: a reader's own
+    /// stage at either end of a band that runs in `double` in a multiband in `float`.
+    template <typename From, typename To>
+    struct recast : catenae::one_to_one_immediate {
+        using input_port                    = catenae::port<From, 2>;
+        using output_port                   = catenae::port<To, 2>;
+        static constexpr bool is_in_place   = false;
+        static constexpr bool rests_at_zero = true;
+        struct state {};
+        using workspace = catenae::no_workspace;
+
+        static std::size_t run(state&, workspace&, catenae::span<const From> in, catenae::span<To> out) noexcept {
+            for (std::size_t i = 0; i < in.size(); ++i) {
+                out[i] = static_cast<To>(in[i]);
+            }
+            return in.size() / 2;
+        }
+    };
+
+} // namespace multiband_test
+
+
+namespace catenae {
+
+    template <typename From, typename To>
+    struct is_stage<multiband_test::recast<From, To>> : std::true_type {};
+
+} // namespace catenae
+
 
 namespace {
 
@@ -226,6 +259,25 @@ namespace {
             std::make_index_sequence<2>{});
     }
 
+    // A band in `double` between stages that widen it and narrow it beside one in `float`: every reading is a `double`,
+    // wherever that band stands, and none is rounded.
+    // @relation(CDY-MULTIBAND-013, scope=function)
+    TEST(multiband_band_chains, OneBandInDoubleMakesEveryReadingADouble) {
+        const auto single = compressor_at<float>(-40.0);
+        const auto wide   = recast<float, double>{} | compressor_at<double>(-40.0) | recast<double, float>{};
+        const auto alone  = [](const auto& state) { return reading_of<comp_of<float>>(state); };
+        const auto within = reads_at<1, comp_of<double>>(wide);
+        const auto last   = catenae::multiband_of(split_into<float, 2>(), single, wide);
+        const auto first  = catenae::multiband_of(split_into<float, 2>(), wide, single);
+        const auto middle = catenae::multiband_of(split_into<float, 3>(), single, wide, single);
+        read_as_by_hand<float, double>("the double band above", last, std::make_tuple(alone, within),
+                                       std::make_index_sequence<2>{});
+        read_as_by_hand<float, double>("the double band below", first, std::make_tuple(within, alone),
+                                       std::make_index_sequence<2>{});
+        read_as_by_hand<float, double>("the double band between two", middle, std::make_tuple(alone, within, alone),
+                                       std::make_index_sequence<3>{});
+    }
+
     // Two stages of a band that are set by unlike designs are told apart by the design: a gate ahead of a
     // compressor. Such a band has two readings, and reductions() refuses it (compile_fail/).
     // @relation(CDY-MULTIBAND-014, scope=function)
@@ -308,6 +360,23 @@ namespace {
         EXPECT_FALSE(same_bits(run(moved, in, 64), run(shared, in, 64)));
     }
 
+    /// Holds reductions() of `whole`, in either form, to what `open`, the multiband it begins with, reads alone.
+    template <typename Whole, typename Open>
+    void the_open_one_is_read(const Whole& whole, const Open& open) {
+        const auto in    = noise<float>(1000, 2);
+        auto       all   = std::make_unique<catenae::memory_of<Whole>>();
+        auto       alone = std::make_unique<catenae::memory_of<Open>>();
+        whole.reset(all->state);
+        open.reset(alone->state);
+        std::vector<float> out(2 * Whole::max_outputs_for(1000));
+        EXPECT_EQ(whole.process(*all, in, out), 1000u);
+        EXPECT_EQ(open.process(*alone, in, catenae::span<float>(out.data(), in.size())), 1000u);
+        const auto read = reductions(all->state);
+        EXPECT_EQ(read, reductions<Whole>(all->state));
+        EXPECT_EQ(read, reductions<Open>(alone->state));
+        EXPECT_GT(read[1], 1.0f);
+    }
+
     // What is hidden is not counted. A second compressor inside a parallel of a band does not make two, and a
     // multiband inside a parallel or a steady beside an open one is not seen: the open one is set and read.
     // @relation(CDY-MULTIBAND-014, scope=function)
@@ -338,6 +407,31 @@ namespace {
         set_band(catenae::stage<3>(inside).inner(), 0, next);
         EXPECT_FALSE(same_bits(run(inside, in, 64), run(both, in, 64)));
         EXPECT_FALSE(same_bits(run(inside, in, 64), run(by_set, in, 64)));
+        the_open_one_is_read(both, open);
+
+        // The same of one in an arm of a parallel beside the open one: its channels are one of the two.
+        const auto mono = catenae::multiband_of(
+            split_of<float, 1, 2, 4>(multiband_compressor_spec<2>{}),
+            catedyn::compressor<float, 1>::from_spec({}).value(),
+            catedyn::compressor<float, 1>::from_spec(compressor_spec{}.with_threshold_db(-40.0)).value());
+        using mono_t       = std::remove_const_t<decltype(mono)>;
+        using level_t      = catenae::gain<float, 1>;
+        const auto arm     = catenae::parallel<mono_t, level_t, catenae::align::by_caller>{mono, level_t(1.0f, 0)};
+        const auto two     = open | arm;
+        auto       set_two = two;
+        set_band(set_two, 1, next);
+        auto two_by_hand = two;
+        catenae::apply_design<1>(catenae::stage<1>(two_by_hand), next);
+        EXPECT_TRUE(same_bits(run(set_two, in, 64), run(two_by_hand, in, 64)));
+        EXPECT_FALSE(same_bits(run(set_two, in, 64), run(two, in, 64)));
+        the_open_one_is_read(two, open);
+        // It is read from its own state, the parallel's first arm's.
+        using two_t = std::remove_const_t<decltype(two)>;
+        auto memory = std::make_unique<catenae::memory_of<two_t>>();
+        two.reset(memory->state);
+        std::vector<float> out(in.size());
+        EXPECT_EQ(two.process(*memory, in, out), 1000u);
+        EXPECT_GT(reductions<mono_t>(two_t::stage_state<3>(memory->state).a)[1], 1.0f);
     }
 
     // A steady has the design of the one stage it holds, and no reading: a design sets it by the band's number, as it

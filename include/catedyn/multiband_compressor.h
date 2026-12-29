@@ -567,8 +567,8 @@ namespace detail {
         using bands   = bands_of<typename stages_in<holds_bands, Holder>::stage>;
         using reading = std::common_type_t<decltype(reading_through<typename bands::template band_t<B>>(
             Holder::template stage_state<B>(state)))...>;
-        return std::array<reading, sizeof...(B)>{
-            {reading_through<typename bands::template band_t<B>>(Holder::template stage_state<B>(state))...}};
+        return std::array<reading, sizeof...(B)>{{static_cast<reading>(
+            reading_through<typename bands::template band_t<B>>(Holder::template stage_state<B>(state)))...}};
     }
 
     template <typename T>
