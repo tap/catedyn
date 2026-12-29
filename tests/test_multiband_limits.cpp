@@ -24,6 +24,7 @@
 #include "catedyn/limiter.h"
 #include "catedyn/multiband_compressor.h"
 #include "multiband_limits_support.h"
+#include "multiband_presets.h"
 #include "multiband_support.h"
 
 namespace {
@@ -372,6 +373,64 @@ namespace {
         report<sample>("clipped_pink_falls_more_with_two_bands_db", pushed.lower_all - pushed.lower);
         EXPECT_GT(pushed.lower_all - pushed.lower, 0.8);
     }
+
+#ifndef CATENAE_TEST_EMULATED // four chains over two seconds in stereo, minutes on the soft-float core: the hosted
+                              // legs'
+    /// The readings of a preset under the pink noise above, the same on both channels, at an RMS of -18 dBFS and
+    /// `drive_db`, over the last three quarters of 96,000 frames in calls of 64: each band's mean, dB, and its most.
+    template <std::size_t Bands>
+    std::array<std::array<double, 2>, Bands> under_pink(const catedyn::multiband_compressor<float, 2, Bands>& preset,
+                                                        double drive_db) {
+        player<catedyn::multiband_compressor<float, 2, Bands>> p(preset);
+        pink_into_a_clip                                       pink(drive_db, 1e9);
+        std::vector<float>                                     in(2 * k_buffer);
+        std::array<std::array<double, 2>, Bands>               told{};
+        for (std::size_t call = 0; call < 1500; ++call) {
+            for (std::size_t f = 0; f < k_buffer; ++f) {
+                in[2 * f] = in[2 * f + 1] = static_cast<float>(pink(f));
+            }
+            static_cast<void>(p.run(in));
+            const auto read = catedyn::reductions(p.state());
+            for (std::size_t b = 0; call >= 375 && b < Bands; ++b) {
+                told[b][0] += static_cast<double>(read[b]) / 1125.0;
+                told[b][1] = std::max(told[b][1], static_cast<double>(read[b]));
+            }
+        }
+        return told;
+    }
+
+    // What examples/multiband_presets.h says of the two presets under pink noise at -18 dBFS: the mix's three bands
+    // take about 2 dB each, and the programme's highest band more than any band under it, so that a programme as
+    // bright as that comes out darker. The lines are what the maintainer confirms the values by.
+    // @relation(CDY-MULTIBAND-013, scope=function)
+    TEST(multiband_limits_of_the_presets, PinkNoiseIsTakenByEachBandAsTheHeaderSays) {
+        for (const double drive : {0.0, 4.0}) {
+            const auto mix       = under_pink<3>(example::mix_multiband, drive);
+            const auto programme = under_pink<5>(example::programme_multiband, drive);
+            const auto print     = [&](const char* name, const auto& told) {
+                std::printf("[ multiband ] %s under pink noise at %.0f dBFS, mean and most dB:", name, drive - 18.0);
+                for (const auto& band : told) {
+                    std::printf(" %.2f %.2f,", band[0], band[1]);
+                }
+                std::printf(" the lowest band first\n");
+            };
+            print("mix_multiband", mix);
+            print("programme_multiband", programme);
+            if (drive > 0.0) {
+                continue;
+            }
+            for (const auto& band : mix) {
+                EXPECT_GT(band[0], 1.5);
+                EXPECT_LT(band[1], 3.0);
+            }
+            EXPECT_LT(programme[1][0], 1.2);
+            EXPECT_NEAR(programme[4][0], 4.5, 0.2);
+            for (std::size_t b = 0; b < 4; ++b) {
+                EXPECT_LT(programme[b][0] + 1.0, programme[4][0]);
+            }
+        }
+    }
+#endif
 
     // The order narrows what a crossover does to a tone and does not cure it: at the centre of a band 1.66 octaves
     // wide, LR8 is near one compressor 12 dB over the threshold and 3 dB from it 36 dB over.

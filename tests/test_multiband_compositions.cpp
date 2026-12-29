@@ -16,6 +16,7 @@
 
 #include <gtest/gtest.h>
 
+#include "catedyn/gate.h"
 #include "catedyn/multiband_compressor.h"
 #include "catenae/gain.h"
 #include "multiband.h"
@@ -194,6 +195,69 @@ namespace {
         }
         report<sample>("one_split_and_one_blend_off_db", db(off / peak(a)));
         EXPECT_LT(db(off / peak(a)), sizeof(sample) == 4 ? -110.0 : -280.0);
+    }
+
+    // Which of the two levels is the dry one, inside each band and beside them: at a dry of 1 and a wet of 0 the bands
+    // are idle and the whole is the input, and at 0 and 1 both are the bands at work, bit for bit; and at a quarter
+    // and three quarters a tone has a quarter of itself and three quarters of what the bands leave.
+    // @relation(CDY-MULTIBAND-021, scope=function)
+    TYPED_TEST(multiband_compositions, TheDryLevelIsTheFirstAndTheWetTheSecond) {
+        using sample      = TypeParam;
+        const auto comp   = catedyn::compressor<sample, 1>::from_spec(k_hard).value();
+        const auto split  = split_of<sample, 1, 3, 4>(k_wide);
+        const auto works  = of<sample, 3, 4>::make(k_wide.with_band(k_hard));
+        const auto inside = [&](double dry, double wet) {
+            const auto band = with_dry<sample, 1>(comp, static_cast<sample>(dry), static_cast<sample>(wet));
+            return catenae::multiband_of(split, band, band, band);
+        };
+        const auto beside = [&](double dry, double wet) {
+            return dry_beside<sample, 1>(works, static_cast<sample>(dry), static_cast<sample>(wet));
+        };
+        const auto heard = [](const auto& chain, const std::vector<sample>& in) {
+            return player<std::decay_t<decltype(chain)>>(chain).run(in);
+        };
+        const auto in  = scaled_noise<sample>(0.5, 4800);
+        const auto sum = split | catenae::band_sum<sample, 1, 3>{};
+        const auto wet = heard(works, in);
+        ASSERT_NE(wet, heard(sum, in));
+        EXPECT_EQ(heard(inside(1.0, 0.0), in), heard(sum, in));
+        EXPECT_EQ(heard(inside(0.0, 1.0), in), wet);
+        EXPECT_EQ(heard(beside(1.0, 0.0), in), in);
+        EXPECT_EQ(heard(beside(0.0, 1.0), in), wet);
+        const auto a    = tone<sample>(1000.0, level(-6.0), 24000);
+        const auto left = [&](const auto& c) { return db(std::abs(tone_in(heard(c, a), 1000.0, 12000, 24000))) + 6.0; };
+        const double only = left(works);
+        const double both = left(inside(0.25, 0.75));
+        report<sample>("a_quarter_dry_inside_db", both);
+        EXPECT_LT(only, -13.0);
+        EXPECT_NEAR(both, db(0.25 + 0.75 * level(only)), 0.05);
+    }
+
+    // The example's gate in the low band takes the middle's compressor and then the high one's: each is read in its own
+    // band, by what its own ratio takes of a tone there.
+    // @relation(CDY-MULTIBAND-013, scope=function)
+    TYPED_TEST(multiband_compositions, TheGatedChainsCompressorsAreInTheirOwnBands) {
+        using sample      = TypeParam;
+        using compressor  = catedyn::compressor<sample, 1>;
+        const auto gate   = catedyn::gate<sample, 1>::from_spec(catedyn::gate_spec{}).value();
+        const auto middle = compressor::from_spec(k_hard).value();
+        const auto high   = compressor::from_spec(k_hard.with_ratio(2.0)).value();
+        const auto chain  = example::gated_low(split_of<sample, 1, 3, 4>(k_wide), gate, middle, high);
+        using chain_t     = std::remove_const_t<decltype(chain)>;
+        const auto read   = [&](double hz) {
+            player<chain_t> p(chain);
+            static_cast<void>(p.run(tone<sample>(hz, level(-6.0), 12000)));
+            const auto            one = reductions<chain_t>(p.state());
+            std::array<double, 3> every{};
+            std::copy(one.begin(), one.end(), every.begin());
+            return every;
+        };
+        const auto mid = read(1000.0);
+        const auto top = read(16000.0);
+        EXPECT_NEAR(mid[1], 13.5, 0.2);
+        EXPECT_LT(mid[2], 0.1);
+        EXPECT_NEAR(top[2], 9.0, 0.2);
+        EXPECT_LT(top[1], 0.1);
     }
 
 } // namespace

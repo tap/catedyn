@@ -33,6 +33,29 @@ namespace catenae_c_types {
         using designer = example::multiband_designer_t;
         using types    = catedyn::multiband_compressor_types<float, 2, 3>;
 
+        /// The spec of a bus's numbers: two crossovers in cycles per sample, a knee for every band, and each
+        /// band's threshold, ratio, attack, release and make-up from the lowest.
+        inline spec spec_of(double lower, double upper, double knee, double low_threshold, double low_ratio,
+                            double low_attack, double low_release, double low_makeup, double mid_threshold,
+                            double mid_ratio, double mid_attack, double mid_release, double mid_makeup,
+                            double high_threshold, double high_ratio, double high_attack, double high_release,
+                            double high_makeup) noexcept {
+            return spec{}
+                .with_crossover({lower, upper})
+                .with_band({{low_threshold, low_ratio, knee, low_attack, low_release, low_makeup},
+                            {mid_threshold, mid_ratio, knee, mid_attack, mid_release, mid_makeup},
+                            {high_threshold, high_ratio, knee, high_attack, high_release, high_makeup}});
+        }
+
+        /// Each band's reduction, dB, the lowest band first, from a chain's state.
+        template <typename State>
+        void read(const State& st, float* out) noexcept {
+            const auto every = catedyn::reductions(st);
+            for (std::size_t b = 0; b < every.size(); ++b) {
+                out[b] = every[b];
+            }
+        }
+
         /// Every band one compressor's numbers, a hard knee and no make-up, between two crossovers in
         /// cycles per sample.
         inline spec alike(double lower, double upper, double threshold_db, double ratio, double attack_frames,
@@ -79,11 +102,9 @@ namespace catenae_c_types {
              double mid_release, double mid_makeup, double high_threshold, double high_ratio, double high_attack,
              double high_release, double high_makeup, double ceiling_db) noexcept {
             const auto three = bands::designer::from_spec(
-                bands::spec{}
-                    .with_crossover({lower, upper})
-                    .with_band({{low_threshold, low_ratio, knee, low_attack, low_release, low_makeup},
-                                {mid_threshold, mid_ratio, knee, mid_attack, mid_release, mid_makeup},
-                                {high_threshold, high_ratio, knee, high_attack, high_release, high_makeup}}));
+                bands::spec_of(lower, upper, knee, low_threshold, low_ratio, low_attack, low_release, low_makeup,
+                               mid_threshold, mid_ratio, mid_attack, mid_release, mid_makeup, high_threshold,
+                               high_ratio, high_attack, high_release, high_makeup));
             if (!three) {
                 return catenae::unexpected(three.error());
             }
@@ -97,10 +118,7 @@ namespace catenae_c_types {
 
         /// Each band's reduction, dB, the lowest band first.
         static void reductions(const type&, const catenae::state_of<type>& st, float* out) noexcept {
-            const auto every = catedyn::reductions(st);
-            for (std::size_t b = 0; b < every.size(); ++b) {
-                out[b] = every[b];
-            }
+            bands::read(st, out);
         }
     };
 
@@ -117,20 +135,15 @@ namespace catenae_c_types {
              double low_release, double low_makeup, double mid_threshold, double mid_ratio, double mid_attack,
              double mid_release, double mid_makeup, double high_threshold, double high_ratio, double high_attack,
              double high_release, double high_makeup) noexcept {
-            return bands::designer::from_spec(
-                bands::spec{}
-                    .with_crossover({lower, upper})
-                    .with_band({{low_threshold, low_ratio, knee, low_attack, low_release, low_makeup},
-                                {mid_threshold, mid_ratio, knee, mid_attack, mid_release, mid_makeup},
-                                {high_threshold, high_ratio, knee, high_attack, high_release, high_makeup}}));
+            return bands::designer::from_spec(bands::spec_of(lower, upper, knee, low_threshold, low_ratio, low_attack,
+                                                             low_release, low_makeup, mid_threshold, mid_ratio,
+                                                             mid_attack, mid_release, mid_makeup, high_threshold,
+                                                             high_ratio, high_attack, high_release, high_makeup));
         }
 
         /// Each band's reduction, dB, the lowest band first.
         static void reductions(const type&, const catenae::state_of<type>& st, float* out) noexcept {
-            const auto every = catedyn::reductions(st);
-            for (std::size_t b = 0; b < every.size(); ++b) {
-                out[b] = every[b];
-            }
+            bands::read(st, out);
         }
     };
 

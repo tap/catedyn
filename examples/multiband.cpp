@@ -1,7 +1,8 @@
 /// @file multiband.cpp
 /// @brief The bus of multiband.h at 48 kHz in callbacks of 64 frames: a threshold moved from a control
-/// thread, a band bypassed and brought back, a crossover moved far both ways, each band's reduction read,
-/// and each composition of multiband.h heard on tones (guide: A multiband compressor).
+/// thread, a band bypassed and brought back, the ceiling reached, a crossover moved far both ways, each
+/// band's reduction read, and each composition of multiband.h heard on tones (guide: A multiband
+/// compressor).
 //
 // Copyright 2026 Timothy Place
 
@@ -12,6 +13,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <cstdio>
+#include <limits>
 #include <type_traits>
 
 #include "catedyn/compressor.h"
@@ -53,17 +55,19 @@ namespace {
     // ANCHOR_END: audio_thread
 
     // ANCHOR: control_thread
-    // The control thread's own: the spec the host has asked for, and the chain made of it.
+    // The control thread's own: the spec its bands are made of, and the chain made of it. A spec that a
+    // designer refuses changes neither.
     catedyn::multiband_compressor_spec<3> s_spec = example::mix_multiband_spec;
     example::multiband_bus_t              s_desk = example::multiband_bus;
 
     /// Band `knob`'s compressor from now on is `spec`'s: false where its designer refuses it, and the bus
-    /// runs on as it was.
+    /// and the spec stay as they were.
     bool set_band(std::size_t knob, const catedyn::compressor_spec& spec) noexcept {
         const auto design = example::multiband_designer_t::band_design::from_spec(spec);
         if (!design) {
             return false;
         }
+        s_spec = s_spec.with_band(knob, spec);
         catedyn::set_band(s_desk, knob, *design);
         s_newest.post(s_desk);
         return true;
@@ -71,8 +75,7 @@ namespace {
 
     /// A band's threshold, by the band's number.
     bool set_threshold(std::size_t knob, double threshold_db) noexcept {
-        s_spec = s_spec.with_band(knob, s_spec.band[knob].with_threshold_db(threshold_db));
-        return set_band(knob, s_spec.band[knob]);
+        return set_band(knob, s_spec.band[knob].with_threshold_db(threshold_db));
     }
 
     // ANCHOR_END: control_thread
@@ -97,7 +100,7 @@ namespace {
         double m_at = 0.0;
     };
 
-    /// The programme of the first three passages: a tone in the middle of each band, on both channels.
+    /// The programme of the bus's passages: a tone in the middle of each band, on both channels.
     struct programme {
         tone low{50.0, -10.0};
         tone middle{1000.0, -12.0};
@@ -195,8 +198,11 @@ namespace {
         static_cast<void>(play(750));
         const auto lower = meters();
         print("with the middle's threshold at -40 dB", lower);
+        // One that is no number is refused, and the spec keeps what it had.
+        const bool refused = !set_threshold(1, std::numeric_limits<double>::quiet_NaN())
+                             && near(s_spec.band[1].threshold_db, -40.0, 1e-9);
         const auto& band = example::mix_multiband_spec.band;
-        return set && near(static_cast<double>(shipped[0]), reduction_of(band[0], -10.0), 0.1)
+        return set && refused && near(static_cast<double>(shipped[0]), reduction_of(band[0], -10.0), 0.1)
                && near(static_cast<double>(shipped[1]), reduction_of(band[1], -12.0), 0.1)
                && near(static_cast<double>(shipped[2]), reduction_of(band[2], -20.0), 0.1)
                && near(static_cast<double>(lower[1]), reduction_of(s_spec.band[1], -12.0), 0.1);
@@ -208,15 +214,21 @@ namespace {
         bool         ok    = set_band(1, on);
         const double works = (static_cast<void>(play(750)), play(75));
         // ANCHOR: into_bypass
-        // Into the bypass, one design.
+        // Into the bypass, one design. `on`, what the band comes back to, is the host's to keep.
         ok = set_band(1, example::bypassed(on)) && ok;
         // ANCHOR_END: into_bypass
+        // Its reduction leaves over the bypass's own times: 384 frames on, 9 dB is all but gone.
+        static_cast<void>(play(6));
+        const auto soon = meters();
+        // A knob turned meanwhile leaves the band bypassed.
+        ok = set_threshold(1, -40.0) && ok;
         static_cast<void>(play(750));
         const double passes = play(75);
         const auto   off    = meters();
         print("the middle bypassed", off);
         // ANCHOR: back
-        // And back: a design ahead of each callback, the make-up spread over five attacks.
+        // And back: a design ahead of each callback, the make-up spread over five attacks. This loop is both
+        // threads in turn: a host's control thread posts the next one when it has seen a callback pass.
         const int many = example::steps_back(on, k_frames);
         double    peak = 0.0;
         for (int i = 0; i <= many; ++i) {
@@ -227,24 +239,50 @@ namespace {
         peak = std::fmax(peak, play(750));
         std::printf("back in %d designs, %+.2f dB from the louder of its two states\n", many + 1,
                     20.0 * std::log10(peak / std::fmax(works, passes)));
-        return ok && near(static_cast<double>(off[1]), 0.0, 0.05) && peak < 1.02 * std::fmax(works, passes);
+        return ok && near(static_cast<double>(soon[1]), 0.0, 0.1) && near(static_cast<double>(off[1]), 0.0, 0.05)
+               && peak < 1.02 * std::fmax(works, passes);
+    }
+
+    /// Every band raised by 9 dB, which takes the three past full scale: the bus stays under its ceiling.
+    bool ceiling_passage() {
+        bool ok = true;
+        for (std::size_t knob = 0; knob < 3; ++knob) {
+            ok = set_band(knob, example::mix_multiband_spec.band[knob].with_makeup_db(9.0)) && ok;
+        }
+        const double ceiling = std::pow(10.0, -1.0 / 20.0);
+        const double peak    = play(750);
+        std::printf("every band raised by 9 dB: the bus peaks at %.2f dBFS, its ceiling at -1\n",
+                    20.0 * std::log10(peak));
+        return ok && peak < 1.00001 * ceiling && peak > 0.99 * ceiling;
     }
 
     // ANCHOR: moving_bus
-    // Three bands whose crossovers move: 480 frames is the shipped design's ramp, and each design after it
-    // has its own.
-    CATENAE_CONSTINIT example::moving_types_t::chain s_moving = example::moving_designer_t::from_table(
+    // Three bands whose crossovers move, passed whole as the bus is: 480 frames is the shipped design's
+    // ramp, and each design after it has its own.
+    using moving_bus_t             = example::moving_types_t::chain;
+    constexpr moving_bus_t k_moves = example::moving_designer_t::from_table(
         example::mix_multiband_g, example::mix_multiband_numbers,
         {{example::mix_multiband_band_0, example::mix_multiband_band_1, example::mix_multiband_band_2}}, 480);
-    CATENAE_CONSTINIT catenae::memory_of<example::moving_types_t::chain> s_moving_memory{};
 
-    /// The crossovers go to `spec`'s over `ramp_frames`.
+    CATENAE_CONSTINIT catenae::mailbox<moving_bus_t> s_newest_moving;
+    CATENAE_CONSTINIT moving_bus_t                   s_moving      = k_moves; // the audio thread's
+    CATENAE_CONSTINIT moving_bus_t                   s_moving_desk = k_moves; // the control thread's
+    CATENAE_CONSTINIT catenae::memory_of<moving_bus_t> s_moving_memory{};
+
+    void moving_callback(const buffer& in, buffer& out) noexcept {
+        s_newest_moving.take([](const moving_bus_t& newest) { s_moving = newest; });
+        s_moving.process(s_moving_memory, in, out);
+    }
+
+    /// The crossovers go to `spec`'s over `ramp_frames`: the control thread's.
     bool move_to(const catedyn::multiband_compressor_spec<3>& spec, std::uint32_t ramp_frames) noexcept {
         const auto design = example::crossovers_over(spec, ramp_frames);
-        if (design) {
-            catenae::apply_design<example::moving_types_t::crossover>(s_moving, *design);
+        if (!design) {
+            return false;
         }
-        return design.has_value();
+        catenae::apply_design<example::moving_types_t::crossover>(s_moving_desk, *design);
+        s_newest_moving.post(s_moving_desk);
+        return true;
     }
 
     // ANCHOR_END: moving_bus
@@ -259,7 +297,7 @@ namespace {
                 in[2 * f]     = static_cast<float>(t());
                 in[2 * f + 1] = in[2 * f];
             }
-            s_moving.process(s_moving_memory, in, out);
+            moving_callback(in, out);
             for (const float y : out) {
                 peak = std::fmax(peak, static_cast<double>(std::fabs(y)));
             }
@@ -276,7 +314,8 @@ namespace {
         if (!made) {
             return false;
         }
-        s_moving = *made;
+        s_moving      = *made;
+        s_moving_desk = *made;
         s_moving.reset(s_moving_memory.state);
         tone t{316.0, -6.0};
         bool ok = true;
@@ -284,7 +323,8 @@ namespace {
         const double rest = play_moving(t, 75);
         // ANCHOR: far_steps
         // Four octaves up in small steps: 150 designs, one ahead of each callback and each ramped over it,
-        // 9,600 frames in all.
+        // 9,600 frames in all. A mailbox keeps the newest design alone, so a host's control thread posts the
+        // next one when it has seen a callback pass; this loop is both threads in turn.
         double steps = 0.0;
         for (int i = 1; i <= 150; ++i) {
             ok    = move_to(example::between(from, to, i, 150), k_frames) && ok;
@@ -402,19 +442,25 @@ namespace {
     }
 
     bool gate_passage() {
-        const auto cross = split::from_spec(k_wide.crossovers_in<float>());
-        const auto works = stereo::from_spec(k_wide.band[1]);
-        const auto shuts = catedyn::gate<float, 2>::from_spec(catedyn::gate_spec{});
-        if (!cross || !works || !shuts) {
+        const auto cross  = split::from_spec(k_wide.crossovers_in<float>());
+        const auto works  = stereo::from_spec(k_wide.band[1]);
+        const auto gentle = stereo::from_spec(k_wide.band[2].with_ratio(2.0));
+        const auto shuts  = catedyn::gate<float, 2>::from_spec(catedyn::gate_spec{});
+        if (!cross || !works || !gentle || !shuts) {
             return false;
         }
         // ANCHOR: use_gate
-        const auto gated = example::gated_low(*cross, *shuts, *works, *works);
+        // The middle band at 4:1 and the high one at 2:1.
+        const auto gated = example::gated_low(*cross, *shuts, *works, *gentle);
         // ANCHOR_END: use_gate
         const double hum  = settled(gated, 50.0, -60.0);
         const double kick = settled(gated, 50.0, -12.0);
-        std::printf("a gate in the low band: %+.2f dB on a hum at -60 dB and %+.2f on a kick at -12\n", hum, kick);
-        return hum < -35.0 && near(kick, 0.0, 0.3);
+        const double mid  = settled(gated, 1000.0, -6.0);
+        const double high = settled(gated, 16000.0, -6.0);
+        std::printf("a gate in the low band: %+.2f dB on a hum at -60 dB and %+.2f on a kick at -12;\n"
+                    "  the middle and the high compressor: %+.2f and %+.2f at -6\n",
+                    hum, kick, mid, high);
+        return hum < -35.0 && near(kick, 0.0, 0.3) && near(mid, -13.5, 0.3) && near(high, -9.0, 0.3);
     }
 
     bool dry_passage() {
@@ -431,16 +477,18 @@ namespace {
         const auto band   = example::with_dry<float, 2>(*idle, 0.5f, 0.5f);
         const auto inside = catenae::multiband_of(*cross, band, band, band);
         // ANCHOR_END: use_dry
-        const auto   half    = example::with_dry<float, 2>(*works, 0.5f, 0.5f);
+        const auto   quarter = example::with_dry<float, 2>(*works, 0.25f, 0.75f);
         const double nulled  = settled(beside, 236.0, -12.0);
         const double flat    = settled(inside, 236.0, -12.0);
-        const double blended = settled(catenae::multiband_of(*cross, half, half, half), 1000.0, -6.0);
+        const double blended = settled(catenae::multiband_of(*cross, quarter, quarter, quarter), 1000.0, -6.0);
         std::printf(
-            "half dry at 236 Hz: %+.1f dB beside the bands and %+.3f inside them; and with them at work, %+.2f dB "
-            "at 1 kHz\n",
+            "half dry at 236 Hz: %+.1f dB beside the bands and %+.3f inside them; and a quarter dry with them at "
+            "work, %+.2f dB at 1 kHz\n",
             nulled, flat, blended);
-        // Half the input and half of what 13.5 dB down leaves.
-        return nulled < -40.0 && near(flat, 0.0, 0.001) && near(blended, -4.35, 0.1);
+        // A quarter of the input, and three quarters of what the bands leave of it alone.
+        const double worked = settled(catenae::multiband_of(*cross, *works, *works, *works), 1000.0, -6.0);
+        const double want   = 20.0 * std::log10(0.25 + 0.75 * std::pow(10.0, worked / 20.0));
+        return nulled < -40.0 && near(flat, 0.0, 0.001) && near(blended, want, 0.1);
     }
 
 } // namespace
@@ -450,9 +498,10 @@ int main() {
 #if CATENAE_FLUSH_TO_ZERO
     example::flush_subnormals_on_this_thread(); // the audio thread's, before its first callback (AOU-008)
 #endif
-    // One thread plays both parts here: a design is posted between two callbacks.
+    // One thread plays both parts here, in turn: a design is posted between two callbacks.
     bool ok = threshold_passage();
     ok      = bypass_passage() && ok;
+    ok      = ceiling_passage() && ok;
     ok      = move_passage() && ok;
     ok      = channels_passage() && ok;
     ok      = mute_passage() && ok;

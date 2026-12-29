@@ -148,8 +148,10 @@ compiled. The four stages say whether a stage's 512 bytes bind them by the filte
 The third is written but for the guide's page: `examples/multiband_presets.h`, two chains at 48 kHz, `mix_multiband`
 of three bands for a finished mix and `programme_multiband` of five for a programme, the output of
 `tests/print_multiband_presets.cpp` (over `tests/print_multiband_support.h`, which the tables' printer shares) that CTest
-compares and `tests/test_multiband_design.cpp` checks against `from_spec()`, their values proposed from published practice,
-heard by no one and the maintainer's to confirm (MC30); `examples/multiband.h` and `.cpp`, the three bands with a
+compares and `tests/test_multiband_design.cpp` checks against `from_spec()`, their values not chosen on programmes as MC30
+has it, since none was at hand, but from published practice and, for the five bands' thresholds, a guess, heard by no one
+and the maintainer's to confirm or to change (what each takes of pink noise is a "[ multiband ]" line of
+`tests/test_multiband_limits.cpp`); `examples/multiband.h` and `.cpp`, the three bands with a
 limiter after them, a control thread's own chain posted whole through a mailbox, a band's bypass and its way back, a
 crossover moved far both ways, and each composition under an anchor, which the battery's compositions take as their
 types; the C ABI's section `capi/multiband.cpp` (`multiband_bus` and `multiband`, each made from every band's

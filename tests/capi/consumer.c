@@ -64,8 +64,9 @@ int main(void) {
     int              ok      = 1;
     int              i       = 0;
 
-    /* A crossover runs on a thread that flushes subnormals, as the build states: the audit level checks it. */
-    (void)catedyn_c_set_flush_to_zero(1);
+    /* A crossover runs on a thread that flushes subnormals or does not, as the build says it does: the audit
+     * level checks it. */
+    (void)catedyn_c_set_flush_to_zero(strstr(catedyn_c_build(), "ftz=1") != NULL ? 1 : 0);
     catedyn_c_bus_compressor_layout(&layout);
     ok = ok && layout.configuration_size <= sizeof s_configuration && layout.state_size <= sizeof s_state
          && layout.workspace_size <= sizeof s_workspace;

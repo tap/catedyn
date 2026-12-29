@@ -197,6 +197,30 @@ namespace {
         EXPECT_LT(ramped, 5.0);
     }
 
+    // Into a bypass from a reduction of 13.4 dB: by the example's design, whose times are 48 frames each, a band is
+    // within 0.1 dB of passing its input after 384 frames; by the band's own times it still takes most of it.
+    // @relation(CDY-MULTIBAND-013, scope=function)
+    TYPED_TEST(multiband_moves, ABypassLeavesOverItsOwnShortTimes) {
+        using sample     = TypeParam;
+        using built      = of<sample, 3>;
+        const auto on    = k_works.with_makeup_db(6.0);
+        const auto after = [&](const compressor_spec& off) {
+            player<typename built::chain> p(built::make(multiband_compressor_spec<3>{}.with_band(on)));
+            const auto                    in = tone<sample>(1000.0, level(-6.0), 24000);
+            static_cast<void>(p.run(in));
+            EXPECT_GT(built::reductions(p.state())[1], 13.0);
+            built::template set<1>(p.chain, off);
+            static_cast<void>(p.run({in.begin(), in.begin() + 384}));
+            return built::reductions(p.state())[1];
+        };
+        const double soon = after(example::bypassed(on));
+        const double slow = after(on.with_ratio(1.0).with_makeup_db(0.0));
+        report<sample>("a_bypass_after_384_frames_reads_db", soon);
+        report<sample>("and_at_the_bands_own_times_db", slow);
+        EXPECT_LT(soon, 0.1);
+        EXPECT_GT(slow, 10.0);
+    }
+
     // A band put back whole from its bypass is louder than either of its states by nearly its make-up; its design with
     // no make-up and the make-up spread evenly in decibels over five attacks, a design a buffer, is not. What that
     // way costs is a dip under the quieter state.

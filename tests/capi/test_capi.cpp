@@ -709,10 +709,12 @@ namespace {
                 return catedyn_c_multiband_inside_make(c, size, low, top, -24.0, 4.0, 480.0, 4800.0, 0.25, 0.75);
             },
             k_unread);
+        const auto lifted = types::compressor::from_spec(one.with_knee_db(6.0).with_makeup_db(2.0));
+        ASSERT_TRUE(lifted.has_value());
         runs_as(
-            "multiband_one", CATEDYN_C_TEST_ENTRY(multiband_one), catenae::chain(*stage),
+            "multiband_one", CATEDYN_C_TEST_ENTRY(multiband_one), catenae::chain(*lifted),
             [](void* c, std::size_t size) {
-                return catedyn_c_multiband_one_make(c, size, -24.0, 4.0, 0.0, 480.0, 4800.0, 0.0);
+                return catedyn_c_multiband_one_make(c, size, -24.0, 4.0, 6.0, 480.0, 4800.0, 2.0);
             },
             k_unread);
 
@@ -741,6 +743,66 @@ namespace {
                   as_said(example::moving_designer_t::from_spec(alike, (1u << 24) + 1u).error()));
     }
 #undef CATEDYN_C_TEST_ENTRY
+
+    // The ramping form made again under a running state goes to its new crossovers over the frames it was given: the
+    // chain's own design of that length set between the same calls, bit for bit, at a length of 0, of 300 frames and
+    // of 4,800.
+    // @relation(CAT-CAPI-006, scope=function)
+    TEST(capi, TheRampingMultibandGoesToItsCrossoversOverTheFramesItIsGiven) {
+        const flushing_as_built flushing;
+        using chain         = example::moving_types_t::chain;
+        constexpr double at = 1.0 / 48000.0;
+        const auto       spec =
+            catedyn::multiband_compressor_spec<3>{}.with_band(catedyn::compressor_spec{}.with_threshold_db(-24.0));
+        const auto       from = spec.with_crossover({200.0 * at, 5000.0 * at});
+        const auto       to   = spec.with_crossover({800.0 * at, 9000.0 * at});
+        catenae_c_layout l{};
+        catedyn_c_multiband_ramps_layout(&l);
+        std::vector<float> x(2 * 480 * 24);
+        programme(x, 11u);
+        std::vector<std::vector<float>> heard;
+        for (const unsigned ramp : {0u, 300u, 4800u}) {
+            SCOPED_TRACE(ramp);
+            storage    c(l.configuration_size, l.configuration_align);
+            storage    s(l.state_size, l.state_align);
+            storage    w(l.workspace_size, l.workspace_align);
+            const auto make = [&](double lower, double upper) {
+                return catedyn_c_multiband_ramps_make(c.get(), l.configuration_size, lower, upper, -24.0, 4.0, 480.0,
+                                                      4800.0, ramp);
+            };
+            ASSERT_EQ(make(200.0 * at, 5000.0 * at), CATENAE_C_OK);
+            ASSERT_EQ(catedyn_c_multiband_ramps_init(c.get(), l.configuration_size, s.get(), l.state_size),
+                      CATENAE_C_OK);
+            auto       direct = example::moving_designer_t::from_spec(from, ramp);
+            const auto goal   = example::crossovers_over(to, ramp);
+            ASSERT_TRUE(direct.has_value() && goal.has_value());
+            auto mem = std::make_unique<catenae::memory_of<chain>>();
+            direct->reset(mem->state);
+            std::vector<float> all;
+            for (std::size_t i = 0; i < x.size(); i += 2 * 480) {
+                if (i == x.size() / 2) {
+                    ASSERT_EQ(make(800.0 * at, 9000.0 * at), CATENAE_C_OK);
+                    catenae::apply_design<example::moving_types_t::crossover>(*direct, *goal);
+                }
+                std::array<float, 2 * 480> in{};
+                std::array<float, 2 * 480> via_c{};
+                std::array<float, 2 * 480> own{};
+                std::size_t                written = 0;
+                std::copy(x.begin() + static_cast<std::ptrdiff_t>(i),
+                          x.begin() + static_cast<std::ptrdiff_t>(i + in.size()), in.begin());
+                ASSERT_EQ(catedyn_c_multiband_ramps_process(c.get(), l.configuration_size, s.get(), l.state_size,
+                                                            w.get(), l.workspace_size, in.data(), in.size(),
+                                                            via_c.data(), via_c.size(), &written),
+                          CATENAE_C_OK);
+                direct->process(*mem, in, own);
+                ASSERT_EQ(std::memcmp(via_c.data(), own.data(), sizeof via_c), 0) << i;
+                all.insert(all.end(), via_c.begin(), via_c.end());
+            }
+            heard.push_back(all);
+        }
+        EXPECT_NE(heard[0], heard[1]) << "the length is heard";
+        EXPECT_NE(heard[1], heard[2]);
+    }
 
     // @relation(CAT-CAPI-006, scope=function)
     TEST(capi, EveryEntryRunsFromTheConfigurationItShips) {

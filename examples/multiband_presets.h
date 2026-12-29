@@ -9,8 +9,10 @@
 // tests/test_multiband_design.cpp checks each against from_spec(). The times are in frames: at 48 kHz,
 // 48 frames is 1 ms.
 //
-// Each value is taken from published practice where some was found, and nothing was listened to. They
-// are gentle, and none has make-up, so that neither preset lifts a band. The sources:
+// Each value is taken from published practice where some was found and is this file's own where none was.
+// None was chosen on a programme, and nothing was listened to. No band has make-up, so neither preset
+// lifts one. What each takes of pink noise at -18 dBFS RMS, the same on both channels, is measured and
+// held by tests/test_multiband_limits.cpp. The sources:
 //
 // - [W] P. White, "Advanced Compression Techniques, Part 2", Sound On Sound, January 2001.
 // - [R] H. Robjohns and P. White, "Multi-band Compression", Sound On Sound, August 2002.
@@ -28,11 +30,13 @@ namespace example {
 
     // ANCHOR: mix_spec
     /// Three bands for a finished mix, a low threshold and a low ratio in each. They meet at 160 Hz and 6
-    /// kHz: under the voice and over it, 150 to 200 Hz and 5 to 8 kHz being typical of a pop mix [W]. A
-    /// whole mix takes a ratio of 1.1 to 1.4, a soft knee, 20 ms to attack and 300 ms to release [W]. The
-    /// middle's 1.1:1 at -35 dB is [R]'s own. The low band has the higher threshold and the higher ratio,
-    /// and twice the middle's release; the high band has half of it [R]. All three attack alike, so that an
-    /// onset's bands keep together [W]. The high band's threshold is within [R]'s -30 to -40 dB.
+    /// kHz, 150 to 200 Hz and 5 to 8 kHz being typical of a pop mix [W]; [R] would put the lower one at 120
+    /// Hz, under the voice. A whole mix takes a ratio of 1.1 to 1.4, a soft knee, 20 ms to attack and 300 ms
+    /// to release [W]. The middle's 1.1:1 at -35 dB is [R]'s own, and the low band's higher threshold and
+    /// higher ratio are too; the high band's threshold is within [R]'s -30 to -40 dB. All three attack alike,
+    /// so that an onset's bands keep together [W]. On the releases the two differ: [W] would have them
+    /// alike as well, and these are [R]'s to begin from, twice the middle's in the low band and half of it in
+    /// the high. Each band takes 1.7 to 2 dB of the pink noise on average.
     inline constexpr catedyn::compressor_spec mix_multiband_middle = catedyn::compressor_spec{}
                                                                          .with_threshold_db(-35.0)
                                                                          .with_ratio(1.1)
@@ -52,10 +56,15 @@ namespace example {
     /// Five bands for a programme of any kind. They meet where [O]'s do, at 100 Hz, 520 Hz, 1.8 kHz and 6
     /// kHz (its page 3-26). One ratio and one knee serve every band, as is typical in broadcasting (3-61),
     /// and a multiband compressor is used lightly (3-55): 1.5:1, between the 1.1 to 1.4 of a whole mix and
-    /// the 2.5 to 8 of its peaks [W]. The attacks are 25 ms, which [O] says works well in its top band
-    /// (3-7), and the slowest it offers, 50 ms, in the lowest (3-56); the releases are the preset's above,
-    /// twice as long in the lowest band and half in the highest. The thresholds are this file's own: they
-    /// fall by 4 dB a band above 520 Hz, since a programme's level falls with frequency.
+    /// the 2.5 to 8 of its peaks [W]. The attacks are this file's own, 50 ms in the lowest band and 25 in the
+    /// others, within the 4 to 50 that [O] offers in each (3-56) in units it calls very approximately
+    /// milliseconds (3-61). [O] names 25 for its top band alone, to spare a codec its brightness (3-7), and
+    /// [R] would have the bass attack faster than this. The releases are the preset's above, twice as long in
+    /// the lowest band and half in the highest.
+    ///
+    /// The thresholds are this file's guess: they fall by 4 dB a band above 520 Hz, since a programme's level
+    /// falls with frequency. Pink noise falls more slowly than they do, and its highest band is taken down by
+    /// 4.5 dB on average where the others are by 1.1 to 3.1, so a programme as bright comes out darker.
     inline constexpr catedyn::compressor_spec programme_multiband_middle = catedyn::compressor_spec{}
                                                                                .with_threshold_db(-24.0)
                                                                                .with_ratio(1.5)

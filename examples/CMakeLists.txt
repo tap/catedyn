@@ -1,7 +1,7 @@
 # Copyright 2026 Timothy Place
 #
-# The examples' programs, carried from catenae (NOTICE.md): the build compiles
-# them and CTest runs them. An example passes when it exits 0 and prints its CATENAE_EXAMPLE_DONE
+# The examples' programs, the first three carried from catenae and the rest written here (NOTICE.md): the
+# build compiles them and CTest runs them. An example passes when it exits 0 and prints its CATENAE_EXAMPLE_DONE
 # line (the bare-metal legs judge the text, since semihosting does not reliably carry an exit code).
 # An example that runs longer than the default 120 s on the slowest emulated leg (the Cortex-M4's
 # soft float) names its own limit with TIMEOUT.
