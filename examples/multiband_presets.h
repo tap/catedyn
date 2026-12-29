@@ -32,11 +32,13 @@ namespace example {
     /// Three bands for a finished mix, a low threshold and a low ratio in each. They meet at 160 Hz and 6
     /// kHz, 150 to 200 Hz and 5 to 8 kHz being typical of a pop mix [W]; [R] would put the lower one at 120
     /// Hz, under the voice. A whole mix takes a ratio of 1.1 to 1.4, a soft knee, 20 ms to attack and 300 ms
-    /// to release [W]. The middle's 1.1:1 at -35 dB is [R]'s own, and the low band's higher threshold and
-    /// higher ratio are too; the high band's threshold is within [R]'s -30 to -40 dB. All three attack alike,
-    /// so that an onset's bands keep together [W]. On the releases the two differ: [W] would have them
-    /// alike as well, and these are [R]'s to begin from, twice the middle's in the low band and half of it in
-    /// the high. Each band takes 1.7 to 2 dB of the pink noise on average.
+    /// to release [W]. The middle's 1.1:1 at -35 dB is [R]'s own. A higher threshold and ratio in the low
+    /// band are what [R] does where the bass lacks weight, with a make-up after them; the -20 dB and the
+    /// 1.4:1 are this file's numbers, and with no make-up here they lower the bass and do not raise it. The
+    /// high band's threshold is within [R]'s -30 to -40 dB. All three attack alike, so that an onset's bands
+    /// keep together [W]. On the releases the two differ: [W] would have them alike as well, and these are
+    /// [R]'s to begin from, twice the middle's in the low band and half of it in the high. Each band takes
+    /// 1.7 to 2 dB of the pink noise on average.
     inline constexpr catedyn::compressor_spec mix_multiband_middle = catedyn::compressor_spec{}
                                                                          .with_threshold_db(-35.0)
                                                                          .with_ratio(1.1)
