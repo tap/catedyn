@@ -317,6 +317,13 @@ namespace catenae {
     struct is_chain<catedyn::compressor<S, Ch, Detect, Chunk>>
     : is_chain<typename catedyn::detail::detect_form<Detect>::filter_type> {};
 
+
+    /// Its own design is small, so it is exempt from a stage's size where its filter is: a `parallel` or a
+    /// holder of bands is, which is no chain.
+    template <typename S, std::size_t Ch, typename Detect, std::size_t Chunk>
+    struct is_size_exempt<catedyn::compressor<S, Ch, Detect, Chunk>>
+    : is_size_exempt<typename catedyn::detail::detect_form<Detect>::filter_type> {};
+
 } // namespace catenae
 
 #endif // CATEDYN_COMPRESSOR_H

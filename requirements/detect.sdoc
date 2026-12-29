@@ -97,10 +97,11 @@ filter's; ``reset`` resets both; its workspace is ``Chunk`` frames of F's output
 UID: CDY-DETECT-006
 TITLE: What it publishes of what it holds
 KIND: Promise
-WHEN: A filtered stage's ``holds_view`` or ``is_chain`` is read.
+WHEN: A filtered stage's ``holds_view``, ``is_chain`` or ``is_size_exempt`` is read.
 THEN: >>>
-Each is its filter's: a stage over a filter that holds a view holds one, and a stage around a chain
-is held as a chain is, its configuration not bounded.
+Each is its filter's: a stage over a filter that holds a view holds one, a stage around a chain is
+held as a chain is, and its configuration is not bounded where its filter's is not: a chain, a
+``parallel`` or a holder of bands, wherever the stage stands. A leveler's are its weighting's.
 <<<
 
 [REQUIREMENT]

@@ -13,6 +13,7 @@
     "callmax_design_expander": 1120,
     "callmax_design_gate": 1152,
     "callmax_design_limiter": 743,
+    "callmax_design_multiband": 66056,
     "callmax_design_q31_agc": 2825,
     "callmax_design_q31_broadcast": 8867381,
     "callmax_design_q31_compressor": 1950,
@@ -49,7 +50,9 @@
     "limiter_f32": 24886959,
     "limiter_q31": 9085953,
     "limiter_tp_f32": 32582673,
-    "limiter_tp_q31": 22911453
+    "limiter_tp_q31": 22911453,
+    "multiband_3_f32": 64226106,
+    "multiband_5_f32": 109531412
   },
   "host": {
     "agc_f32": 12402424,
@@ -89,7 +92,9 @@
     "limiter_f32": 16378395,
     "limiter_q31": 17747719,
     "limiter_tp_f32": 41142120,
-    "limiter_tp_q31": 44529153
+    "limiter_tp_q31": 44529153,
+    "multiband_3_f32": 50090532,
+    "multiband_5_f32": 95547324
   },
   "m33": {
     "agc_f32": 15619274,
@@ -105,6 +110,7 @@
     "callmax_design_expander": 11265,
     "callmax_design_gate": 11080,
     "callmax_design_limiter": 6621,
+    "callmax_design_multiband": 102559,
     "callmax_design_q31_agc": 23807,
     "callmax_design_q31_broadcast": 81760279,
     "callmax_design_q31_compressor": 14107,
@@ -141,7 +147,9 @@
     "limiter_f32": 20778127,
     "limiter_q31": 28721572,
     "limiter_tp_f32": 41065557,
-    "limiter_tp_q31": 59753845
+    "limiter_tp_q31": 59753845,
+    "multiband_3_f32": 55725970,
+    "multiband_5_f32": 102433088
   },
   "m4-softfp": {
     "agc_f32": 252908491,
@@ -157,6 +165,7 @@
     "callmax_design_expander": 11923,
     "callmax_design_gate": 11963,
     "callmax_design_limiter": 6982,
+    "callmax_design_multiband": 1159430,
     "callmax_design_q31_agc": 23721,
     "callmax_design_q31_broadcast": 81350169,
     "callmax_design_q31_compressor": 14075,
@@ -193,7 +202,9 @@
     "limiter_f32": 222778497,
     "limiter_q31": 38830236,
     "limiter_tp_f32": 795031767,
-    "limiter_tp_q31": 69990371
+    "limiter_tp_q31": 69990371,
+    "multiband_3_f32": 1142195604,
+    "multiband_5_f32": 2194595050
   },
   "m4f": {
     "agc_f32": 15680237,
@@ -209,6 +220,7 @@
     "callmax_design_expander": 11260,
     "callmax_design_gate": 11065,
     "callmax_design_limiter": 6619,
+    "callmax_design_multiband": 103789,
     "callmax_design_q31_agc": 23766,
     "callmax_design_q31_broadcast": 81514849,
     "callmax_design_q31_compressor": 14093,
@@ -245,7 +257,9 @@
     "limiter_f32": 21174406,
     "limiter_q31": 28656297,
     "limiter_tp_f32": 39470783,
-    "limiter_tp_q31": 59177923
+    "limiter_tp_q31": 59177923,
+    "multiband_3_f32": 55604485,
+    "multiband_5_f32": 101664155
   },
   "m55": {
     "agc_f32": 10256269,
@@ -261,6 +275,7 @@
     "callmax_design_expander": 614,
     "callmax_design_gate": 852,
     "callmax_design_limiter": 282,
+    "callmax_design_multiband": 50398,
     "callmax_design_q31_agc": 1804,
     "callmax_design_q31_broadcast": 2493944,
     "callmax_design_q31_compressor": 1004,
@@ -297,6 +312,8 @@
     "limiter_f32": 15139026,
     "limiter_q31": 22949396,
     "limiter_tp_f32": 35974777,
-    "limiter_tp_q31": 53374376
+    "limiter_tp_q31": 53374376,
+    "multiband_3_f32": 36716763,
+    "multiband_5_f32": 70965633
   }
 }

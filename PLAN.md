@@ -57,10 +57,14 @@ designs (`dynamics_design.h`, the designer `src/dynamics_design.cpp`), their ker
 (`detail/dynamics_kernel.h`), the leveler `agc` and its design, `detect`, what a stage takes
 its level of, catedyn's own `gate` and its design (`gate.h`, `gate_design.h`, the designer
 `src/gate_design.cpp`), and the broadcast chain (`broadcast.h`, `broadcast_design.h`, the designer of
-its parts `src/broadcast_design.cpp`) with the limiter's true-peak form. The compressor, the
+its parts `src/broadcast_design.cpp`) with the limiter's true-peak form, and the multiband compressor
+(`multiband_design.h`, `multiband_compressor.h`), an alias over catenae's crossover, its holder of bands
+and its band sum, with its spec, its designer and the two functions that set a band and read every band by
+a number. The compressor, the
 limiter, the expander and the gate each say what a meter shows, `reduction_db(state)`. `catedyn/catedyn.h` includes
-every public header. `tests/` is the battery in five images (`catedyn_tests_dynamics`,
-`catedyn_tests_agc`, `catedyn_tests_detect`, `catedyn_tests_gate`, `catedyn_tests_broadcast`), with the compile-fail cases (`tests/compile_fail/`), the link cases
+every public header. `tests/` is the battery in six images (`catedyn_tests_dynamics`,
+`catedyn_tests_agc`, `catedyn_tests_detect`, `catedyn_tests_gate`, `catedyn_tests_broadcast`,
+`catedyn_tests_multiband`), with the compile-fail cases (`tests/compile_fail/`), the link cases
 (`tests/link/`) and catedyn's own fixtures (`tests/fixtures/catedyn_fixtures/`). `examples/` holds
 the table headers the battery and the rows include, and the examples' programs (`dynamics.cpp`,
 `leveling.cpp`, `ducking.cpp`), which CTest runs. `capi/` is the C ABI under the prefix
@@ -68,7 +72,7 @@ the table headers the battery and the rows include, and the examples' programs (
 the shared target `catedyn_c`, whose battery and C11 consumer are `tests/capi/`. `notebooks/` holds
 the executed notebooks over it, through the bridge `notebooks/catedyn_py.py`, and their figures are
 `guide/src/figures/<notebook>/`. `bench/` holds the ratchet's three workloads of
-the dynamics, the gate's two and the broadcast chain's two, each row gated against `bench/baselines.json` (section 6,
+the dynamics, the gate's two, the broadcast chain's two and the multiband compressor's two, each row gated against `bench/baselines.json` (section 6,
 `bench/README.md`). `requirements/` holds the StrictDoc documents. `docs/design/` holds a stage's design while it is
 decided and built, over a throwaway sketch in `docs/sketches/` that goes with its last pull request. `NOTICE.md` lists what was carried and
 what is written here from catenae's.
@@ -77,8 +81,9 @@ Written here, never carried: the build (`CMakeLists.txt`, `cmake/`, `tests/CMake
 namespace's macros and the umbrella, the fixtures, the C ABI's header (`capi/catedyn_c.h`), its
 battery and the notebooks' bridge, the composition of two bands (`tests/test_multiband.cpp`), the tables' test
 (`tests/test_tables.cpp`), the link probes, the bench's build (`bench/CMakeLists.txt`), `scripts/fetch_catenae.sh`,
-`workshop.toml` and the workflows; and the gate and the broadcast chain, all of each: its headers,
-designer, battery, requirements, compile-fail and link cases, tables and rows, and the limiter's
+`workshop.toml` and the workflows; and the gate, the broadcast chain and the multiband compressor, all of each: its headers,
+designer, battery, requirements, compile-fail and link cases, tables, the tables' printer
+(`tests/print_multiband_tables.cpp`) and rows, and the limiter's
 true-peak form; and the four stages' reading with its tests.
 
 ## 3. The rules adopted from catenae
@@ -152,7 +157,8 @@ with soft float, the M4F, the M33 and the M55 under `qemu-system-arm`, Hexagon u
 plugin-enabled `qemu-hexagon`, and the host under callgrind, each with catenae's toolchain and
 catenae's `scripts/icount.py`, against `bench/baselines.json` within its tolerance, as catenae's
 ratchet gates its own: the ratchet's three workloads of the dynamics, 29 rows on the QEMU keys and
-21 on the host, which counts no `callmax_` row, and the gate's, fourteen and twelve
+21 on the host, which counts no `callmax_` row, the gate's, fourteen and twelve, the
+broadcast chain's, seven and five, and the multiband compressor's, three and two
 (`bench/README.md`). Until the carry was retired the 29 were compared exactly with catenae's rows of
 the same names at the pin, in the same job, a difference of one instruction a finding; none was
 found, and their baselines are catedyn's own since.
@@ -170,7 +176,7 @@ The breakout plan's rows that are catedyn's:
 | The defaults | **The four specs' defaults** (Y15): the pin moved to catenae's `fce9586` and the carry was run again, its last run, which changes the two design headers, their two requirement documents and five batteries. | Written. Nothing of catedyn's own leaned on a default's zero: its tests, probes and link case name each member they read. |
 | The gate's defaults | **`gate_spec{}`** (Y15): the default expander's threshold, range and times, with 6 dB of hysteresis and a hold of 480 frames, made in every format (CDY-GATE-026). | Written. |
 | The broadcast chain | The roadmap's second (Y17), in four pull requests (the design's section 13): catenae's interpolator, then the chain in float and double, fixed point, and the pages. | catenae's part is its pull request 167 (`catenae/true_peak_interpolator.h`), the pin at its head. The second is written: the limiter's `Peak` tag and true-peak form in float and double, `broadcast_spec`, `broadcast_strength`, `broadcast_preset`, `broadcast_parts_for` and `broadcast_designer`, the battery in an image of its own, `catedyn_tests_broadcast` (`tests/test_broadcast.cpp`, `test_broadcast_limits.cpp`, over `tests/broadcast_support.h` and the generated signals `tests/broadcast_signals.h`), its requirements `requirements/broadcast.sdoc` (CDY-BROADCAST-001 to 018, its limits 011 to 018) and CDY-LIMITER-009 to 016, compile-fail cases, a link case at each level, and the rows `broadcast_f32`, `limiter_tp_f32` and `callmax_design_broadcast`. The third is written too: the form in q15, q31 and Q4.27 (CDY-LIMITER-017 and 018) and the chain in Q4.27, in q15 and q31 between converts (CDY-BROADCAST-019 to 021), its battery `tests/test_broadcast_fixed.cpp`, and the rows `broadcast_q31`, `limiter_tp_q31`, `limiter_q31` and `callmax_design_q31_broadcast`. The fourth is written too: the example (`examples/broadcast.h`, `broadcast_tables.h`, `broadcast.cpp`), the C ABI's section `capi/broadcast.cpp`, the notebook `notebooks/broadcast.ipynb` over EBU Tech 3341's and 3342's signals with a reading at 64 times the rate, the guide's page A broadcast programme, saying that content already compliant takes the true-peak limiter alone (B36), and the probe set `broadcast` with its link gate; the sketch is gone, `75c8517` holding it. |
-| The multiband compressor | The roadmap's third (Y18), in five pull requests (the design's section 13): the reading, then the chain in float and double, the pages, fixed point, and the other even orders. | Decided over the maintainer's MC1 to MC46, audited on 2026-12-26 (`docs/audits/2026-12-26-multiband-design.md`, 37 findings, 2 major) and revised by every finding (`docs/audits/2026-12-26-multiband-design-response.md`). The first is written: `reduction_db(state)` on `compressor`, `limiter`, `expander` and `gate`, in every format, detect form and form of the peak, a `double` for a stage in `double` and a `float` otherwise; its requirements CDY-COMPRESSOR-018 to 022 (its limits from 019), CDY-LIMITER-019 to 024 (from 020), CDY-EXPANDER-018 to 022 (from 019) and CDY-GATE-027 to 032 (from 029); and its tests, `tests/test_dynamics_reading.cpp` in `catedyn_tests_dynamics` and `tests/test_gate_reading.cpp` in `catedyn_tests_gate`, over `tests/reading_support.h`. No state was added and no `run()` changed. The second waits for catenae's third pull request of its own work, the holder. |
+| The multiband compressor | The roadmap's third (Y18), in five pull requests (the design's section 13): the reading, then the chain in float and double, the pages, fixed point, and the other even orders. | Decided over the maintainer's MC1 to MC46, audited on 2026-12-26 (`docs/audits/2026-12-26-multiband-design.md`, 37 findings, 2 major) and revised by every finding (`docs/audits/2026-12-26-multiband-design-response.md`). The first is written: `reduction_db(state)` on `compressor`, `limiter`, `expander` and `gate`, in every format, detect form and form of the peak, a `double` for a stage in `double` and a `float` otherwise; its requirements CDY-COMPRESSOR-018 to 023 (its limits from 019), CDY-LIMITER-019 to 024 (from 020), CDY-EXPANDER-018 to 022 (from 019) and CDY-GATE-027 to 032 (from 029); and its tests, `tests/test_dynamics_reading.cpp` in `catedyn_tests_dynamics` and `tests/test_gate_reading.cpp` in `catedyn_tests_gate`, over `tests/reading_support.h`. No state was added and no `run()` changed. The second is written: the chain in float and double, `multiband_compressor<S, Ch, Bands, Order, Redesign>`, at orders 4 and 8 and 2 to 16 bands, with `multiband_compressor_spec`, `multiband_compressor_types`, `multiband_compressor_designer`, `set_band()` and `reductions()`; the four stages' `is_size_exempt` (CDY-DETECT-006); its battery in an image of its own, `catedyn_tests_multiband`, with `tests/test_multiband.cpp` moved there as the reference it is held to; its requirements `requirements/multiband.sdoc` (CDY-MULTIBAND-001 to 030, its limits from 016); fifty compile-fail cases (`multiband_*`); the rows `multiband_3_f32`, `multiband_5_f32` and `callmax_design_multiband`, their chains the constants of `examples/multiband_tables.h`, which `tests/print_multiband_tables.cpp` prints and CTest compares; and the probe set `multiband`, with `link_gate.MultibandImageHasNoSoftwareDouble`. Their baselines and ceilings are Bench run 52578303783's. |
 | The retirement | **The carried files become catedyn's own**, after catenae's removal (its CB9, pull request 151, `294a956`): the pin moved past it, to `8362954`, where catenae's pull request 150, whose branch holds `fce9586`, merged after the removal; the script and its check retired, every row of the ratchet against `bench/baselines.json`, the requirements' numbers closed up (Y5), and section 7.1's three findings mended. | Written. |
 
 ### 7.1 Mended once the carried files were catedyn's
@@ -213,8 +219,7 @@ catenae.
 2. **A broadcast chain**: a high-pass, the leveler, a compressor and the look-ahead limiter, as
    one named thing with its designs.
 3. **A multiband compressor**: a chain on catenae's crossover and its holder of bands, a compressor
-   a band, and their sum, with one spec and one designer. `tests/test_multiband.cpp` composes two
-   bands from catenae's `mix`, `parallel` and `biquad` today.
+   a band, and their sum, with one spec and one designer. Written in float and double (section 7's row).
 4. **A ducker**: a gain that a key takes down by a set depth, with the hold a ducker is asked for.
    Its design has also to say how a key reaches a band: one key in the bands' own layout, band b
    hearing its own (MC8).

@@ -128,8 +128,23 @@ already (`detail::reduction_in_db` in the kernel), so no state was added and no 
 requirements are CDY-COMPRESSOR-018 to 023 (its limits from 019), CDY-LIMITER-019 to 024 (from 020),
 CDY-EXPANDER-018 to 022 (from 019) and CDY-GATE-027 to 032 (from 029), its tests
 `tests/test_dynamics_reading.cpp` and `tests/test_gate_reading.cpp` over `tests/reading_support.h`, in the
-dynamics' image and the gate's. The second, the chain in float and double with `set_band()` and
-`reductions()`, waits for catenae's holder.
+dynamics' image and the gate's.
+The second is written too, the chain in float and double: `multiband_compressor<S, Ch, Bands, Order, Redesign>`
+(`include/catedyn/multiband_compressor.h`), an alias of catenae's `multiband` with a compressor a band, orders 4 and
+8, `redesign::steps` its default; its parts by type (`multiband_compressor_types`), its spec
+(`multiband_design.h`), its designer, whose form that ramps always takes the ramp's length, and `set_band(chain, b,
+design)` and `reductions(state)`, which find the holder and look into a band that is a chain. Nothing new is
+compiled. The four stages say whether a stage's 512 bytes bind them by the filter in their detector
+(`is_size_exempt`, CDY-DETECT-006). The battery is an image of its own, `catedyn_tests_multiband`
+(`tests/test_multiband*.cpp`, over `tests/multiband_support.h` and `multiband_limits_support.h`), which holds
+`tests/test_multiband.cpp`, the composition by hand that the chain is held to; its requirements are
+`requirements/multiband.sdoc` (CDY-MULTIBAND-001 to 030, its limits from 016), with fifty compile-fail cases
+(`multiband_*`). `examples/multiband_tables.h`, the rows' chains, is the output of
+`tests/print_multiband_tables.cpp`, which CTest compares on hosted x86-64 Linux
+(`tables.TheMultibandTablesAreThePrintersOutput`); the rows are `multiband_3_f32`, `multiband_5_f32` and
+`callmax_design_multiband` (`bench/icount/multiband_main.cpp`, `multiband_design_main.cpp`), the probe set is
+`multiband`, with `link_gate.MultibandImageHasNoSoftwareDouble`, and the chain's `from_spec()` is in the set
+`designers`; their baselines and ceilings, and the set `designers`' again, are Bench run 52578303783's.
 
 **The four specs have defaults** (Y15, catenae's rule CAT-STAGE-027 and the maintainer's choices of
 2026-12-18): `compressor_spec{}`, `limiter_spec{}` and `expander_spec{}` are made by their designers

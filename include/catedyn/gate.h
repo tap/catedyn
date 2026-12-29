@@ -23,7 +23,8 @@
 /// of a call alone, and means nothing before a reset. `reduction_db(state)` is read the same way and
 /// is the gain's and not the trigger's: y in dB, the reduction applied to the last frame of the last
 /// call, which falls at the attack from where `is_open()` turns true and rises at the release from
-/// where it turns false.
+/// where it turns false. The gate has no look-ahead: a delay ahead of a keyed gate is one, and
+/// a gate in a band of a multiband, which takes no key, has none.
 ///
 /// | Contract    |                                                                                              |
 /// |-------------|----------------------------------------------------------------------------------------------|
@@ -347,6 +348,13 @@ namespace catenae {
     template <typename S, std::size_t Ch, typename Detect, std::size_t Chunk>
     struct is_chain<catedyn::gate<S, Ch, Detect, Chunk>>
     : is_chain<typename catedyn::detail::detect_form<Detect>::filter_type> {};
+
+
+    /// Its own design is small, so it is exempt from a stage's size where its filter is: a `parallel` or a
+    /// holder of bands is, which is no chain.
+    template <typename S, std::size_t Ch, typename Detect, std::size_t Chunk>
+    struct is_size_exempt<catedyn::gate<S, Ch, Detect, Chunk>>
+    : is_size_exempt<typename catedyn::detail::detect_form<Detect>::filter_type> {};
 
 } // namespace catenae
 

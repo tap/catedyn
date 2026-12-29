@@ -23,11 +23,13 @@
 #include "catedyn/compressor.h"
 #include "catedyn/detect.h"
 #include "catedyn/expander.h"
+#include "catedyn/gate.h"
 #include "catenae/biquad.h"
 #include "catenae/chain.h"
 #include "catenae/convert.h"
 #include "catenae/delay.h"
 #include "catenae/gain.h"
+#include "catenae/parallel.h"
 #include "catenae_test/check_trap.h"
 #include "catenae_test/harness.h"
 #include "detect_support.h"
@@ -229,6 +231,56 @@ namespace {
         // A chain is a filter: its frames arrive in the call.
         const compressor<float, 2, detect::input<held>> c(*compressor_design<float>::from_spec(deesser_spec()), two);
         const auto                                      x = programme<float>(2000, 4);
+        EXPECT_TRUE(catenae_test::bit_equal(
+            run_over(c, x, 2, 1),
+            run_over(compressor<float, 2>(*compressor_design<float>::from_spec(deesser_spec())), x, 2, 1)));
+    }
+
+    /// `N` levels of 1 in a chain.
+    template <std::size_t N>
+    constexpr auto gains() {
+        if constexpr (N == 1) {
+            return catenae::chain(catenae::gain<float, 1>(1.0f, 0u));
+        }
+        else {
+            return gains<N - 1>() | catenae::gain<float, 1>(1.0f, 0u);
+        }
+    }
+
+    /// A filter that is no chain and has no bound on its size: two stages side by side.
+    using side_by_side = catenae::parallel<catenae::gain<float, 1>, catenae::gain<float, 1>>;
+
+    // The stages around it, whose own designs are small.
+    template <typename Filter>
+    constexpr bool every_stage_is_exempt() {
+        return catenae::is_size_exempt<compressor<float, 2, detect::input<Filter>>>::value
+               && catenae::is_size_exempt<expander<float, 2, detect::input<Filter>>>::value
+               && catenae::is_size_exempt<catedyn::gate<float, 2, detect::input<Filter>>>::value
+               && catenae::is_size_exempt<catedyn::agc<float, 2, detect::input<Filter>>>::value;
+    }
+
+    template <typename Filter>
+    constexpr bool no_stage_is_exempt() {
+        return !catenae::is_size_exempt<compressor<float, 2, detect::input<Filter>>>::value
+               && !catenae::is_size_exempt<expander<float, 2, detect::input<Filter>>>::value
+               && !catenae::is_size_exempt<catedyn::gate<float, 2, detect::input<Filter>>>::value
+               && !catenae::is_size_exempt<catedyn::agc<float, 2, detect::input<Filter>>>::value;
+    }
+
+    // @relation(CDY-DETECT-006, scope=function)
+    TEST(detect, AStageIsAsLargeAsAFilterWithNoBound) {
+        static_assert(every_stage_is_exempt<side_by_side>(), "beside a parallel");
+        static_assert(every_stage_is_exempt<catenae::chain<side_by_side>>(), "and beside a chain of one");
+        static_assert(no_stage_is_exempt<catenae::gain<float, 2>>(), "a stage held to the 512 bytes");
+        static_assert(!catenae::is_chain<compressor<float, 2, detect::input<side_by_side>>>::value, "no chain");
+        static_assert(!catenae::is_size_exempt<compressor<float, 2>>::value, "unfiltered, its own");
+        // Levels in the detector's two arms, past what a stage holds: 40 to a channel.
+        using long_arm = decltype(gains<40>());
+        using wide     = catenae::parallel<long_arm, long_arm>;
+        using around   = compressor<float, 2, detect::input<wide>>;
+        static_assert(sizeof(around) > catenae::max_configuration_bytes, "past the bound");
+        const around c(*compressor_design<float>::from_spec(deesser_spec()), wide(gains<40>(), gains<40>()));
+        const auto   x = programme<float>(2000, 4);
         EXPECT_TRUE(catenae_test::bit_equal(
             run_over(c, x, 2, 1),
             run_over(compressor<float, 2>(*compressor_design<float>::from_spec(deesser_spec())), x, 2, 1)));
