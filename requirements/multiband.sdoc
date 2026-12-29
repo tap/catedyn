@@ -327,13 +327,14 @@ does.
 UID: CDY-MULTIBAND-020
 TITLE: Bands held to a level do not hold their sum
 KIND: Limit
-WHEN: Three bands each held to a ceiling c, by a compressor at an infinite ratio or by a limiter.
+WHEN: Three bands, each a limiter at a ceiling c, or a compressor at an infinite ratio above a threshold c.
 THEN: >>>
-Their sum passes c, by up to 9.54 dB, 20 log10 3, for held bands; a limiter after the chain holds
-it.
+Their sum passes c: with the limiters by up to 9.54 dB, 20 log10 3, and with the compressors by more
+than that, 9.66 dB at an attack of 48 frames. A limiter after the chain holds either.
 <<<
 RATIONALE: >>>
-The peaks of the bands can meet, and nothing in the chain hears the sum.
+The peaks of the bands can meet, and nothing in the chain hears the sum. A compressor does not hold
+its own band's peak: its reduction rises and falls with a tone's cycle.
 <<<
 
 [REQUIREMENT]
@@ -344,7 +345,8 @@ WHEN: Half the input mixed beside half the chain, every band idle.
 THEN: >>>
 At a frequency near a crossover the two cancel, to more than 100 dB under either. A dry level beside
 the compressor inside each band does not: it is flat within 0.0001 dB, and is what one split gives
-with its bands mixed dry and wet.
+with its bands mixed dry and wet. With three bands reducing a tone by 9 dB the least gain over
+frequency is -3.4 dB with the dry level inside each band, and under -13 beside the chain.
 <<<
 RATIONALE: >>>
 The sum is an all-pass and not a delay, so it is half a turn from the input at some frequency.
@@ -375,8 +377,9 @@ WHEN: A crossover moved far while the bands reduce a tone, at 4:1 and an attack 
 THEN: >>>
 Over 4.3 octaves the output stays within 0.8 dB of the 4.5 dB a tone at a crossover has at rest by a
 design a buffer over 9,600 frames at order 4 and 19,200 at order 8, or by one ramp of 19,200 and of
-48,000. An attack under 480 frames takes as long as 480 does. Over 8.1 octaves the small steps hold
-and one ramp does not, passing the settled peak by 9.9 dB up and 13.9 down.
+48,000. An attack under 480 frames takes as long as 480 does. Over 8.1 octaves the same small steps
+pass the settled peak by 6.0 dB at order 4 and 6.5 at order 8, and a design a buffer over twice the
+frames by 5.1 and 5.4; one ramp of 19,200 frames at order 4 passes it by 9.9 dB up and 13.9 down.
 <<<
 RATIONALE: >>>
 Each band has to attack as the tone comes to it, and one ramp moves the corner fastest, in octaves,
@@ -423,11 +426,14 @@ TITLE: A band hears its neighbours
 KIND: Limit
 WHEN: A stage in a band, and a tone past the band's crossover.
 THEN: >>>
-At order 4 a tone two octaves past the crossover is heard 48 dB down. A gate at -50 dB in the low
-band is opened by such a tone at -12 dB there and not at -30, nor at order 8.
+At order 4 a tone two octaves past the crossover is heard 48 dB down. A steady one at -1 dB opens a
+gate at -50 dB in the low band, and one at -3 does not, nor one at full scale at order 8. A tone that
+starts at once at -12 dB opens it by its click, at either order, and it shuts again; but over a hum
+of 50 Hz at -60 dB in the gate's own band, which opens no gate, order 4's skirt then holds it open.
 <<<
 RATIONALE: >>>
-The crossover's slope is 24 dB an octave at order 4 and 48 at order 8.
+The crossover's slope is 24 dB an octave at order 4 and 48 at order 8. A gate shuts under a lower
+level than it opens at, 6 dB by its default, so less holds it open than opens it.
 <<<
 
 [REQUIREMENT]
@@ -453,8 +459,9 @@ WHEN: The chain's latency, and what follows its practical tail.
 THEN: >>>
 The latency has a deviation about as large as itself, more than 0.9 of it at the default's
 crossovers and at 1 kHz, and more than 10 times it with a crossover at 20 kHz. What follows the
-practical tail is under -120 dB for full scale at three idle bands; the tail does not count a
-make-up, and with 36 dB of it in the low band of two it is heard above -120 dB.
+practical tail is under -120 dB at the default's three bands idle, whatever within full scale went
+in; the tail does not count a make-up, and with 36 dB of it in the low band of two it is heard above
+-120 dB.
 <<<
 RATIONALE: >>>
 The crossover is an all-pass, whose delay varies over the band, and its designer does not know the
@@ -467,12 +474,14 @@ TITLE: A sample that is not finite
 KIND: Limit
 WHEN: A sample that is a NaN or an infinity enters one channel, with three bands.
 THEN: >>>
-Every band of that channel, and its sum, is not finite until a reset; the other channel stays
-finite. After a reset the chain is what it was.
+Every band of that channel, and its sum, is not finite until a reset. The other channel stays finite
+and loses the broken one's share of the reduction that links them: it comes to its level beside a
+silent channel, 13 dB up where the broken one was a tone at full scale and the other not reduced by
+itself, and unmoved where nothing was reduced. After a reset the chain is what it was.
 <<<
 RATIONALE: >>>
-The crossover's filters are recursive and hold what entered them. ``sanitize`` ahead of the chain
-prevents it.
+The crossover's filters are recursive and hold what entered them, and a detector does not hear a NaN.
+``sanitize`` ahead of the chain prevents it.
 <<<
 
 [REQUIREMENT]
@@ -485,7 +494,7 @@ release.
 <<<
 THEN: >>>
 The low band's reduction is infinite until a reset, on every channel, so the other channel loses
-that band. With three bands the other channel keeps its level within 1 dB.
+that band. A NaN there, and an infinity with three bands, leave every reduction finite.
 <<<
 RATIONALE: >>>
 The low band of two is the one whose filter passes an infinity on as one, and a one-pole of decibels

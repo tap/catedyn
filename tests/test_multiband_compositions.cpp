@@ -159,20 +159,38 @@ namespace {
         EXPECT_LT(slow[2], -20.0) << "what is left is the neighbours' share of the tone";
     }
 
-    // The dry level inside each band, compressing: the least gain over a sweep of tones is above where half the input
-    // beside half the chain has it, and both are the input's own with every band idle or silent.
+    // The dry level inside each band while the bands compress. Over a sweep of tones its least gain is half the input
+    // and half what a band 9 dB down leaves, where half the input beside half the chain nulls near the upper crossover;
+    // and it is what one split gives with its bands blended dry and wet, but for rounding.
     // @relation(CDY-MULTIBAND-021, scope=function)
     TYPED_TEST(multiband_compositions, ADryLevelInsideEachBandIsSetOnItsOwn) {
-        using sample     = TypeParam;
-        const auto comp  = catedyn::compressor<sample, 1>::from_spec(k_hard).value();
-        const auto split = split_of<sample, 1, 3, 4>(k_wide);
-        const auto dry   = with_dry<sample, 1>(comp, 0.5, 0.5);
-        const auto chain = catenae::multiband_of(split, dry, dry, dry);
-        const auto once  = dry_bands_sum<sample, 1>(split, 0.5, 0.5, comp, comp, comp);
-        const auto in    = scaled_noise<sample>(0.5, 4800);
-        const auto a     = player<std::remove_const_t<decltype(chain)>>(chain).run(in);
-        const auto b     = player<std::remove_const_t<decltype(once)>>(once).run(in);
-        double     off   = 0.0;
+        using sample      = TypeParam;
+        const auto comp   = catedyn::compressor<sample, 1>::from_spec(k_hard).value();
+        const auto split  = split_of<sample, 1, 3, 4>(k_wide);
+        const auto dry    = with_dry<sample, 1>(comp, 0.5, 0.5);
+        const auto chain  = catenae::multiband_of(split, dry, dry, dry);
+        const auto beside = dry_beside<sample, 1>(of<sample, 3, 4>::make(k_wide.with_band(k_hard)), 0.5, 0.5);
+        const auto least  = [](const auto& c) {
+            double most_down = 0.0;
+            // Two thirds of an octave apart from 63 Hz, and the tone the way beside is worst at.
+            for (int i = 0; i <= 12; ++i) {
+                const double hz  = i == 12 ? 4064.0 : 63.0 * std::exp2(static_cast<double>(i) * 2.0 / 3.0);
+                const auto   out = player<std::decay_t<decltype(c)>>(c).run(tone<sample>(hz, level(-12.0), 9600));
+                most_down        = std::min(most_down, db(std::abs(tone_in(out, hz, 4800, 9600))) + 12.0);
+            }
+            return most_down;
+        };
+        const double within  = least(chain);
+        const double outside = least(beside);
+        report<sample>("dry_inside_compressing_least_gain_db", within);
+        report<sample>("dry_beside_compressing_least_gain_db", outside);
+        EXPECT_NEAR(within, db(0.5 + 0.5 * level(-9.0)), 0.05);
+        EXPECT_LT(outside, -13.0);
+        const auto once = dry_bands_sum<sample, 1>(split, 0.5, 0.5, comp, comp, comp);
+        const auto in   = scaled_noise<sample>(0.5, 4800);
+        const auto a    = player<std::remove_const_t<decltype(chain)>>(chain).run(in);
+        const auto b    = player<std::remove_const_t<decltype(once)>>(once).run(in);
+        double     off  = 0.0;
         for (std::size_t i = 0; i < a.size(); ++i) {
             off = std::max(off, std::fabs(static_cast<double>(a[i]) - static_cast<double>(b[i])));
         }

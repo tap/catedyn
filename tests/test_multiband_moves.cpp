@@ -103,22 +103,46 @@ namespace {
         EXPECT_LT(slow, 5.3);
     }
 
-    // Over eight octaves the one ramp is the worse way by far, and small steps over the same frames are not.
+    // Over eight octaves the frames that do for four do not: small steps over them pass what a tone at a crossover has
+    // at rest by a decibel and a half at LR4 and by two at LR8, and over twice as many come within 0.9 dB of it. One
+    // ramp of those twice as many is the worse way by far.
     // @relation(CDY-MULTIBAND-023, scope=function)
     TYPED_TEST(multiband_moves, EightOctavesBySmallStepsAlone) {
-        using sample = TypeParam;
-        const double up =
-            tone_over<sample, 4>(k_far_low, small_steps(k_far_low, k_far_high, 300), 64, k_works, 176.0, 0.0);
-        const double down =
-            tone_over<sample, 4>(k_far_high, small_steps(k_far_high, k_far_low, 300), 64, k_works, 154.0, 0.0);
+        using sample     = TypeParam;
+        const auto small = [](auto order, bool up, std::size_t buffers, double hz) {
+            const pair_hz& from = up ? k_far_low : k_far_high;
+            const pair_hz& to   = up ? k_far_high : k_far_low;
+            return tone_over<sample, decltype(order)::value>(from, small_steps(from, to, buffers), 64, k_works, hz,
+                                                             0.0);
+        };
+        constexpr std::integral_constant<std::size_t, 4> lr4{};
+        constexpr std::integral_constant<std::size_t, 8> lr8{};
+        const double                                     up     = small(lr4, true, 300, 176.0);
+        const double                                     down   = small(lr4, false, 300, 154.0);
+        const double                                     up_8   = small(lr8, true, 600, 3048.0);
+        const double                                     down_8 = small(lr8, false, 600, 76.0);
+        const std::array<double, 4> soon{{small(lr4, true, 150, 190.0), small(lr4, false, 150, 135.0),
+                                          small(lr8, true, 300, 170.0), small(lr8, false, 300, 60.0)}};
         const double one  = tone_over_four_turns<sample, 4>(k_far_low, {k_far_high}, 19200, k_works, 80.0);
         const double back = tone_over<sample, 4>(k_far_high, {k_far_low}, 19200, k_works, 131.0, 0.0);
         report<sample>("eight_octaves_small_steps_up_db", up);
         report<sample>("eight_octaves_small_steps_down_db", down);
+        report<sample>("eight_octaves_small_steps_lr8_up_db", up_8);
+        report<sample>("eight_octaves_small_steps_lr8_down_db", down_8);
+        report<sample>("eight_octaves_small_steps_over_twenty_attacks_up_db", soon[0]);
+        report<sample>("eight_octaves_small_steps_over_twenty_attacks_down_db", soon[1]);
+        report<sample>("eight_octaves_small_steps_lr8_over_forty_attacks_up_db", soon[2]);
+        report<sample>("eight_octaves_small_steps_lr8_over_forty_attacks_down_db", soon[3]);
         report<sample>("eight_octaves_one_ramp_up_db", one);
         report<sample>("eight_octaves_one_ramp_down_db", back);
         EXPECT_LT(up, 5.3);
         EXPECT_LT(down, 5.3);
+        EXPECT_LT(up_8, 5.5);
+        EXPECT_LT(down_8, 5.5);
+        EXPECT_NEAR(soon[0], 5.63, 0.1);
+        EXPECT_NEAR(soon[1], 6.04, 0.1);
+        EXPECT_NEAR(soon[2], 5.67, 0.1);
+        EXPECT_NEAR(soon[3], 6.55, 0.1);
         EXPECT_GT(one, 9.0);
         EXPECT_LT(one, 10.5);
         EXPECT_GT(back, 13.0);
