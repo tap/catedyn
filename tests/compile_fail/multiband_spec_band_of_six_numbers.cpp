@@ -1,8 +1,8 @@
 // Copyright 2026 Timothy Place
 //
-// Six numbers in braces could be one band's spec or a list of them: a band's spec is written by its name.
+// Numbers in braces could be one band's spec or the start of a list of them: a spec is written by its name.
 // @relation(CDY-MULTIBAND-003, scope=line)
-// Expect: ambiguous
+// Expect: catedyn: with_band\(\{...\}\) of a multiband compressor lists specs, not numbers
 // Never: error: .*error:
 
 #include "catedyn/multiband_compressor.h"

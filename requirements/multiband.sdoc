@@ -65,8 +65,8 @@ sample, ascending, and ``band``, a ``compressor_spec`` a band, the lowest first.
 crossovers are the geometric means of its neighbours; ``with_band()`` takes a spec a band, one for
 every band, or one band's by its place. The default is a ``compressor_spec{}`` in every band between
 the crossovers of ``crossover_spec{}``, 316 and 3,162 Hz at three bands and 48 kHz, and is made at
-every count of bands that the format and the order take. Six numbers in one pair of braces are
-ambiguous to the compiler, so a band's spec is written by its name.
+every count of bands that the format and the order take. Numbers alone in braces
+could be one spec or the start of a list, and do not compile: a band's spec is written by its name.
 <<<
 RATIONALE: >>>
 One spec holds what each part's designer is asked for, so a host keeps one value, and a band's knob

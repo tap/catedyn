@@ -3,7 +3,7 @@
 // Two crossovers listed for four bands in the two pairs of braces a std::array is written with, whose own rule fills
 // the third with 0.
 // @relation(CDY-MULTIBAND-004, scope=line)
-// Expect: catedyn: with_crossover\(\{...\}\) of a multiband compressor lists every crossover, one fewer than its bands
+// Expect: catedyn: a list in braces of a multiband compressor.s spec is whole
 // Never: error: .*error:
 
 #include "catedyn/multiband_compressor.h"

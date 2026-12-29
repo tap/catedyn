@@ -97,7 +97,7 @@ namespace {
 
     // Every spelling of a list, which is whole or does not compile (compile_fail/multiband_spec_*.cpp): one pair of
     // braces or two, an array of either kind, and one spec in one pair of braces, which is every band's. A `std::array`
-    // named by its type and a member assigned are filled by C++'s own rule, and empty braces are crossovers of 0,
+    // named by its type and a member assigned are filled by C++'s own rule, and crossovers it fills with 0 are
     // refused by from_spec().
     // @relation(CDY-MULTIBAND-004, scope=function)
     TEST(multiband_design, AListOfBandsOrCrossoversIsWhole) {
@@ -135,8 +135,8 @@ namespace {
         }
         using two   = multiband_compressor_designer<float, 2, 2>;
         using three = multiband_compressor_designer<float, 2, 3>;
-        EXPECT_FALSE(two::from_spec(multiband_compressor_spec<2>{}.with_crossover({})));
-        EXPECT_FALSE(three::from_spec(k_none.with_crossover({})));
+        EXPECT_FALSE(two::from_spec(multiband_compressor_spec<2>{}.with_crossover(std::array<double, 1>{})));
+        EXPECT_FALSE(three::from_spec(k_none.with_crossover(std::array<double, 2>{})));
     }
 
     template <typename S>

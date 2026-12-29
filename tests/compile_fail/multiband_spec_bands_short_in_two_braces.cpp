@@ -2,7 +2,7 @@
 //
 // The same in the two pairs of braces a std::array is written with, whose own rule fills a short one.
 // @relation(CDY-MULTIBAND-004, scope=line)
-// Expect: catedyn: with_band\(\{...\}\) of a multiband compressor lists a spec for every band
+// Expect: catedyn: a list in braces of a multiband compressor.s spec is whole
 // Never: error: .*error:
 
 #include "catedyn/multiband_compressor.h"

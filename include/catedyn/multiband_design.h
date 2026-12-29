@@ -19,8 +19,8 @@
 /// braces, one pair or two, of another length than the bands ask does not compile, where an array's own
 /// rule would fill the rest; a `std::array` named by its type, or a member assigned, is filled as C++
 /// fills it. A place past the last is a host's knob gone wrong: it reaches the handler, and is no
-/// constant expression. A band's spec is written by its name: six numbers in braces alone could be one
-/// spec or an array of them, which the compiler refuses.
+/// constant expression. A band's spec is written by its name: numbers in braces alone could be one spec
+/// or the start of a list of them, and do not compile.
 ///
 /// | Contract   |                                                                                        |
 /// |------------|----------------------------------------------------------------------------------------|
@@ -76,6 +76,27 @@ namespace detail {
         return out;
     }
 
+    /// A list in the two pairs of braces a `std::array` is written with, read through its outer pair as an
+    /// array, so that its length is seen: MSVC does not evaluate it as an array of one array in a constant
+    /// expression.
+    template <typename T, std::size_t Count>
+    struct braced_list {
+        std::array<T, Count> at{};
+
+        /// The list, which is whole or does not compile.
+        template <std::size_t N>
+        constexpr braced_list(const T (&value)[N]) noexcept {
+            static_assert(N == Count,
+                          "catedyn: a list in braces of a multiband compressor's spec is whole: a spec for every "
+                          "band, or every crossover, one fewer; one alone is given with its place");
+            if constexpr (N == Count) {
+                for (std::size_t i = 0; i < N; ++i) {
+                    at[i] = value[i];
+                }
+            }
+        }
+    };
+
 } // namespace detail
 
 
@@ -95,8 +116,9 @@ struct multiband_compressor_spec {
     crossovers_type crossover = catenae::crossover_spec<double, detail::k_multiband_bands<Bands>>{}.frequency;
     bands_type      band      = {}; ///< each band's compressor
 
-    /// A copy with these crossovers.
-    constexpr multiband_compressor_spec with_crossover(const crossovers_type& value) const noexcept {
+    /// A copy with these crossovers, an array named by its type.
+    template <typename Array, std::enable_if_t<std::is_same<Array, crossovers_type>::value, int> = 0>
+    constexpr multiband_compressor_spec with_crossover(const Array& value) const noexcept {
         return catenae::with(*this, &multiband_compressor_spec::crossover, value);
     }
 
@@ -116,15 +138,10 @@ struct multiband_compressor_spec {
     }
 
     /// The same in the two pairs of braces a `std::array` is written with, whose own rule fills a short one
-    /// with 0. One number in two pairs is the list above, of one. The list is copied out of its outer pair, whose
-    /// one element MSVC does not index in a constant expression where a reference is taken to it.
-    template <std::size_t N, std::enable_if_t<(N > 1), int> = 0>
-    constexpr multiband_compressor_spec with_crossover(const double (&value)[1][N]) const noexcept {
-        double list[N] = {};
-        for (std::size_t s = 0; s < N; ++s) {
-            list[s] = value[0][s];
-        }
-        return with_crossover(list);
+    /// with 0. One number in two pairs is the list above, of one.
+    constexpr multiband_compressor_spec
+    with_crossover(const detail::braced_list<double, detail::k_multiband_bands<Bands> - 1>& value) const noexcept {
+        return with_crossover(value.at);
     }
 
     /// A copy with crossover `split`, the lowest 0, at `value`.
@@ -146,8 +163,9 @@ struct multiband_compressor_spec {
         return copy;
     }
 
-    /// A copy with these compressors.
-    constexpr multiband_compressor_spec with_band(const bands_type& value) const noexcept {
+    /// A copy with these compressors, an array named by its type.
+    template <typename Array, std::enable_if_t<std::is_same<Array, bands_type>::value, int> = 0>
+    constexpr multiband_compressor_spec with_band(const Array& value) const noexcept {
         return catenae::with(*this, &multiband_compressor_spec::band, value);
     }
 
@@ -168,13 +186,17 @@ struct multiband_compressor_spec {
 
     /// The same in the two pairs of braces a `std::array` is written with, whose own rule fills a short one.
     /// One spec in two pairs is the list above, of one, and too short.
-    template <std::size_t N, std::enable_if_t<(N > 1), int> = 0>
-    constexpr multiband_compressor_spec with_band(const compressor_spec (&value)[1][N]) const noexcept {
-        compressor_spec list[N] = {};
-        for (std::size_t b = 0; b < N; ++b) {
-            list[b] = value[0][b];
-        }
-        return with_band(list);
+    constexpr multiband_compressor_spec
+    with_band(const detail::braced_list<compressor_spec, detail::k_multiband_bands<Bands>>& value) const noexcept {
+        return with_band(value.at);
+    }
+
+    /// Numbers in braces are refused: they could be one spec or the start of a list of them.
+    template <std::size_t N>
+    constexpr multiband_compressor_spec with_band(const double (&)[N]) const noexcept {
+        static_assert(N == 0, "catedyn: with_band({...}) of a multiband compressor lists specs, not numbers; a band's "
+                              "spec is written by its name, compressor_spec{...}");
+        return *this;
     }
 
     /// A copy with this compressor in every band.
