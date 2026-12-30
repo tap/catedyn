@@ -6,7 +6,8 @@
 (`docs/audits/2026-12-26-multiband-design.md`, 37 findings, 2 major), revised on 2026-12-27, with its
 sketch, by the maintainer's answers of the day before and by every finding, and accepted with one more
 answer (section 1.4). It is one decision, Y18 in `PLAN.md` section 1, which landed with the first of its
-pull requests, the reading.
+pull requests, the reading. Two figures of it, in sections 5.3 and 9 and in 5.4, were measured otherwise
+by the library's battery and are corrected as of 2026-12-30, as the maintainer agreed.
 
 This is the third of the roadmap's four (`PLAN.md` section 8, Y11), brought forward from the last by
 catenae's MB19. It stands on a crossover, a holder of bands and a band sum that catenae does not have yet,
@@ -599,8 +600,10 @@ The peak is the same within 0.1 dB in the three while the bands compress.
 
 **From high up a step is loud whatever the compressors do.** With every crossover at 20 kHz, a tenth
 of a hertz apart, and sent to 5 to 50 Hz, the sum of three idle bands reaches 23.99 full scales at LR4
-under the worst input within full scale and that of six 57.66, and compressing they let 10.72 and
-27.11 of it through. With every one at the highest corner idle bands reach 194.64 and 478.53, 5.06 and
+under the worst input within full scale and that of six 57.66, and compressing they let 19.02 and
+44.57 of it through, that input silent wherever it adds nothing to the sum. (Given a sign there, which
+is rounding's and another target's otherwise, the compressors hear full scale and attack before the
+step: this document first said 10.72 and 27.11.) With every one at the highest corner idle bands reach 194.64 and 478.53, 5.06 and
 8.36 over a ramp of 480 frames and 11.80 and 99.20 over 64 (`measure/out/steps.txt`, A and B). The
 page takes the length from catenae's rule (its MB74 and 10.1): at two bands 64 frames from a corner up
 to 0.4535 of the rate and 480 from above it; at more, 480 from any corner above 0.2083, 10 kHz at 48
@@ -646,7 +649,9 @@ compiled and tested before it is shown (sections 10.2 and 10.4):
 - `parallel{compressor<S, 1>, compressor<S, 1>}` unlinks a band's channels, and `mix | multiband |
   mix` is mid and side, flat when idle (E; MC6);
 - a gate in the low band shuts on a hum and opens to a kick (C; MC12), and hears its neighbours'
-  skirts: a tone two octaves above the crossover, at -12 dB, held it open at LR4 and not at LR8;
+  skirts: a tone two octaves above the crossover is heard 48 dB down at LR4, so a steady one opens a
+  gate at -50 dB only from about -2 dB; but one that starts at once at -12 dB opens it by its click, and
+  over the hum at -60 dB holds it open at LR4 and not at LR8 (CDY-MULTIBAND-026);
 - a limiter 48 frames ahead in one band is aligned by the holder: under its ceiling the chain is the
   crossover's sum 48 frames later, 0 of 47,952 values different, where unaligned it would dip 12.33
   dB (A; MC10).
@@ -902,7 +907,7 @@ alone, and the tail's case at LR2, where the room is least.
 | **A dry path.** The input beside the chain nulls near the crossovers, or loses its top where an even count of bands is at LR2, 6, 10 or 14 (MC11). | `.DryPathBesideNullsAndInsideDoesNot`, `.DryPathBesideLosesTheTopWhereTheTurnsEndHalfOver` |
 | **A moved crossover.** A tone passes with less than its reduction until the band it enters has attacked: 13 dB up and 16 down in a far step at LR4 at 13.5 dB of reduction. A ramp cures the click, and the peak only in part. | `.MovedCrossoverOvershootsAsTheBandsAttack` |
 | **A far move, slowly.** Up to 4.3 octaves, the most run that holds, small steps over twenty attacks at LR4 and forty at LR8, or one ramp of forty and of a hundred, stand within 0.8 dB of what a tone at a crossover has at rest; an attack under 480 frames counts as 480. Further, small steps alone. | `Moves.FourOctavesByEitherWay`, `.AShortAttackTakesAMoveAsLongAs480FramesDo`, `.EightOctavesBySmallStepsAlone` |
-| **A step from the top** is louder the more bands there are, and the compressors do not hold it: with every corner at 20 kHz, three bands of LR4 reach 24 full scales idle and let 11 of it through at work, under 5 with 480 frames of ramp. The input is the idle chain's worst and not theirs. At LR4 from 20 kHz they pass near half, at LR8 a third to two fifths, and from the highest corner a seventh to a quarter. | `Moves.AStepFromTheTopIsNotTheCompressorsToHold` |
+| **A step from the top** is louder the more bands there are, and the compressors do not hold it: with every corner at 20 kHz, three bands of LR4 reach 24 full scales idle and let 19 of it through at work, and under 5 idle with 480 frames of ramp. The input is the idle chain's worst and not theirs. At LR4 from 20 kHz they pass near four fifths, at LR8 two thirds, and from the highest corner about a quarter. | `Moves.AStepFromTheTopIsNotTheCompressorsToHold` |
 | **Back from a bypass** a band put back whole is louder than either of its states, by nearly its make-up, or its reduction where that is less: by up to 5.8 dB with 6 dB of make-up and an attack of 480 frames. | `Moves.ABandBackFromItsBypassInTwoSteps`, the burst and the two steps; the second pull request's test holds MC46's way, which `measure/out/bypass.txt` C measured |
 | **A neighbour's skirts.** A band hears its neighbours, a tone two octaves past an LR4 crossover 48 dB down. | `Limits.GateInABandHearsItsNeighbours` |
 | **Readings beside a look-ahead.** The other bands' readings are of a frame that leaves the chain that many frames later. | `.AReadingIsOfTheFrameItsBandWroteLast` |

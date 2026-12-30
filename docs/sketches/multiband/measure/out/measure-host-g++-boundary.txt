@@ -129,8 +129,8 @@
 [ measure ] float eight_octaves_one_ramp_up_db 9.933
 [ measure ] float eight_octaves_one_ramp_down_db 13.91
 [ measure ] float a_step_from_20_khz_idle_full_scales 23.99
-[ measure ] float a_step_from_20_khz_at_work_full_scales 10.64
-[ measure ] float the_most_a_band_then_reads_db 32.82
+[ measure ] float a_step_from_20_khz_at_work_full_scales 19.02
+[ measure ] float the_most_a_band_then_reads_db 32.22
 [ measure ] float a_ramp_of_480_from_20_khz_idle_full_scales 2.52
 [ measure ] float back_whole_6_db_over 5.593
 [ measure ] float back_in_two_steps_6_db_over -0.2388
@@ -154,8 +154,8 @@
 [ measure ] double eight_octaves_one_ramp_up_db 9.933
 [ measure ] double eight_octaves_one_ramp_down_db 13.91
 [ measure ] double a_step_from_20_khz_idle_full_scales 23.99
-[ measure ] double a_step_from_20_khz_at_work_full_scales 10.64
-[ measure ] double the_most_a_band_then_reads_db 32.82
+[ measure ] double a_step_from_20_khz_at_work_full_scales 19.02
+[ measure ] double the_most_a_band_then_reads_db 32.22
 [ measure ] double a_ramp_of_480_from_20_khz_idle_full_scales 2.52
 [ measure ] double back_whole_6_db_over 5.593
 [ measure ] double back_in_two_steps_6_db_over -0.2388
