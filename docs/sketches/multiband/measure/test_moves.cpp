@@ -149,7 +149,7 @@ namespace {
         report("the_most_a_band_then_reads_db", deep);
         report("a_ramp_of_480_from_20_khz_idle_full_scales", ramped);
         EXPECT_GT(idle, 20.0);
-        EXPECT_GT(works, 9.0);
+        EXPECT_GT(works, 18.5);
         EXPECT_LT(works, idle);
         EXPECT_GT(deep, 15.0);
         EXPECT_LT(ramped, 5.0);

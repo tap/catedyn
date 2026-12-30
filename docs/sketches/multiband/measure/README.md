@@ -223,11 +223,13 @@ every band idle, every corner at the top a tenth of a hertz apart and sent to 5 
 | a ramp of 480 | 5.06; 8.23 | 6.27; 10.40 | 7.39; 14.18 | 8.36; 17.17 |
 
 - **A compressor in each band takes some of it, and pays for it after** (B). That input played: 4:1 above -24 dB at
-  480 and 4,800 frames passes 10.72 full scales of the 23.99 at three bands LR4 from 20 kHz and 27.11 of 57.66 at six,
-  near half, and at LR8 a third to two fifths; from the highest corner 29.62 to 85.13, and at LR8 71.17 to 223.72, a
-  seventh to a quarter. The input is the idle chain's worst and not the compressing one's. Then the bands read 24 to 40
-  dB, let go at the release. Only an attack of 0 holds it, within 1.62. So the step cannot be left to the compressors:
-  a ramp of 480 frames leaves 0.9 to 3.9.
+  480 and 4,800 frames passes 19.02 full scales of the 23.99 at three bands LR4 from 20 kHz and 44.57 of 57.66 at six,
+  near four fifths, and at LR8 two thirds; from the highest corner 55.04 to 134.42, and at LR8 88.54 to 250.09, about a
+  quarter. The input is the idle chain's worst and not the compressing one's, and is silent where it adds under 1e-9
+  to the sum: until 2026-12-30 it took the sign of rounding there, the compressors attacked ahead of the step, and
+  this said 10.72 and 27.11. Then the bands read 22 to 40 dB, let go at the release. Only an attack of 0 holds it,
+  within 1.62. So the step cannot be left to the compressors: a ramp of 480 frames leaves 2.0 to 8.4. `steps.txt` and
+  `measure-host-g++-boundary.txt` are recorded again; the other trees' files hold the figure before.
 - **Under noise** (C), a host's move of the crossovers from up to 20 kHz down to 1 kHz passes 9.7 to 13.2 dB over
   the chain that never moved, and from the highest corner 20.8 to 25.8. A ramp of 480 frames leaves at most 0.88 dB
   from 20 kHz, and 4.9 to 7.7 from the highest: there it takes a longer one, or small steps. The bands read what the

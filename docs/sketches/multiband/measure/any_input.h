@@ -87,7 +87,11 @@ namespace mb_measure {
         most.sum  = sum[most.at];
         most.worst.resize(whole);
         for (std::size_t m = 0; m < whole; ++m) {
-            most.worst[m] = m > settle + most.at || held[m * kept + most.at] >= 0.0f ? 1.0 : -1.0;
+            // A frame that leaves nothing at the sum is silent ahead of it: its sign is rounding's, which differs from
+            // one target to another, and the compressors would hear it.
+            const float at_sum = held[m * kept + most.at];
+            most.worst[m] =
+                m > settle + most.at ? 1.0 : (std::fabs(at_sum) < 1e-9f ? 0.0 : (at_sum > 0.0f ? 1.0 : -1.0));
         }
         return most;
     }
