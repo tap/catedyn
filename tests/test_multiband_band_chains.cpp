@@ -169,7 +169,7 @@ namespace {
 
     template <typename S, redesign Form>
     void a_muted_band_is_reached() {
-        const auto band  = compressor_at<S>(-40.0) | level_of<S>(S(1), 64);
+        const auto band  = example::with_level(compressor_at<S>(-40.0));
         const auto next  = next_design<S>();
         const auto set   = sets_at<0>(next);
         const auto read  = reads_at<0, comp_of<S>>(band);
@@ -344,7 +344,7 @@ namespace {
         EXPECT_GT(reading_of<mono>(band.b), 1.0f);
 
         // A dry level inside each band: the parallel is the second of the band's three.
-        const auto dry      = with_dry<float, 2>(compressor_at<float>(-40.0), 0.5, 0.5);
+        const auto dry      = with_dry<float, 2>(compressor_at<float>(-40.0), 0.5f, 0.5f);
         const auto blended  = alike(split_into<float, 2>(), dry);
         auto       deeper   = blended;
         auto&      dry_band = catenae::stage<1>(catenae::stage<1>(deeper));
@@ -354,7 +354,7 @@ namespace {
         // The dry path of one split and one blend holds the compressors in a holder of bands that is itself a band
         // of another: the inner chain is what is passed.
         const auto comp   = compressor_at<float>(-40.0);
-        const auto shared = dry_bands_sum<float, 2>(split_into<float, 2>(), 0.5, 0.5, comp, comp);
+        const auto shared = dry_bands_sum<float, 2>(split_into<float, 2>(), 0.5f, 0.5f, comp, comp);
         auto       moved  = shared;
         set_band(catenae::stage<1>(catenae::stage<2>(moved)), 1, next_design<float>());
         EXPECT_FALSE(same_bits(run(moved, in, 64), run(shared, in, 64)));
