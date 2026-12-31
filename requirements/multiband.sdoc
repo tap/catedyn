@@ -44,16 +44,23 @@ TITLE: The shapes it takes
 KIND: Promise
 WHEN: The alias or its designer is formed.
 THEN: >>>
-It takes float, double, q15, q31 and Q4.27, one channel or more, 2 to 16 bands and order 4 or 8. Any
-other format, no channel, another count of bands, an odd order or one past 16, and an even order that
-is not 4 or 8 yet are each refused by one message of catedyn's, asked in that order; the last says of
-which formats it speaks, float and double or the three of fixed point. In double at order 8 the
-crossover's design passes a stage's 512 bytes from 14 bands, and from 13 where it ramps on a 64-bit
-target, which catenae's crossover refuses. A stage that takes a key is refused in a band by catenae's holder.
+It takes float, double, q15, q31 and Q4.27, one channel or more, 2 to 16 bands, and an even order from 2
+to 16, which in q15, q31 and Q4.27 is 4, 8, 12 or 16; and the order written is the crossover's. Any
+other format, no channel, another count of bands, an odd order or one past 16, and order 2, 6, 10 or
+14 in fixed point are each refused by one message of catedyn's, asked in that order; the last names
+the three formats it speaks of.
+
+A count of bands whose crossover's design passes a stage's 512 bytes is refused by catenae's crossover.
+On a 64-bit target the most bands of orders 2, 4, 6, 8, 10, 12, 14 and 16 are 16, 16, 16, 16, 16, 16, 13
+and 14 in float, and 16, 16, 16, 16, 15, 16, 12 and 14 where it ramps; in double 16, 16, 11, 13, 8, 9, 7
+and 7, and 15, 16, 10, 12, 8, 9, 6 and 7 where it ramps; and in fixed point 16 at orders 4, 8 and 12 and
+14 at order 16, in either form. On a 32-bit target the form that ramps takes as many as the one that
+steps. A stage that takes a key is refused in a band by catenae's holder.
 <<<
 RATIONALE: >>>
 An odd order's bands are not in phase, so a band's gain would turn the phase of the sum. The
-other even orders wait for catenae's crossover to have them.
+real pole of orders 2, 6, 10 and 14 wants a one-pole that catenae's crossover does not have in fixed
+point yet.
 <<<
 
 [REQUIREMENT]
@@ -260,7 +267,7 @@ the stage by hand.
 UID: CDY-MULTIBAND-015
 TITLE: The magnitude stays between the bands' gains
 KIND: Promise
-WHEN: Three bands at gains of 0, -12 and -6 dB, and a tone from 20 Hz to 23 kHz.
+WHEN: Three bands of any even order at gains of 0, -12 and -6 dB, and a tone from 20 Hz to 23 kHz.
 THEN: >>>
 The chain's gain at the tone is no less than the least of the bands' gains and no more than the
 largest, within 0.001 dB.
@@ -277,7 +284,8 @@ KIND: Limit
 WHEN: A tone at a crossover of two bands alike, no third near, above the threshold in each.
 THEN: >>>
 It is reduced less than by one compressor of the same spec, by 6.02 (1 - 1/R) dB of the levels
-heard, at order 4 and at order 8: 3.0 dB at 2:1, 4.5 at 4:1 and 6.0 at an infinite ratio.
+heard, at every even order: 4.5 dB at 4:1, and at orders 4 and 8 3.0 at 2:1 and 6.0 at an infinite
+ratio.
 <<<
 RATIONALE: >>>
 Each of the two bands hears the tone 6 dB down, and the two outputs add in phase.
@@ -343,17 +351,27 @@ its own band's peak: its reduction rises and falls with a tone's cycle.
 
 [REQUIREMENT]
 UID: CDY-MULTIBAND-021
-TITLE: The input beside the chain nulls
+TITLE: The input beside the chain nulls, or loses the top
 KIND: Limit
 WHEN: Half the input mixed beside half the chain, every band idle.
 THEN: >>>
-At a frequency near a crossover the two cancel, to more than 100 dB under either. A dry level beside
-the compressor inside each band does not: it is flat within 0.0001 dB, and is what one split gives
-with its bands mixed dry and wet. With three bands reducing a tone by 9 dB the least gain over
+Past order 2 the two cancel at a frequency near a crossover, to more than 100 dB under either. Two bands
+of order 2 have no null there and stand 3.0 dB down at their crossover; three cancel between their two. A
+dry level beside the compressor inside each band does not: it is flat within 0.0001 dB, and is what one
+split gives with its bands mixed dry and wet. With three bands reducing a tone by 9 dB the least gain over
 frequency is -3.4 dB with the dry level inside each band, and under -13 beside the chain.
+
+At orders 2, 6, 10 and 14 an even count of bands loses the top beside the input, all of it by half the
+rate: at the default's crossovers two bands of order 2 stand at -35.1 dB at 20 kHz, and two of each of
+those orders, and four of orders 2 and 6, at -13 or under. Two bands of any other order, three of any
+and six of order 4 stand within half a decibel there. With more bands the last crossover is higher and
+the sum still turns there, the more the higher the order: five of order 16 stand at -2.8 dB and seven at
+-8.4.
 <<<
 RATIONALE: >>>
-The sum is an all-pass and not a delay, so it is half a turn from the input at some frequency.
+The sum is an all-pass and not a delay, so it is half a turn from the input at some frequency. N bands
+of order m end (N - 1) m / 4 turns behind the input at the top of the band: where that is a half over a
+whole count, the two cancel there.
 <<<
 
 [REQUIREMENT]
@@ -395,13 +413,14 @@ UID: CDY-MULTIBAND-024
 TITLE: A step from the top is loud
 KIND: Limit
 WHEN: >>>
-Every crossover of three bands at 20 kHz, set to 5 to 50 Hz in a step, under the worst input within
-full scale.
+Every crossover of three bands of order 4 at 20 kHz, set to 5 to 50 Hz in a step, under the worst input
+within full scale.
 <<<
 THEN: >>>
 The sum reaches 24 full scales with the bands idle and 19 with them at 4:1 above -24 dB, that input
 silent wherever it adds nothing to the sum; what the compressors let through depends on what they
-heard before the step. The same input over a ramp of 480 frames gives under 5 idle.
+heard before the step. The same input over a ramp of 480 frames gives under 5 idle. A higher order's step
+asks for more, idle 45 full scales at order 8 and 85 at order 16.
 <<<
 RATIONALE: >>>
 The filters' states are large near the top of the band, and the compressors have not attacked when
@@ -464,7 +483,13 @@ THEN: >>>
 The latency has a deviation about as large as itself, more than 0.9 of it at the default's
 crossovers and at 1 kHz, and more than 10 times it with a crossover at 20 kHz. What follows the
 practical tail is under -120 dB at the default's three bands idle, whatever within full scale went
-in; the tail does not count a make-up, and with 36 dB of it in the low band of two it is heard above
+in; the tail does not count a make-up, and with 36 dB of it in the low band of two of order 4 it is
+heard above -120 dB.
+
+At the default's crossover order 2 leaves a make-up the least room. What two bands leave after their
+practical tail, each by its size and under any input within full scale, stands 6.7 dB under -120 there,
+where order 4 leaves 23.6 and each higher order more than that; and at order 2 it stands 3.4 to 4.2 dB
+under it where they meet at 20 Hz. So with 18 dB of make-up in the low band of order 2 it is heard above
 -120 dB.
 <<<
 RATIONALE: >>>
@@ -531,15 +556,16 @@ TITLE: Fixed point against double
 KIND: Limit
 WHEN: >>>
 The fixed-point chains and the double chain on the same words of q15: noise and pink noise with a
-peak of 12 and 6 dB under full scale, 2 to 10 bands, crossovers and times as the spec's defaults have
-them.
+peak of 12 and 6 dB under full scale, 2 to 10 bands of orders 4 and 8, 2 to 9 of order 12 and 3 to 7 of
+order 16, crossovers and times as the spec's defaults have them.
 <<<
 THEN: >>>
-Idle, Q4.27 and q31 stand within -119 dBFS of double, and q15 within -95. At 4:1 above -40 dB they stand
-within -107 and -94, and at 10:1 above -30 dB with 12 dB of make-up within -86 and -85. That is of
-double's output held at 1.0 in q31 and q15: at the last setting double passes 1.0, their last convert
-clips it, and a clipped frame is as far off as double's is above 1.0, 0.35 of full scale at three bands
-of order 8. They hold the largest differences met on those signals, and bound no other's.
+Idle, Q4.27 and q31 stand within -119 dBFS of double, or -118 at order 12 and -116 at order 16, and q15
+within -95. At 4:1 above -40 dB they stand within -107 and -94, and at 10:1 above -30 dB with 12 dB of
+make-up within -86 and -85. That is of double's output held at 1.0 in q31 and q15: at the last setting
+double passes 1.0, at every shape but three bands of order 16, and their last convert clips it, where a
+clipped frame is as far off as double's is above 1.0, 0.35 of full scale at three bands of order 8. They
+hold the largest differences met on those signals, and bound no other's.
 
 A longer release stands further, some 20 dB for ten times the frames, where a loud passage follows a
 quiet one: at 4:1 with three bands of order 4, on bursts of the noise at half of full scale with twice
@@ -585,9 +611,17 @@ at four, 7.81 at five, 8.62 at six, 9.99 at eight, 11.22 at ten and 14.20 at 16,
 7.2, 6.2, 5.3, 4.0, 3.0 and 1.0 dB for a make-up; and at order 8 to 4.82, 7.54, 9.12, 10.39, 11.60,
 13.80 and 15.69 at two to six, eight and ten, which leave 10.4, 6.5, 4.8, 3.7, 2.7, 1.2 and 0.1 dB, and
 to 20.10 at 16, held with no make-up at all. They are the largest that searches over crossovers met,
-which proves no largest. No designer refuses such a make-up: a compressor's takes up to 24.08 dB. Far
-past the room a band is held at 16 itself, ahead of the sum, which is then wrong in frames that are not
-past 16 too: with 24.08 dB two bands that meet at 20 Hz send out -1.02 for -17.8 and -0.004 for -15.9.
+which proves no largest.
+
+At order 12 it comes to 5.76 full scales at two bands, 8.77 at three, 10.85 at four and 14.20 at six,
+which leave 8.8, 5.2, 3.3 and 1.0 dB, and to 16.77 at eight, held with no make-up; and at order 16 to
+6.67, 10.07 and 12.37 at two, three and four, which leave 7.5, 4.0 and 2.2 dB, and to 16.19 at six, held
+with none. One band comes to 16.20 at 11 bands of order 16, and to 16.34 at 16 of order 12, and is held at
+the crossover's port, ahead of the sum.
+
+No designer refuses a make-up past the room: a compressor's takes up to 24.08 dB. Far past the room a
+band is held at 16 itself, ahead of the sum, which is then wrong in frames that are not past 16 too:
+with 24.08 dB two bands that meet at 20 Hz send out -1.02 for -17.8 and -0.004 for -15.9.
 <<<
 RATIONALE: >>>
 A band's designer knows neither the crossover nor the other bands, so what their sum has room for is
@@ -610,8 +644,16 @@ and 12.7 from 20 kHz, three for 24.0 from 20 kHz, and six of order 8 for 106. A 
 brings the last to 10.2, but from the highest corner six bands of order 8 to 17.2 and ten to 42.7, and
 ten of order 4 pass 16 from 20 kHz; over 960 frames those six come to 12.6, and the ten of order 8 to
 21.0. Over those ramps no other frame is wrong; by a step six bands of order 8 from 20 kHz send out
--13.1 for -16.1, and three of order 4 from the highest corner -5.1 for -16.0. Where every band and the
-sum stay under 16 the chain stands with double. These are the largest met and no bound.
+-13.1 for -16.1, and three of order 4 from the highest corner -5.1 for -16.0.
+
+Orders 12 and 16 ask for more. In one step two bands are asked for 34.9 and 45.9 from 20 kHz, held at 16
+with every other frame right, and for 285 and 377 from the highest corner, where a band's port is held
+and other frames are wrong by 14 and 15. Over 480 frames from the highest corner three bands come to
+11.0 and 15.7, and four pass 16, asked for 16.7 and 25.5; over 960 four come to 12.3 and 15.96, the last
+nearly the end, and from 20 kHz over 480 to 10.1 and 12.1. Over those ramps no other frame is wrong.
+
+Where every band and the sum stay under 16 the chain stands with double. These are the largest met and
+no bound.
 <<<
 RATIONALE: >>>
 The filters' memories are large near the top of the band. ``redesign::steps``, the default in every

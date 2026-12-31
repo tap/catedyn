@@ -151,6 +151,15 @@ namespace {
         is_its_parts<TypeParam, 1, 6, 4, redesign::ramps>();
     }
 
+#ifndef CATENAE_TEST_EMULATED
+    // The same at orders 12 and 16.
+    // @relation(CDY-MULTIBAND-001, CDY-MULTIBAND-031, scope=function)
+    TEST(multiband_fixed_chain, IsItsPartsRunApartAtOrders12And16) {
+        is_its_parts<q31, 1, 3, 12, redesign::steps>();
+        is_its_parts<q4_27, 1, 3, 16, redesign::steps>();
+    }
+#endif
+
     template <typename S, std::size_t Ch, std::size_t Bands, std::size_t Order, redesign Form>
     void is_the_chain_between_converts() {
         const auto spec   = busy<Bands>();
@@ -175,6 +184,9 @@ namespace {
         is_the_chain_between_converts<q31, 1, 5, 4, redesign::ramps>();
         is_the_chain_between_converts<q15, 2, 3, 4, redesign::steps>();
         is_the_chain_between_converts<q15, 2, 3, 8, redesign::ramps>();
+#ifndef CATENAE_TEST_EMULATED
+        is_the_chain_between_converts<q15, 1, 3, 16, redesign::steps>();
+#endif
     }
 
     template <std::size_t Ch, std::size_t Bands, std::size_t Order, redesign Form>
@@ -201,6 +213,10 @@ namespace {
         idle_is_the_sum<2, 3, 4, redesign::steps>();
         idle_is_the_sum<2, 3, 8, redesign::ramps>();
         idle_is_the_sum<1, 6, 4, redesign::ramps>();
+        idle_is_the_sum<1, 2, 12, redesign::ramps>();
+#ifndef CATENAE_TEST_EMULATED
+        idle_is_the_sum<1, 3, 16, redesign::steps>();
+#endif
     }
 
     // The most bands there are, in the form that holds a ramp beside them.

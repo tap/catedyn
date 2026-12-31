@@ -7,7 +7,8 @@
 sketch, by the maintainer's answers of the day before and by every finding, and accepted with one more
 answer (section 1.4). It is one decision, Y18 in `PLAN.md` section 1, which landed with the first of its
 pull requests, the reading. Two figures of it, in sections 5.3 and 9 and in 5.4, were measured otherwise
-by the library's battery and are corrected as of 2026-12-30, as the maintainer agreed.
+by the library's battery and are corrected as of 2026-12-30, as the maintainer agreed. All five pull
+requests are written, and with the fifth the sketch is gone: `eb34585` holds it.
 
 This is the third of the roadmap's four (`PLAN.md` section 8, Y11), brought forward from the last by
 catenae's MB19. It stands on a crossover, a holder of bands and a band sum that catenae does not have yet,
@@ -20,11 +21,12 @@ disagree, `PLAN.md` is right.
 
 It is written over catedyn's `main` at `834fdea`, whose pin is catenae's `44caed9`. Its numbers come
 from `docs/sketches/multiband/`, which builds over catenae's own sketch by path, at catenae's
-`20f90a49`. The sketch goes with this work's last pull request, as `PLAN.md` section 2 has it. A
-number below names the record that holds it, a file under that directory. Its tests are built with
-contraction off, its measurements are at 48 kHz, and it was run on the host and on the four Cortex-M
-keys. There is no Hexagon toolchain where it was written, and no figure for Hexagon below. A largest
-figure that a search found is said with the range searched, and is not proven to be the largest.
+`20f90a49`. The sketch went with this work's last pull request, as `PLAN.md` section 2 has it, and
+every path under it here and in the audit's records is read at `eb34585`. A number below names the
+record that holds it, a file under that directory. Its tests are built with contraction off, its
+measurements are at 48 kHz, and it was run on the host and on the four Cortex-M keys. There is no
+Hexagon toolchain where it was written, and no figure for Hexagon below. A largest figure that a
+search found is said with the range searched, and is not proven to be the largest.
 
 | Record | The command, from `docs/sketches/multiband` |
 |---|---|
@@ -233,7 +235,9 @@ for bit (`test_chain.cpp`). `multiband_compressor_types` names what a stage is f
 **What is refused**, in catedyn's words, each message alone: a format that is not `float` or
 `double` until section 7's part lands, no channel, bands outside 2 to 16, and an order that is not
 even (MC3). Sixteen is catenae's (MB50). catenae's second pull request has orders 4 and 8 alone and
-its sixth the rest, so until the pin moves past that the alias takes those two (MC34). A shape
+its sixth the rest, so until the pin moved past that the alias took those two (MC34); it now takes every
+even order in `float` and `double`, and 4, 8, 12 and 16 in fixed point, where the others are refused in
+catedyn's words. A shape
 within these can still be refused in catenae's words, its crossover's design being past 512 bytes:
 g++ prints two errors and Clang five, the first the cause, "a crossover's design is at most 512
 bytes" (`tests/out/compile-fail.txt`). What follows it is catenae's to stop (section 11). On the
@@ -805,6 +809,18 @@ Q4.27 and the real compressors, and corrected where the shipping chain says othe
   past the word with every band idle, where catenae's own search found 16.08 (its 11). A band's port
   carries less than the sum, 7.07 at the most at six bands of LR8, over six layouts (`fixed.txt`,
   A). Such a shape is made, with the Limit.
+- **Orders 12 and 16 leave less**, by the same kind of search over the same corners, on the shipping
+  crossover (`multiband_fixed_order_{12,16}.TheSumHasSoMuchRoomForAMakeUp`; CDY-MULTIBAND-034):
+
+| Bands | 2 | 3 | 4 | 6 | 8 |
+|---|---:|---:|---:|---:|---:|
+| LR12: the sum, full scales | 5.76 | 8.77 | 10.85 | 14.20 | 16.77 |
+| make-up left, dB | 8.8 | 5.2 | 3.3 | 1.0 | none |
+| LR16: the sum, full scales | 6.67 | 10.07 | 12.37 | 16.19 | |
+| make-up left, dB | 7.5 | 4.0 | 2.2 | none | |
+
+  There a band's own port is not always the smaller: idle, one comes to 16.20 at eleven bands of LR16 and
+  16.34 at sixteen of LR12, and is held.
 - **A designer's own range is another matter.** A compressor in fixed point refuses a make-up of
   24.09 dB, which `float` makes, up to 200 (CDY-DYNAMICS-DESIGN-002), and takes 24.08, which can be
   past the sum's room (`Room.IsNotWhatADesignerRefuses`).
@@ -818,7 +834,10 @@ Q4.27 and the real compressors, and corrected where the shipping chain says othe
   480 frames, which catenae's rule asks for, can pass Q4.27's 16 at the sum too**, and does with more
   bands: catenae met 16.92 to 19.05 full scales at ten bands of LR4 climbing over 480 frames, and 23.80,
   24.62 and 46.14 at ten of LR8 (its 11). A longer ramp or small steps are the way there. In fixed point
-  the default form, `steps` there too (MC38), carries a Limit of its own.
+  the default form, `steps` there too (MC38), carries a Limit of its own. Orders 12 and 16 ask for more:
+  from the highest corner over 480 frames three bands come to 11.04 and 15.70 full scales, and four pass
+  the word, asked for 16.66 and 25.50; over 960 four come to 12.33 and 15.96, 0.04 under it
+  (CDY-MULTIBAND-035).
 - **A band is held at its port ahead of the sum**, by a far step, by an input above 1.0 or by its
   make-up, and frames other than the loudest are then wrong, under 16 too and of either sign: -5.1 for
   -16.0 at three bands of LR4 by a step from the highest corner, -13.1 for -16.1 at six of LR8 from 20
@@ -896,7 +915,7 @@ pass, `measure/out/measure-host-g++-boundary.txt`).
 They land with what they are of (section 13). The second pull request has every one at LR4 and LR8, the
 make-up after the practical tail pinned at two bands of LR4 with 36 dB in one. The last three rows,
 `Ends`, `Room` and `LimitsFixed`, are the fourth's. The fifth, whose pin brings the other even orders,
-has what is of them: the lost top at LR2, 6, 10 and 14
+has what is of them, and those of Q4.27 at orders 12 and 16: the lost top at LR2, 6, 10 and 14
 (`.DryPathBesideLosesTheTopWhereTheTurnsEndHalfOver`), until when the card's sentence is of the nulls
 alone, and the tail's case at LR2, where the room is least.
 
@@ -986,8 +1005,8 @@ Compile-fail: the sketch's 47, and the keyed look-ahead gate in a band, each wit
 own words. Two more are the second pull request's, which the sketch does not have, since its alias
 takes every even order: the alias and the designer at order 6, each refused alone with "catedyn: a
 multiband compressor's order is 4 or 8 until catenae's crossover has the others". The fifth pull
-request takes both away with the refusal. The reading's tests go beside the four stages'. No link case
-is added, nothing new being compiled.
+request took both away with the refusal, and brought two of the 512 bytes at order 14 and 16. The
+reading's tests go beside the four stages'. No link case is added, nothing new being compiled.
 
 ### 10.3 The harness
 
@@ -1128,7 +1147,7 @@ accepted it with the design on 2026-12-28 (MC45), the bypass's row by one of its
 | 2 | **The chain in `float` and `double`**: the pin, the size rule's four lines, the spec, the alias, the designer, `set_band()` and `reductions()`, the rows' tables and their printer, the battery with its compile-fail cases, each of the page's compositions on a type written there, the rows, the probe set, and its records; at LR4 and LR8, section 9's Limits less the last three. **C9 waits for this one** (MB23, MC16), and it holds nothing that waits for listening (MC42). | catenae's third pull request, the holder with MC44's line; its first two come before it |
 | 3 | **The pages**: MC15's presets, their values put to him (MC30) and their check against `from_spec()`, the example, whose types take the places of the battery's own, the C ABI's section, the notebook, and the guide's page with what section 10.4 has it say. | 2; catenae's fourth is not needed |
 | 4 | **Fixed point**: Q4.27, and q15 and q31 between converts, the list below. Its words in the guide are a section of Fixed point, both multiband pages being at their budget, and its row of the C ABI is `multiband_bus_q31`. | 2; catenae's fifth |
-| 5 | **The other even orders**: the pin past catenae's sixth. The refusal of an order goes with its two compile-fail cases; the battery's shapes and the sizes' table widen to LR2 to LR16; the lost top at LR2, 6, 10 and 14 joins the dry path's Limit, and the tail's case at LR2 its own. | 2; catenae's sixth |
+| 5 | **The other even orders**: the pin past catenae's sixth. The refusal of an order goes with its two compile-fail cases; the battery's shapes and the sizes' table widen to LR2 to LR16; the lost top at LR2, 6, 10 and 14 joins the dry path's Limit, and the tail's case at LR2 its own. Written, but for LR2, 6, 10 and 14 in Q4.27. | 2; catenae's sixth |
 
 The fourth's list: the refusals `format_fixed` and `designer_format_fixed` go, and one of the orders
 Q4.27 lacks comes; catenae's generic harness and section 10.1's identities in the fixed formats; the
@@ -1141,9 +1160,8 @@ and a q31 row of the C ABI, its limiter inside; and the page's words on fixed po
 3 and 4 is later.
 
 3, 4 and 5 are in any order. In Q4.27 LR2, 6, 10 and 14 wait longer, for catenae's one-pole in fixed
-point (section 11). The sketch goes with the last of them to land. Until then it builds over a catenae
-checkout that holds catenae's sketch, and its numbers are those of `20f90a49` until they are recorded
-again.
+point (section 11). The sketch went with the fifth, the last to land; its numbers are those of catenae's
+`20f90a49`.
 
 ## 14. What would stop the work
 

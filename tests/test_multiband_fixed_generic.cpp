@@ -2,7 +2,8 @@
 //
 // catenae's generic harness over multiband compressors (include/catedyn/multiband_compressor.h) in fixed
 // point: in Q4.27 2 to 6 bands at LR4 and 3 at LR8, mono and stereo, in either form, and in q31 and q15, that
-// chain between converts, the shapes at either end of those.
+// chain between converts, the shapes at either end of those. Orders 12 and 16
+// are test_multiband_fixed_order_12.cpp's and _16.cpp's.
 
 #include <cstddef>
 

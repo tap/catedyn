@@ -1,8 +1,8 @@
 // Copyright 2026 Timothy Place
 //
 // catenae's generic harness over multiband compressors (include/catedyn/multiband_compressor.h) in
-// `float`: 2 to 6 bands at LR4 and 3 at LR8, mono and stereo, in either form; and silence through one, in
-// `float` and `double`.
+// `float`: 2 to 6 bands at LR4 and 3 at every order from LR2 to LR16, mono and stereo, in either form, the
+// orders but 4 and 8 on the hosted legs, LR2 in mono on a board; and silence through one, in `float` and `double`.
 
 #include <algorithm>
 #include <cstddef>
@@ -22,11 +22,23 @@ namespace {
         multiband_test::both_forms<float, Ch, 5, 4>();
         multiband_test::both_forms<float, Ch, 6, 4>();
         multiband_test::both_forms<float, Ch, 3, 8>();
+#ifndef CATENAE_TEST_EMULATED // the other orders, whose sections are the crossover's own
+        multiband_test::both_forms<float, Ch, 3, 2>();
+        multiband_test::both_forms<float, Ch, 3, 6>();
+        multiband_test::both_forms<float, Ch, 3, 10>();
+        multiband_test::both_forms<float, Ch, 3, 12>();
+        multiband_test::both_forms<float, Ch, 3, 14>();
+        multiband_test::both_forms<float, Ch, 3, 16>();
+        multiband_test::both_forms<float, Ch, 2, 6>();
+#endif
     }
 
     // @relation(CDY-MULTIBAND-001, CDY-MULTIBAND-009, scope=function)
     TEST(multiband_generic_float, MonoPassesTheHarness) {
         every_shape<1>();
+#ifdef CATENAE_TEST_EMULATED
+        multiband_test::both_forms<float, 1, 3, 2>();
+#endif
     }
 
     // @relation(CDY-MULTIBAND-001, CDY-MULTIBAND-009, scope=function)
@@ -53,6 +65,14 @@ namespace {
         silence_leaves_as_silence<float, redesign::steps, 8>();
         silence_leaves_as_silence<double, redesign::steps, 4>();
         silence_leaves_as_silence<double, redesign::ramps, 8>();
+        silence_leaves_as_silence<float, redesign::steps, 2>();
+#ifndef CATENAE_TEST_EMULATED
+        silence_leaves_as_silence<float, redesign::ramps, 6>();
+        silence_leaves_as_silence<double, redesign::steps, 10>();
+        silence_leaves_as_silence<float, redesign::steps, 12>();
+        silence_leaves_as_silence<double, redesign::ramps, 14>();
+        silence_leaves_as_silence<float, redesign::ramps, 16>();
+#endif
     }
 
 } // namespace

@@ -137,8 +137,8 @@ Coming back, a design goes ahead of each callback:
 {{#include ../../examples/multiband.cpp:back}}
 ```
 
-At an attack of 480 frames that is 39 designs. The band then passes the louder of its
-two states by less than 0.1 dB. Its price is a dip meanwhile, 1.8 dB under the quieter
+At an attack of 480 frames that is 39 designs. The band passes the louder of its
+two states by less than 0.1 dB. Its price is a dip, 1.8 dB under the quieter
 state with 6 dB of make-up and 5.0 dB with 12.
 
 ![The level of a tone in a band with 12 dB of make-up as the band returns from its bypass: set whole it is 11 dB louder at first; with the make-up spread over five attacks it dips 5 dB under the quieter state and is never louder than the louder one.](figures/multiband/bypass.svg)
@@ -226,8 +226,8 @@ A host's choices:
 - The simple way, up to 4.3 octaves, is one design whose ramp is forty attacks at order
   4 and a hundred at order 8, 19,200 and 48,000 frames. Either way stays within 0.8
   dB of the 4.5 (CDY-MULTIBAND-023).
-- An attack shorter than 480 frames counts as 480. A longer one was not measured; by
-  the rule the mix preset's 960 frames double each length.
+- An attack shorter than 480 frames counts as 480. A longer one was not measured, nor
+  an order but 4 and 8; by the rule the mix preset's 960 frames double each length.
 
 ### What was given up
 
@@ -243,4 +243,4 @@ moves the corner fastest, in octaves, where it is low.
 and another tone can be louder.
 
 [The notebook](https://github.com/tap/catedyn/blob/main/notebooks/multiband.ipynb)
-measures the figures again, on the shipping code; requirements and tests hold the rest.
+measures the figures again; requirements and tests hold the rest.

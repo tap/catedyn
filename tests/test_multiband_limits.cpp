@@ -73,6 +73,36 @@ namespace {
         }
     }
 
+#ifndef CATENAE_TEST_EMULATED // the orders but 4 and 8, six of them a test: the hosted legs'
+    /// `measure` with each even order but 4 and 8, as a type.
+    template <typename Measure>
+    void at_each_other_order(Measure measure) {
+        measure(std::integral_constant<std::size_t, 2>{});
+        measure(std::integral_constant<std::size_t, 6>{});
+        measure(std::integral_constant<std::size_t, 10>{});
+        measure(std::integral_constant<std::size_t, 12>{});
+        measure(std::integral_constant<std::size_t, 14>{});
+        measure(std::integral_constant<std::size_t, 16>{});
+    }
+
+    // At every even order each of two bands hears a tone at their crossover 6 dB down and passes it in phase with the
+    // other: at 4:1 it is reduced 4.5 dB less than by one compressor. At order 2 the third band, four octaves up, still
+    // hears a little of it.
+    // @relation(CDY-MULTIBAND-016, scope=function)
+    TYPED_TEST(multiband_limits, ToneAtACrossoverIsReducedLessAtEveryOrder) {
+        using sample     = TypeParam;
+        const auto   all = k_wide.with_band(k_hard);
+        const double one =
+            gain(catenae::chain(catedyn::compressor<sample, 1>::from_spec(k_hard).value()), 250.0, -12.0);
+        at_each_other_order([&](auto order) {
+            const double less = gain(of<sample, 3, decltype(order)::value>::make(all), 250.0, -12.0) - one;
+            std::printf("[ multiband ] %s crossover_less_reduced_lr%lu_db %.4g\n",
+                        std::is_same<sample, float>::value ? "float " : "double", count(decltype(order)::value), less);
+            EXPECT_NEAR(less, 6.0206 * 0.75, 0.1) << "order " << decltype(order)::value;
+        });
+    }
+#endif
+
     // Where more than two bands share a tone it is less reduced still, by at most 20 log10 N (1 - 1/R): six
     // bands at the default's crossovers pass two bands' figure, and bands a third of an octave apart come near
     // the bound.
@@ -97,14 +127,13 @@ namespace {
         EXPECT_LE(close, most_less(6, 4.0) + 0.05);
     }
 
-    // Bands at unlike gains: the magnitude never leaves them.
-    // @relation(CDY-MULTIBAND-015, scope=function)
-    TYPED_TEST(multiband_limits, UnlikeBandsStayBetweenTheirGains) {
-        using sample     = TypeParam;
+    /// The least and the most gain over frequency of three idle bands at -6, 0 and -12 dB, dB.
+    template <typename S, std::size_t Order>
+    std::array<double, 2> unlike_gains() {
         const auto idle  = compressor_spec{}.with_ratio(1.0);
-        const auto h     = impulse(of<sample, 3, 4>::make(k_wide.with_band(0, idle.with_makeup_db(-6.0))
-                                                              .with_band(1, idle)
-                                                              .with_band(2, idle.with_makeup_db(-12.0))),
+        const auto h     = impulse(of<S, 3, Order>::make(k_wide.with_band(0, idle.with_makeup_db(-6.0))
+                                                             .with_band(1, idle)
+                                                             .with_band(2, idle.with_makeup_db(-12.0))),
                                    16384);
         double     least = 1e9;
         double     most  = -1e9;
@@ -113,11 +142,37 @@ namespace {
             least          = std::min(least, g);
             most           = std::max(most, g);
         }
-        report<sample>("unlike_least_db", least);
-        report<sample>("unlike_most_db", most);
-        EXPECT_GE(least, -12.0 - 1e-3);
-        EXPECT_LE(most, 1e-3);
+        return {{least, most}};
     }
+
+    // Bands at unlike gains: the magnitude never leaves them.
+    // @relation(CDY-MULTIBAND-015, scope=function)
+    TYPED_TEST(multiband_limits, UnlikeBandsStayBetweenTheirGains) {
+        const auto four = unlike_gains<TypeParam, 4>();
+        report<TypeParam>("unlike_least_db", four[0]);
+        report<TypeParam>("unlike_most_db", four[1]);
+        EXPECT_GE(four[0], -12.0 - 1e-3);
+        EXPECT_LE(four[1], 1e-3);
+    }
+
+#ifndef CATENAE_TEST_EMULATED
+    // And at every even order, whose bands are each in phase with the others at every frequency.
+    // @relation(CDY-MULTIBAND-015, scope=function)
+    TYPED_TEST(multiband_limits, UnlikeBandsStayBetweenTheirGainsAtEveryOrder) {
+        using sample = TypeParam;
+        at_each_other_order([](auto order) {
+            const auto gains = unlike_gains<sample, decltype(order)::value>();
+            std::printf("[ multiband ] %s unlike bands of LR%lu, least and most: %.5f, %.5f dB\n",
+                        std::is_same<sample, float>::value ? "float " : "double", count(decltype(order)::value),
+                        gains[0], gains[1]);
+            EXPECT_GE(gains[0], -12.0 - 1e-3) << "order " << decltype(order)::value;
+            EXPECT_LE(gains[1], 1e-3) << "order " << decltype(order)::value;
+        });
+        const auto eight = unlike_gains<sample, 8>();
+        EXPECT_GE(eight[0], -12.0 - 1e-3);
+        EXPECT_LE(eight[1], 1e-3);
+    }
+#endif
 
     // Bands each held to a level do not hold their sum to it: a limiter in each lets it to three times that, and a
     // compressor at an infinite ratio, which does not hold its own band's peak, a little past. A limiter after the
@@ -180,6 +235,66 @@ namespace {
         report<sample>("dry_inside_off_flat_db", off);
         EXPECT_LT(null, -100.0);
         EXPECT_LT(off, 1e-4);
+    }
+
+    /// Half the input beside half an idle chain at the default's crossovers: the level at `hz`, dB.
+    template <typename S, std::size_t Bands, std::size_t Order>
+    double beside_at(double hz) {
+        const auto z = response(impulse(of<S, Bands, Order>::make(idle<Bands>()), 8192), hz);
+        return db(std::max(std::abs(0.5 * z + 0.5), 1e-9));
+    }
+
+    // N bands of order m end (N - 1) m / 4 turns behind the input. Where that is a half over a whole count, at orders
+    // 2, 6, 10 and 14 with an even count of bands, the top is lost, all of it by half the rate. Where it is whole the
+    // last null is under the top, and with few bands so far under it that 20 kHz stands; with more it does not.
+    // @relation(CDY-MULTIBAND-021, scope=function)
+    TYPED_TEST(multiband_limits, DryPathBesideLosesTheTopWhereTheTurnsEndHalfOver) {
+        using sample              = TypeParam;
+        const double        two   = beside_at<sample, 2, 2>(20000.0);
+        std::vector<double> lost  = {two};
+        std::vector<double> stand = {beside_at<sample, 2, 4>(20000.0), beside_at<sample, 3, 2>(20000.0)};
+#ifndef CATENAE_TEST_EMULATED
+        for (const double each :
+             {beside_at<sample, 4, 2>(20000.0), beside_at<sample, 2, 6>(20000.0), beside_at<sample, 4, 6>(20000.0),
+              beside_at<sample, 2, 10>(20000.0), beside_at<sample, 2, 14>(20000.0)}) {
+            lost.push_back(each);
+        }
+        for (const double each :
+             {beside_at<sample, 2, 8>(20000.0), beside_at<sample, 2, 12>(20000.0), beside_at<sample, 2, 16>(20000.0),
+              beside_at<sample, 3, 4>(20000.0), beside_at<sample, 6, 4>(20000.0), beside_at<sample, 3, 6>(20000.0),
+              beside_at<sample, 3, 10>(20000.0), beside_at<sample, 3, 14>(20000.0), beside_at<sample, 3, 8>(20000.0),
+              beside_at<sample, 3, 12>(20000.0), beside_at<sample, 3, 16>(20000.0)}) {
+            stand.push_back(each);
+        }
+        // With more bands the last crossover is higher, and a higher order still turns past it.
+        const double five  = beside_at<sample, 5, 16>(20000.0);
+        const double seven = beside_at<sample, 7, 16>(20000.0);
+        report<sample>("dry_beside_five_bands_lr16_20_khz_db", five);
+        report<sample>("dry_beside_seven_bands_lr16_20_khz_db", seven);
+        EXPECT_NEAR(five, -2.77, 0.1);
+        EXPECT_NEAR(seven, -8.42, 0.1);
+
+        // An order past 2 has nulls near its crossover as well.
+        const double notch = beside_at<sample, 2, 6>(708.0);
+        report<sample>("dry_beside_two_bands_lr6_708_hz_db", notch);
+        EXPECT_LT(notch, -30.0);
+#endif
+        const double least = *std::min_element(stand.begin(), stand.end());
+        const double most  = *std::max_element(lost.begin(), lost.end());
+        report<sample>("dry_beside_top_stands_at_least_db", least);
+        report<sample>("dry_beside_top_is_lost_at_most_db", most);
+        report<sample>("dry_beside_two_bands_lr2_20_khz_db", two);
+        EXPECT_GT(least, -0.5);
+        EXPECT_LT(most, -13.0);
+        EXPECT_NEAR(two, -35.1, 0.1);
+        // At 23.5 kHz it is further down.
+        EXPECT_LT((beside_at<sample, 2, 2>(23500.0)), two - 15.0);
+
+        // Two bands of order 2 have no null at their crossover, and three have theirs between the two.
+        const double meet = beside_at<sample, 2, 2>(1000.0);
+        report<sample>("dry_beside_two_bands_lr2_1_khz_db", meet);
+        EXPECT_NEAR(meet, -3.01, 0.05);
+        EXPECT_LT((beside_at<sample, 3, 2>(1006.0)), -40.0);
     }
 
     /// One direction of the move below: the tones it is measured under, Hz, and what is heard over the louder rest, dB.
@@ -472,6 +587,23 @@ namespace {
         return db(std::max(sum, 1e-300));
     }
 
+    /// What two bands of an order leave after their practical tail, idle but for a make-up in the low one, under the
+    /// input within full scale that leaves the most: played, dBFS.
+    template <typename S, std::size_t Order>
+    double made_up_left(double makeup_db) {
+        const auto flat   = compressor_spec{}.with_ratio(1.0);
+        const auto spec   = multiband_compressor_spec<2>{}.with_band(flat).with_band(0, flat.with_makeup_db(makeup_db));
+        const auto raised = of<S, 2, Order>::make(spec);
+        const auto until  = static_cast<std::size_t>(raised.practical_tail_frames());
+        const auto h      = impulse(raised, until + 4800);
+        std::vector<S> loud(h.size());
+        for (std::size_t f = until; f < h.size(); ++f) {
+            loud[h.size() - 1 - f] = h[f] < 0.0 ? S(-1) : S(1); // full scale, each frame the sign it is heard at
+        }
+        player<std::remove_const_t<decltype(raised)>> p(raised);
+        return db(peak(p.run(loud), loud.size() - 1));
+    }
+
     // The latency is a nominal with a deviation about as large. What is left after the practical flush is under -120
     // dB, of the default with its bands idle by the input that leaves the most, and with every band at work after
     // noise; and a make-up past the room the order leaves is heard after it.
@@ -509,20 +641,53 @@ namespace {
         EXPECT_LT(at(10000.0), 0.7);
         EXPECT_GT(at(20000.0), 10.0);
 
-        // Two bands and 36 dB of make-up in the low one, where most of what is left would cancel in the sum.
-        const auto flat = compressor_spec{}.with_ratio(1.0);
-        const auto raised =
-            of<sample, 2>::make(multiband_compressor_spec<2>{}.with_band(flat).with_band(0, flat.with_makeup_db(36.0)));
-        const auto          until = static_cast<std::size_t>(raised.practical_tail_frames());
-        const auto          h     = impulse(raised, until + 4800);
-        std::vector<sample> loud(h.size());
-        for (std::size_t f = until; f < h.size(); ++f) {
-            loud[h.size() - 1 - f] =
-                h[f] < 0.0 ? sample(-1) : sample(1); // full scale, each frame the sign it is heard at
-        }
-        player<std::remove_const_t<decltype(raised)>> q(raised);
-        const double                                  made_up = db(peak(q.run(loud), loud.size() - 1));
+        // Two bands and more make-up than there is room for in the low one, 36 dB at order 4, where most of what is
+        // left would cancel in the sum.
+        const double made_up = made_up_left<sample, 4>(36.0);
         report<sample>("made_up_36_db_after_practical_dbfs", made_up);
+        EXPECT_GT(made_up, -120.0);
+        EXPECT_LT(made_up, -100.0);
+    }
+
+    /// How far under -120 dBFS the crossover's two bands stand after the practical tail, each summed by its size, under
+    /// any input within full scale: the make-up either, or both, have before it is heard there, dB.
+    template <typename S, std::size_t Order>
+    double room_after(double hz) {
+        const auto chain = catenae::chain(split_of<S, 1, 2, Order>(idle<2>().with_crossover(cycles<1>({hz}))));
+        const auto end   = static_cast<std::size_t>(chain.practical_tail_frames());
+        const auto low   = most_left(impulse(chain, 3 * end, 0), end + 1);
+        const auto high  = most_left(impulse(chain, 3 * end, 1), end + 1);
+        return -120.0 - db(level(low) + level(high));
+    }
+
+    // At the default's crossover order 2 leaves the least room of the orders, 6.7 dB, where order 4 leaves 23.6 and
+    // each higher one more; and order 2 leaves 3.5 to 4.1 where two bands meet at 20 Hz. So half the make-up that order
+    // 4 is given above is heard after the tail.
+    // @relation(CDY-MULTIBAND-028, scope=function)
+    TYPED_TEST(multiband_limits, TheTailOfOrderTwoHasRoomForLessMakeUp) {
+        using sample       = TypeParam;
+        const double two   = room_after<sample, 2>(1000.0);
+        const double four  = room_after<sample, 4>(1000.0);
+        const double least = room_after<sample, 2>(20.0);
+        report<sample>("lr2_room_after_practical_db", two);
+        report<sample>("lr4_room_after_practical_db", four);
+        report<sample>("lr2_room_after_practical_at_20_hz_db", least);
+        EXPECT_NEAR(two, 6.67, 0.1);
+        EXPECT_NEAR(four, 23.62, 0.1);
+        EXPECT_GT(least, 3.3);
+        EXPECT_LT(least, 4.3);
+#ifndef CATENAE_TEST_EMULATED
+        const auto of_each = [two, four](auto order) {
+            const double room = room_after<sample, decltype(order)::value>(1000.0);
+            std::printf("[ multiband ] %s lr%lu_room_after_practical_db %.4g\n",
+                        std::is_same<sample, float>::value ? "float " : "double", count(decltype(order)::value), room);
+            EXPECT_GE(room, decltype(order)::value == 2 ? two : four + 10.0) << "order " << decltype(order)::value;
+        };
+        at_each_other_order(of_each);
+        of_each(std::integral_constant<std::size_t, 8>{});
+#endif
+        const double made_up = made_up_left<sample, 2>(18.0);
+        report<sample>("lr2_made_up_18_db_after_practical_dbfs", made_up);
         EXPECT_GT(made_up, -120.0);
         EXPECT_LT(made_up, -100.0);
     }
