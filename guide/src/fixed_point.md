@@ -151,16 +151,17 @@ three and five stereo bands, every band reducing, over 1000 buffers of 64 frames
 | `m4f` | 55,604,485 | 227,177,080 | 101,664,155 | 474,796,655 |
 | `m33` | 55,725,970 | 228,263,145 | 102,433,088 | 474,986,436 |
 | `m55` | 36,716,763 | 234,679,865 | 70,965,633 | 498,091,378 |
+| `hexagon` | 64,226,106 | 79,944,076 | 109,531,412 | 169,144,481 |
 
 On the M33 three bands in q31 are 1,783 instructions a sample where `float` is 435, 4.1
-times, and five are 4.6 times; on the M55 they are 6.4 and 7.0 times. The crossover in
+times, and five are 4.6 times; on the M55 they are 6.4 and 7.0 times,
+and on Hexagon 1.2 and 1.5. The crossover in
 Q4.27 keeps its filters' states in 64 bits and sums them exactly. Without an FPU the
 order turns: `float` costs 5.1 times q31 at three bands and 4.7 at five. The `float`
 columns are
-[bench run 52578303783](https://github.com/tap/catedyn/actions/runs/52578303783)'s; the
-q31 columns were counted on each key by the command above with that key's toolchain,
-and the Bench job records them in `bench/baselines.json`. Each q31 row printed one
-checksum on the four keys and on an x86-64 host.
+[bench run 52578303783](https://github.com/tap/catedyn/actions/runs/52578303783)'s and the
+q31 columns [bench run 52881929643](https://github.com/tap/catedyn/actions/runs/52881929643)'s,
+where each q31 row printed one checksum on these keys and on an x86-64 host.
 
 In q31 three stereo bands keep a state of 272 bytes and a workspace of 3,600, and five
 576 and 4,628, where `float` keeps 152 and 2,572, 312 and 3,600. The chain's probe
@@ -171,7 +172,7 @@ passes on the four Arm cores.
 
 - **Speed.** On the M55, whose FPU has `double`, the channel strip in q31 costs half as
   much again as `float`, and the multiband compressor four to seven times `float` on every
-  core with an FPU. q31 is chosen there for its bits, not its speed.
+  Cortex-M with an FPU. q31 is chosen there for its bits, not its speed.
 - **A little accuracy.** The compressor's, the expander's and the limiter's reductions are
   within 0.0006 dB, 0.0001 dB and 0.004 dB of `double`, in that order. A compression or a
   close comes to rest a step of its one-pole short of its goal: 0.0017 dB at 4,800 frames,

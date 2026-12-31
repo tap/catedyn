@@ -171,7 +171,7 @@ a far move; an input above 1.0), and the compile-fail cases are 53. `examples/mu
 limiter ahead of the last convert, a row of the C ABI, a section and a figure (`ends`) of the notebook and a section of the
 guide's Fixed point page. Its rows are `multiband_3_q31`, `multiband_5_q31` and `callmax_design_q31_multiband`, its probe
 set `multiband_fixed` with `link_gate.MultibandFixedImageHasNoSoftwareDouble`, and the chain's `from_spec()` in q31 is in
-`designers_fixed`; their baselines and ceilings are from the first Bench run that measures them.
+`designers_fixed`; their baselines and ceilings are Bench run 52881929643's.
 
 **The four specs have defaults** (Y15, catenae's rule CAT-STAGE-027 and the maintainer's choices of
 2026-12-18): `compressor_spec{}`, `limiter_spec{}` and `expander_spec{}` are made by their designers
