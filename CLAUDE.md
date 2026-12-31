@@ -118,7 +118,7 @@ probe set `broadcast` holds the programme in float and q31 and the limiter alone
 **The multiband compressor**, the roadmap's third, is decided (Y18, 2026-12-28):
 `docs/design/multiband.md`, an alias over the chain of catenae's crossover, its holder of bands and its
 band sum (catenae's `docs/design/multiband.md`), a compressor a band, over the maintainer's MC1 to MC46
-and a throwaway sketch (`docs/sketches/multiband/`, gone with this work's last pull request). It was
+and a throwaway sketch (`docs/sketches/multiband/`, gone with this work's last pull request; `eb34585` holds it). It was
 audited on 2026-12-26 (`docs/audits/2026-12-26-multiband-design.md`, 37 findings, 2 major) and revised
 by his answers and by every finding. Its five pull requests are the design's section 13. The first is
 written, the reading: `reduction_db(state)`, a static member of `compressor`, `limiter`, `expander` and
@@ -172,6 +172,15 @@ limiter ahead of the last convert, a row of the C ABI, a section and a figure (`
 guide's Fixed point page. Its rows are `multiband_3_q31`, `multiband_5_q31` and `callmax_design_q31_multiband`, its probe
 set `multiband_fixed` with `link_gate.MultibandFixedImageHasNoSoftwareDouble`, and the chain's `from_spec()` in q31 is in
 `designers_fixed`; their baselines and ceilings are Bench run 52881929643's.
+The fifth is written, and with it the design's five: the other even orders, over catenae's pull request 191 at the pin.
+float and double take 2 to 16, and q15, q31 and Q4.27 take 4, 8, 12 and 16, the others refused there in words of their
+own, since their real pole wants a one-pole that catenae's crossover does not have in fixed point. Orders 4 and 8 compile
+to the objects they did, so no row, probe or C ABI row was added. CDY-MULTIBAND-002, 015, 016, 021, 024, 028, 032, 034 and
+035 say the new orders: the most bands of each, the top the input beside the chain loses at orders 2, 6, 10 and 14 with an
+even count of bands, the tail's least room for a make-up at order 2, and at orders 12 and 16 in Q4.27 the sum's room, a
+band held at its port and a far move. The battery's fixed orders are `tests/test_multiband_fixed_orders.cpp` and
+`test_multiband_fixed_order_{12,16}{,_moves,_room}.cpp`, a source an order so that none is long to compile under the
+sanitizers, over `tests/multiband_fixed_limits_support.h`; the guide's page has a section on choosing an order.
 
 **The four specs have defaults** (Y15, catenae's rule CAT-STAGE-027 and the maintainer's choices of
 2026-12-18): `compressor_spec{}`, `limiter_spec{}` and `expander_spec{}` are made by their designers

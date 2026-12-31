@@ -56,8 +56,17 @@ namespace {
         SUCCEED();
     }
 
+    /// The even orders from 2 to 16, none refused.
+    template <typename S, std::size_t... I>
+    void takes_every_even_order(std::index_sequence<I...>) {
+        static_assert(((catedyn::detail::multiband_compressor_refused<S, 2, 3, 2 * I + 2>()
+                        == catedyn::detail::multiband_compressor_refusal::none)
+                       && ...),
+                      "every even order");
+    }
+
     // Where more than one argument is refused, the first asked is the one message: the format, the channels, the bands,
-    // then the order.
+    // then the order, which in fixed point is refused at 2, 6, 10 and 14 too.
     // @relation(CDY-MULTIBAND-002, scope=function)
     TEST(multiband_design, TheFirstArgumentRefusedIsTheOneNamed) {
         using why  = catedyn::detail::multiband_compressor_refusal;
@@ -69,24 +78,20 @@ namespace {
         static_assert(catedyn::detail::multiband_compressor_refused<double, 2, 3, 3>() == why::order, "odd");
         static_assert(catedyn::detail::multiband_compressor_refused<double, 2, 3, 0>() == why::order, "none");
         static_assert(catedyn::detail::multiband_compressor_refused<double, 2, 3, 18>() == why::order, "past 16");
-        for (const why each : {catedyn::detail::multiband_compressor_refused<float, 2, 3, 2>(),
-                               catedyn::detail::multiband_compressor_refused<float, 2, 3, 6>(),
-                               catedyn::detail::multiband_compressor_refused<float, 2, 3, 10>(),
-                               catedyn::detail::multiband_compressor_refused<float, 2, 3, 12>(),
-                               catedyn::detail::multiband_compressor_refused<float, 2, 3, 14>(),
-                               catedyn::detail::multiband_compressor_refused<float, 2, 3, 16>()}) {
-            EXPECT_EQ(each, why::awaited);
-        }
+        static_assert(catedyn::detail::multiband_compressor_refused<catenae::q31, 2, 3, 5>() == why::order, "odd");
+        static_assert(catedyn::detail::multiband_compressor_refused<catenae::q4_27, 2, 3, 20>() == why::order, "past");
         for (const why each : {catedyn::detail::multiband_compressor_refused<catenae::q15, 2, 3, 2>(),
                                catedyn::detail::multiband_compressor_refused<catenae::q31, 2, 3, 6>(),
-                               catedyn::detail::multiband_compressor_refused<catenae::q4_27, 2, 3, 12>(),
-                               catedyn::detail::multiband_compressor_refused<catenae::q4_27, 2, 3, 16>()}) {
+                               catedyn::detail::multiband_compressor_refused<catenae::q4_27, 2, 3, 10>(),
+                               catedyn::detail::multiband_compressor_refused<catenae::q4_27, 2, 3, 14>()}) {
             EXPECT_EQ(each, why::awaited_fixed);
         }
-        for (const why each : {catedyn::detail::multiband_compressor_refused<float, 1, 2, 4>(),
-                               catedyn::detail::multiband_compressor_refused<double, 8, 16, 8>(),
-                               catedyn::detail::multiband_compressor_refused<catenae::q15, 1, 2, 4>(),
+        takes_every_even_order<float>(std::make_index_sequence<8>{});
+        takes_every_even_order<double>(std::make_index_sequence<8>{});
+        for (const why each : {catedyn::detail::multiband_compressor_refused<catenae::q15, 1, 2, 4>(),
                                catedyn::detail::multiband_compressor_refused<catenae::q31, 2, 3, 8>(),
+                               catedyn::detail::multiband_compressor_refused<catenae::q31, 2, 3, 12>(),
+                               catedyn::detail::multiband_compressor_refused<catenae::q4_27, 2, 3, 16>(),
                                catedyn::detail::multiband_compressor_refused<catenae::q4_27, 8, 16, 8>()}) {
             EXPECT_EQ(each, why::none);
         }
@@ -213,7 +218,7 @@ namespace {
     }
 
     /// The default at every count from 2 to the most a format and an order take, in both forms: 13 bands, or 12 that
-    /// ramp, in `double` at order 8 (test_multiband_sizes.cpp), and 16 elsewhere.
+    /// ramp, in `double` at order 8 (test_multiband_sizes.cpp has every order's), and 16 at orders 4 and 8 elsewhere.
     template <typename S, std::size_t Order, std::size_t... I>
     void default_at_every_count(std::index_sequence<I...>) {
         (default_is_made<S, I + 2, Order>(), ...);
@@ -246,6 +251,27 @@ namespace {
         default_at_every_count<double, 4>(std::make_index_sequence<15>{});
         default_at_every_count<float, 8>(std::make_index_sequence<15>{});
         default_at_every_count<double, 8>(std::make_index_sequence<11>{});
+        default_is_made<float, 3, 2>();
+#ifndef CATENAE_TEST_EMULATED // two counts of each of the other orders, the second the most both forms take
+        default_is_made<float, 2, 6>();
+        default_is_made<float, 3, 10>();
+        default_is_made<float, 4, 12>();
+        default_is_made<float, 3, 14>();
+        default_is_made<float, 3, 16>();
+        default_is_made<float, 16, 2>();
+        default_is_made<float, 16, 6>();
+        default_is_made<float, 15, 10>();
+        default_is_made<float, 16, 12>();
+        default_is_made<float, 12, 14>();
+        default_is_made<float, 14, 16>();
+        default_is_made<double, 3, 2>();
+        default_is_made<double, 15, 2>();
+        default_is_made<double, 10, 6>();
+        default_is_made<double, 8, 10>();
+        default_is_made<double, 9, 12>();
+        default_is_made<double, 6, 14>();
+        default_is_made<double, 7, 16>();
+#endif
         default_crossovers_at_every_count(std::make_index_sequence<15>{});
         EXPECT_NEAR(multiband_compressor_spec<3>{}.crossover[0] * k_rate, 316.23, 0.01);
         EXPECT_NEAR(multiband_compressor_spec<3>{}.crossover[1] * k_rate, 3162.28, 0.01);
@@ -361,6 +387,16 @@ namespace {
         static_assert(!std::is_same<ramps::crossover_design, ramps::filter_design>::value, "and a length beside them");
         static_assert(std::is_same<ramps::filter_design, still::filter_design>::value, "the same words");
     }
+
+#ifndef CATENAE_TEST_EMULATED
+    // The makers at orders past 4 and 8, two with a real pole, whose words a table derives from the same numbers.
+    // @relation(CDY-MULTIBAND-006, CDY-MULTIBAND-007, CDY-MULTIBAND-008, scope=function)
+    TEST(multiband_design, ATableAndALengthAreKeptAtEveryOtherOrder) {
+        tables_and_lengths_at_an_order<float, 2>();
+        tables_and_lengths_at_an_order<double, 14>();
+        tables_and_lengths_at_an_order<float, 16>();
+    }
+#endif
 
     constexpr auto k_steps = multiband_compressor_designer<float, 2, 3>::from_table(
         example::multiband_rows_3_g, example::multiband_rows_3_numbers, three_bands_compressors);

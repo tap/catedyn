@@ -197,6 +197,19 @@ namespace {
         EXPECT_LT(ramped, 5.0);
     }
 
+#ifndef CATENAE_TEST_EMULATED
+    // The same step at a higher order asks for more.
+    // @relation(CDY-MULTIBAND-024, scope=function)
+    TEST(multiband_moves_by_order, AStepFromTheTopIsLouderAtAHigherOrder) {
+        const double eight   = most_of_a_move<3, 8>({{20000.0, 20000.1}}, {{5.0, 50.0}}, 0, 960, 64).sum;
+        const double sixteen = most_of_a_move<3, 16>({{20000.0, 20000.1}}, {{5.0, 50.0}}, 0, 960, 64).sum;
+        report<double>("a_step_from_20_khz_idle_lr8_full_scales", eight);
+        report<double>("a_step_from_20_khz_idle_lr16_full_scales", sixteen);
+        EXPECT_NEAR(eight, 45.3, 0.2);
+        EXPECT_NEAR(sixteen, 85.2, 0.2);
+    }
+#endif
+
     // Into a bypass from a reduction of 13.4 dB: by the example's design, whose times are 48 frames each, a band is
     // within 0.1 dB of passing its input after 384 frames; by the band's own times it still takes most of it.
     // @relation(CDY-MULTIBAND-013, scope=function)

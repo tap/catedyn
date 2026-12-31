@@ -543,6 +543,32 @@ namespace multiband_test {
             multiband_compressor_designer<S, Ch, Bands, Order, redesign::ramps>::from_spec(busy<Bands>(), 480).value());
     }
 
+    /// The makers at an order: a table of a designer's own numbers gives the chain its spec gives, in either form, and
+    /// the form that ramps holds the length it was made with.
+    template <typename S, std::size_t Order>
+    void tables_and_lengths_at_an_order() {
+        using steps      = multiband_compressor_designer<S, 2, 3, Order>;
+        using ramps      = multiband_compressor_designer<S, 2, 3, Order, redesign::ramps>;
+        using types      = multiband_compressor_types<S, 2, 3, Order, redesign::ramps>;
+        using sample     = catenae::storage_t<S>;
+        const auto spec  = busy<3>();
+        const auto in    = scaled_noise<sample>(std::ldexp(1.0, catenae::format_traits<S>::fraction_bits), 2000);
+        const auto split = steps::crossover_design::from_spec(spec.template crossovers_in<typename types::work>());
+        ASSERT_TRUE(split.has_value());
+        typename steps::band_numbers numbers{};
+        for (std::size_t b = 0; b < 3; ++b) {
+            numbers[b] = steps::band_design::from_spec(spec.band[b]).value().numbers();
+        }
+        const auto stepped = steps::from_spec(spec).value();
+        const auto told    = steps::from_table(split->g(), split->numbers(), numbers);
+        EXPECT_TRUE(same_bits(run(stepped, in, 64), run(told, in, 64))) << "order " << Order;
+        const auto ramped = ramps::from_spec(spec, 480).value();
+        const auto tabled = ramps::from_table(split->g(), split->numbers(), numbers, 480);
+        EXPECT_TRUE(same_bits(run(ramped, in, 64), run(tabled, in, 64))) << "order " << Order;
+        EXPECT_EQ(catenae::stage<typename types::crossover>(ramped).design().ramp_frames, 480u) << "order " << Order;
+        EXPECT_EQ(catenae::stage<typename types::crossover>(tabled).design().ramp_frames, 480u) << "order " << Order;
+    }
+
     /// Three bands' tables, the rows' compressor at a threshold a band, so that no two are alike.
     constexpr std::array<catedyn::compressor_numbers<float>, 3> unlike_bands() {
         std::array<catedyn::compressor_numbers<float>, 3> bands{

@@ -40,6 +40,24 @@ namespace {
         SUCCEED();
     }
 
+    /// Whether the crossover of the alias and of its designer is of the order written, at each even order.
+    template <typename S, std::size_t... I>
+    constexpr bool hands_the_order_on(std::index_sequence<I...>) {
+        return ((std::is_same<typename multiband_compressor_types<S, 1, 3, 2 * I + 2>::crossover,
+                              catenae::crossover<S, 1, 3, 2 * I + 2, redesign::steps>>::value
+                 && std::is_same<typename multiband_compressor_designer<S, 1, 3, 2 * I + 2>::crossover_type,
+                                 catenae::crossover<S, 1, 3, 2 * I + 2, redesign::steps>>::value)
+                && ...);
+    }
+
+    // The order written is the crossover's.
+    // @relation(CDY-MULTIBAND-001, CDY-MULTIBAND-002, scope=function)
+    TEST(multiband_chain, TheOrderIsTheCrossovers) {
+        static_assert(hands_the_order_on<float>(std::make_index_sequence<8>{}), "float's");
+        static_assert(hands_the_order_on<double>(std::make_index_sequence<8>{}), "double's");
+        SUCCEED();
+    }
+
     /// Crossovers of the test's own, each written where it is used and none read back from the spec's
     /// crossovers_in(), so that a wrong one there is a difference here.
     template <std::size_t Bands>
@@ -89,6 +107,15 @@ namespace {
         is_the_written_chain_each_way<5, 4>();
         is_the_written_chain_each_way<6, 4>();
         is_the_written_chain_each_way<3, 8>();
+        is_the_written_chain<float, 2, 3, 2, redesign::ramps>(std::make_index_sequence<3>{});
+#ifndef CATENAE_TEST_EMULATED
+        is_the_written_chain_each_way<3, 2>();
+        is_the_written_chain_each_way<4, 6>();
+        is_the_written_chain_each_way<3, 10>();
+        is_the_written_chain_each_way<3, 12>();
+        is_the_written_chain_each_way<3, 14>();
+        is_the_written_chain_each_way<3, 16>();
+#endif
     }
 
     template <typename S, std::size_t Ch, std::size_t Bands, std::size_t Order, redesign Form>
@@ -124,6 +151,15 @@ namespace {
         idle_each_way<5, 4>();
         idle_each_way<6, 4>();
         idle_each_way<3, 8>();
+        idle_is_the_sum<float, 2, 3, 2, redesign::ramps>();
+#ifndef CATENAE_TEST_EMULATED
+        idle_each_way<3, 2>();
+        idle_each_way<4, 6>();
+        idle_each_way<3, 10>();
+        idle_each_way<3, 12>();
+        idle_each_way<3, 14>();
+        idle_each_way<3, 16>();
+#endif
     }
 
     /// Whether the chain a state of `Chain` names is `Chain` itself, a stage the library knows, whose traits are read.

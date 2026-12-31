@@ -46,8 +46,10 @@
 /// | Contract  |                                                                                          |
 /// |-----------|------------------------------------------------------------------------------------------|
 /// | Is        | `crossover \| each_band<compressor<S, Ch>, ...> \| band_sum`: its calls, state and workspace |
-/// | Shapes    | `Ch` channels, one gain a band for them all; 2 to 16 bands; order 4 or 8, 24 or 48 dB an |
-/// |           | octave; in double at order 8 to 13 bands, or 12 where it ramps, by the crossover's 512 bytes |
+/// | Shapes    | `Ch` channels, one gain a band for them all; an even order, 2 to 16, 12 to 96 dB an      |
+/// |           | octave, in fixed point 4, 8, 12 or 16; 2 to 16 bands, or as many as the crossover's 512  |
+/// |           | bytes hold: 14 in fixed point at order 16, 13 or more in float at any order and 7 or     |
+/// |           | more in double, or 12 and 6 where it ramps                                               |
 /// | Formats   | float, double and Q4.27; q15 and q31 as Q4.27 between converts                           |
 /// | Designer  | the ramp's length, the crossovers, then each band from the lowest: the first status;     |
 /// |           | `refused_band(spec)` says the lowest band refused                                        |
@@ -60,12 +62,13 @@
 /// |           | outside the audio path                                                                   |
 /// | Limits    | bands alike share a tone and reduce it less, at a crossover by up to 6.02 (1 - 1/R) dB,  |
 /// |           | over N bands by up to 20 log10 N (1 - 1/R), and the order narrows that; a wideband       |
-/// |           | threshold; bands held do not hold their sum; the input beside it nulls; a moved crossover |
-/// |           | overshoots until the band entered has attacked, a far move by its slowness; a step from  |
-/// |           | the top; a band back from a bypass; a neighbour's skirts; readings beside a look-ahead;  |
-/// |           | latency and tail; a sample not finite, and an infinite one at two bands; in fixed point  |
-/// |           | the rounding, q15 and q31 at 1.0, Q4.27's room for a make-up and for a far move, and a   |
-/// |           | peak above 1.0                                                                           |
+/// |           | threshold; bands held do not hold their sum; the input beside it nulls, and at orders 2, |
+/// |           | 6, 10 and 14 loses the top where the count of bands is even; a moved crossover overshoots |
+/// |           | until the band entered has attacked, a far move by its slowness; a step from the top; a  |
+/// |           | band back from a bypass; a neighbour's skirts; readings beside a look-ahead; latency and |
+/// |           | tail; a sample not finite, and an infinite one at two bands; in fixed point the          |
+/// |           | rounding, q15 and q31 at 1.0, Q4.27's room for a make-up and for a far move, and a peak  |
+/// |           | above 1.0                                                                                |
 ///
 /// Its requirements, @reqref{CDY-MULTIBAND-001} to @reqref{CDY-MULTIBAND-036}, are in
 /// `requirements/multiband.sdoc`, its limits @reqref{CDY-MULTIBAND-016} to @reqref{CDY-MULTIBAND-030}
@@ -104,8 +107,7 @@ namespace detail {
         channels,
         bands,
         order,         ///< odd, or past 16
-        awaited,       ///< even, and not catenae's crossover's yet
-        awaited_fixed, ///< the same of its crossover in Q4.27
+        awaited_fixed, ///< even with a real pole, and not catenae's crossover's in Q4.27 yet
     };
 
     /// Whether a multiband compressor runs in S.
@@ -128,20 +130,19 @@ namespace detail {
         if (Order == 0 || Order > 16 || Order % 2 != 0) {
             return multiband_compressor_refusal::order;
         }
-        if (Order == 4 || Order == 8) {
-            return multiband_compressor_refusal::none;
+        if (!std::is_floating_point<S>::value && Order % 4 != 0) {
+            return multiband_compressor_refusal::awaited_fixed;
         }
-        return std::is_floating_point<S>::value ? multiband_compressor_refusal::awaited
-                                                : multiband_compressor_refusal::awaited_fixed;
+        return multiband_compressor_refusal::none;
     }
 
     /// `Stage` at every index.
     template <typename Stage, std::size_t>
     using at_every = Stage;
 
-    /// The arguments a multiband compressor is formed of: the caller's, and for each one refused the
-    /// least that is taken, so that the refusal is the one message printed, of the alias and of the
-    /// designer.
+    /// The arguments a multiband compressor is formed of: the caller's, and for each one refused one that
+    /// is taken, with order 4 beside any, which every format has at every count of bands, so that the
+    /// refusal is the one message printed, of the alias and of the designer.
     template <typename S, std::size_t Ch, std::size_t Bands, std::size_t Order>
     struct multiband_compressor_formed {
         static constexpr multiband_compressor_refusal k_why = multiband_compressor_refused<S, Ch, Bands, Order>();
@@ -149,7 +150,7 @@ namespace detail {
         using format = std::conditional_t<k_why == multiband_compressor_refusal::format, float, S>;
         static constexpr std::size_t k_channels = Ch == 0 ? 1 : Ch;
         static constexpr std::size_t k_bands    = k_multiband_bands<Bands>;
-        static constexpr std::size_t k_order    = Order == 8 ? 8 : 4;
+        static constexpr std::size_t k_order    = k_why == multiband_compressor_refusal::none ? Order : 4;
     };
 
     /// The parts in the format W they run in, and the multiband they make.
@@ -198,11 +199,9 @@ struct multiband_compressor_types {
     static_assert(k_why != detail::multiband_compressor_refusal::order,
                   "catedyn: a multiband compressor's order is even, 2 to 16: an odd order's bands are not in phase, "
                   "so a band's gain would turn the phase of the sum");
-    static_assert(k_why != detail::multiband_compressor_refusal::awaited,
-                  "catedyn: a multiband compressor's order is 4 or 8 until catenae's crossover has the others");
     static_assert(k_why != detail::multiband_compressor_refusal::awaited_fixed,
-                  "catedyn: a multiband compressor's order in q15, q31 or Q4.27 is 4 or 8 until catenae's crossover "
-                  "has the others in Q4.27");
+                  "catedyn: a multiband compressor's order in q15, q31 or Q4.27 is 4, 8, 12 or 16: the others have a "
+                  "real pole, which catenae's crossover does not have in fixed point yet");
 
   public:
     /// The format of the chain's ports: S.

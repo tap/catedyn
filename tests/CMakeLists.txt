@@ -80,7 +80,14 @@ catenae_add_test_image(catedyn_tests_multiband_fixed
     SOURCES
         test_multiband_fixed.cpp
         test_multiband_fixed_generic.cpp
-        test_multiband_fixed_limits.cpp)
+        test_multiband_fixed_limits.cpp
+        test_multiband_fixed_order_12.cpp
+        test_multiband_fixed_order_12_moves.cpp
+        test_multiband_fixed_order_12_room.cpp
+        test_multiband_fixed_order_16.cpp
+        test_multiband_fixed_order_16_moves.cpp
+        test_multiband_fixed_order_16_room.cpp
+        test_multiband_fixed_orders.cpp)
 target_link_libraries(catedyn_tests_multiband_fixed PRIVATE catedyn)
 target_include_directories(catedyn_tests_multiband_fixed PRIVATE ../examples)
 
