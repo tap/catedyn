@@ -358,7 +358,7 @@ to write in place of a part's own name, since between converts the parts are not
 | `gs_type` | The crossovers' words a table holds |
 | `chain_type`, `spec_type`, `crossover_type` | What it returns, what it takes, and the crossover's stage |
 
-`multiband_compressor_types` adds `work`, the format the parts run in, which is S in `float` and
+`multiband_compressor_types` adds `format`, the ports' format, S, and `work`, the format the parts run in, which is S in `float` and
 `double`; and the spec has `crossovers_in<R>()`, its crossovers as the `catenae::crossover_spec<R,
 Bands>` that the crossover's designer takes.
 
@@ -749,13 +749,12 @@ the host (`tables 7`). The fixed form is one shape for three formats: the crosso
 and the sum in Q4.27, and in q15 and q31 that chain between `convert<S, q4_27, Ch>` and its
 converse, as the broadcast chain has it.
 
-**Of the host's lines, the bands' are the same and the crossover's are not yet known.** Sections
-5.2's and 6's, through `designer::band_design` and `types::bands`, run in the q31 and q15 shapes
-with converts around them (`tests/test_chain.cpp`), where `compressor_design<S>` would not. The
-crossover's need a Q4.27 crossover, which catenae's sketch does not have, and what its spec holds a
-frequency in is catenae's fifth pull request's to decide. 5.3's lines are written through
-`designer::crossover_design` and `types::work` so that they can stand, and nothing here shows that
-they will.
+**The host's lines are the same in every format.** Sections 5.2's and 6's, through
+`designer::band_design` and `types::bands`, run in the q31 and q15 shapes with converts around them,
+where `compressor_design<S>` would not. So do 5.3's, through `designer::crossover_design` and
+`types::work`: catenae's Q4.27 spec holds a frequency in `float`, and `crossovers_in<types::work>()`
+rounds to that. `crossovers_in<S>()` with S = q15 or q31 does not compile, and names `types::work`
+(the fourth pull request, whose battery runs each of them, `tests/test_multiband_fixed.cpp`).
 
 **In q31 and q15 the chain clips at 1.0 with every band idle** (MC9, MC39, section 1.3). Its last
 convert holds the sum at the word's end, and the idle sum is an all-pass, flat in magnitude and not
@@ -785,11 +784,10 @@ convert<q31, q4_27, Ch> | multiband_compressor<q4_27, Ch, 3> | limiter<q4_27, Ch
 
 `float`, `double` and Q4.27 do not clip there, and a limiter after them is in time.
 
-**It waits for catenae's fifth pull request**, a crossover and a band sum in Q4.27 (catenae's 11,
-MB66). The rest exists, and the sketch runs the q15 and q31 shapes with two matrices standing for
-the missing pair. Until then the alias refuses a fixed format and says that it waits.
-
-What a first look says, over `double` bands rounded to Q4.27 and the real compressors:
+**It waited for catenae's fifth pull request**, a crossover and a band sum in Q4.27 (catenae's 11,
+MB66), and is written over it. What follows was measured on the sketch, over `double` bands rounded to
+Q4.27 and the real compressors, and corrected where the shipping chain says otherwise
+(`catedyn_tests_multiband_fixed`, its "[ multiband ]" lines):
 
 - **A sum of idle bands leaves room for so much make-up, and at every shape a make-up can pass it**
   (MC39). The most any input within full scale puts at the sum, in full scales of the 16 it holds, and
@@ -798,9 +796,9 @@ What a first look says, over `double` bands rounded to Q4.27 and the real compre
 
 | Bands | 2 | 3 | 4 | 5 | 6 | 8 | 10 | 16 |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|
-| LR4: the sum, full scales | 3.69 | 5.82 | 6.92 | 7.81 | 8.62 | 9.99 | 11.22 | 14.19 |
+| LR4: the sum, full scales | 3.69 | 5.82 | 6.92 | 7.81 | 8.62 | 9.99 | 11.22 | 14.20 |
 | make-up left, dB | 12.7 | 8.7 | 7.2 | 6.2 | 5.3 | 4.0 | 3.0 | 1.0 |
-| LR8: the sum, full scales | 4.82 | 7.54 | 9.12 | 10.39 | 11.60 | 13.80 | 15.69 | 20.06 |
+| LR8: the sum, full scales | 4.82 | 7.54 | 9.12 | 10.39 | 11.60 | 13.80 | 15.69 | 20.10 |
 | make-up left, dB | 10.4 | 6.5 | 4.8 | 3.7 | 2.7 | 1.2 | 0.1 | -2.0 |
 
   Over any corner to 0.49 of the rate three bands leave 8.3 and 6.0, and ten of LR8 reach 16.92,
@@ -821,10 +819,15 @@ What a first look says, over `double` bands rounded to Q4.27 and the real compre
   bands: catenae met 16.92 to 19.05 full scales at ten bands of LR4 climbing over 480 frames, and 23.80,
   24.62 and 46.14 at ten of LR8 (its 11). A longer ramp or small steps are the way there. In fixed point
   the default form, `steps` there too (MC38), carries a Limit of its own.
-- **What the format rounds is mostly the crossover's.** The bands' own part is within 2.7 of Q4.27's
-  last bits idle, and -98 dBFS compressing with 12 dB of make-up, the integer log domain's. A model
-  of the crossover on the library's Q4.27 sections is 33 to 115 last bits off, -132 to -121 dBFS
-  (`ends.txt`, C). catenae's stage is what will be measured.
+- **A band is held at its port ahead of the sum**, by a far step, by an input above 1.0 or by its
+  make-up, and frames other than the loudest are then wrong, under 16 too and of either sign: -5.1 for
+  -16.0 at three bands of LR4 by a step from the highest corner, -13.1 for -16.1 at six of LR8 from 20
+  kHz (CDY-MULTIBAND-034 to 036).
+- **What the format rounds** is the crossover's idle and the integer log domain's at work. On noise and
+  pink noise, 2 to 10 bands, Q4.27 and q31 stand from `double` by -121.4 dBFS at the most idle, -109.0
+  at 4:1 and -89.5 at 10:1 with 12 dB of make-up, q15 by -96.0, -95.0 and -86.6. A longer release
+  stands further where a loud passage follows a quiet one, some 20 dB for ten times the frames: on
+  bursts -109, -90 and -71 dBFS at 480, 4,800 and 48,000 frames (CDY-MULTIBAND-032).
 
 ## 8. What it costs
 
@@ -916,7 +919,7 @@ alone, and the tail's case at LR2, where the room is least.
 | **Two bands and an infinity.** An infinite sample shuts the low band on every channel until a reset, where its ratio is above 1 and it has an attack or a release. | `.AnInfinityHoldsTwoBandsLowOneShutOnEveryChannel` |
 | **q31 and q15** clip at 1.0 with every band idle: at -0.1 dBFS a square by 3.9 dB at two bands of LR4, and a tone whose samples miss its peak by up to 4.3 at three. A ceiling goes inside (MC9, MC39). With fixed point, as the next two. | `Ends.AnIdleChainClipsAtFullScaleAndALimiterInsideHoldsIt` |
 | **Q4.27's room** for a make-up falls with the bands and the order: from 12.7 dB at two bands of LR4 to 5.3 at six, and at LR8 from 10.4 to 2.7, corners from 20 Hz to 20 kHz (section 7). More can clip (MC39). | `Room.IsWhatTheSearchLeft` |
-| **A far move in Q4.27** can pass 16 full scales, at a band's port and at the sum: a step does, and with many bands or from the highest corner a ramp of 480 frames too, 17.17 at the sum of six bands of LR8 and more at ten (section 7). | `LimitsFixed.AStepBetweenFarDesignsCanPassQ4_27`, in `double` on the filter today |
+| **A far move in Q4.27** can pass 16 full scales, at a band's port and at the sum: a step does, and with many bands or from the highest corner a ramp of 480 frames too, 17.17 at the sum of six bands of LR8 and more at ten (section 7). | `LimitsFixed.AStepBetweenFarDesignsCanPassQ4_27`, in `double` on the filter today; on the chain `multiband_fixed_limits.AFarMovePassesTheFormatsEnd` |
 
 The four stages' cards gain Limits of the reading: in each that a reduction shorter than a buffer
 passes unread and that it does not show a channel that is not a number; in the compressor's and the
@@ -1124,7 +1127,7 @@ accepted it with the design on 2026-12-28 (MC45), the bypass's row by one of its
 | 1 | **The reading**: `reduction_db(state)` on `compressor`, `limiter`, `expander` and `gate`, their requirements, cards and tests; and the decision's records: its row in `PLAN.md`, Y11's and section 8's order, the milestone, and *reduction* in the glossary (10.5). | Nothing |
 | 2 | **The chain in `float` and `double`**: the pin, the size rule's four lines, the spec, the alias, the designer, `set_band()` and `reductions()`, the rows' tables and their printer, the battery with its compile-fail cases, each of the page's compositions on a type written there, the rows, the probe set, and its records; at LR4 and LR8, section 9's Limits less the last three. **C9 waits for this one** (MB23, MC16), and it holds nothing that waits for listening (MC42). | catenae's third pull request, the holder with MC44's line; its first two come before it |
 | 3 | **The pages**: MC15's presets, their values put to him (MC30) and their check against `from_spec()`, the example, whose types take the places of the battery's own, the C ABI's section, the notebook, and the guide's page with what section 10.4 has it say. | 2; catenae's fourth is not needed |
-| 4 | **Fixed point**: Q4.27, and q15 and q31 between converts, the list below. | 2; catenae's fifth |
+| 4 | **Fixed point**: Q4.27, and q15 and q31 between converts, the list below. Its words in the guide are a section of Fixed point, both multiband pages being at their budget, and its row of the C ABI is `multiband_bus_q31`. | 2; catenae's fifth |
 | 5 | **The other even orders**: the pin past catenae's sixth. The refusal of an order goes with its two compile-fail cases; the battery's shapes and the sizes' table widen to LR2 to LR16; the lost top at LR2, 6, 10 and 14 joins the dry path's Limit, and the tail's case at LR2 its own. | 2; catenae's sixth |
 
 The fourth's list: the refusals `format_fixed` and `designer_format_fixed` go, and one of the orders
@@ -1165,8 +1168,7 @@ again.
   M4F; on the M55 at `boundary`; and on the M33 and the M4 without an FPU the first alone, there too.
 - `double` was counted on the host alone, and `set_band()` and `reductions()` in `float` at LR4. The
   makers' worst is of five specs, and no image was measured at LR8 or in `double`.
-- Nothing of the fixed-point chain exists but its shape. The crossover's own rounding was seen in a
-  model alone, and its dead band, its states in a step and its ramp in integers were not.
+- What the fixed-point chain measured was on made signals too, and its largest sums are searches'.
 - No bound was proven for a moved crossover's peak: section 5.3's tables are the worst of 25 tones
   and of 34, from one or two layouts. The sum's largest, at rest and in a step, are searches'. The
   bounds of sections 5.1 and 5.4 are arguments, met or approached by measurement.

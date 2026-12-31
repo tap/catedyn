@@ -24,7 +24,7 @@ You have a bus compressor whose settings work on the whole mix: 4:1 above -24 dB
 would split the mix in three, put those settings in every band, and expect three things.
 A tone is reduced as before, whichever band it falls in. Bands that each hold their part
 under a level hold the sum under it. And parallel compression is the input mixed beside
-the result, here over two matrices that a later listing shows:
+the result, here over two matrices:
 
 ```cpp
 {{#include ../../examples/multiband.h:dry_beside}}
@@ -104,10 +104,11 @@ python3 ../catenae/scripts/ceilings.py measure --root . --key m33 --build-dir bu
 
 `catedyn::multiband_compressor<float, 2, 3>` is the type of a chain: catenae's crossover,
 a `catedyn::compressor<float, 2>` in each band, and the band sum. It is an alias with no
-wrapper. It takes 2 to 16 bands, in `float` and `double`, at a crossover of order 4 or
-8, 24 or 48 dB an octave; in `double` at order 8 to 13 bands, or 12 where the crossover
-ramps. With every band at a ratio of 1 and no make-up it is the crossover and the sum
-alone, bit for bit, flat in magnitude.
+wrapper. It takes 2 to 16 bands at a crossover of order 4 or 8, 24 or 48 dB an octave,
+in `float`, `double` and Q4.27, and in `q15` and `q31` as Q4.27 between converts; in
+`double` at order 8 to 13 bands, or 12 where the crossover ramps. With every band at a
+ratio of 1 and no make-up it is the crossover and the sum alone, bit for bit, flat in
+magnitude.
 
 Its spec is the crossovers, in cycles per sample, and a `compressor_spec` for each band,
 so each band has its own threshold. The example begins from a preset for a finished mix:
@@ -123,7 +124,7 @@ the file's own, and the five bands' thresholds are a guess. Neither preset was c
 programmes, and nothing was listened to. What is measured is what each takes of pink
 noise at -18 dBFS RMS: 1.70, 2.00 and 1.95 dB on average in the mix's three bands, and
 1.77, 1.14, 1.71, 3.12 and 4.55 dB in the programme's five, which darken a programme as
-bright. These print those means and run the example:
+bright. These print them and run the example:
 
 ```sh
 scripts/fetch_catenae.sh
@@ -133,7 +134,7 @@ build/tests/catedyn_tests_multiband --gtest_filter='*Pink*'
 build/examples/catedyn_example_multiband
 ```
 
-The preset is a constant made from tables, which runs no designer:
+The preset is a constant from tables, which runs no designer:
 
 ```cpp
 {{#include ../../examples/multiband_presets.h:mix_preset}}
@@ -151,9 +152,10 @@ The measurement's bands, with the limiter after them at -18 dBFS, pass it by 0.0
 
 ![Three tones, each held to -18 dBFS in its own band: their sum passes it where the peaks meet, and with a limiter after the bands does not.](figures/multiband/ceiling.svg)
 
-`float` and `double` hold a sum past full scale, so a limiter after the chain still
-catches it. The compressor has no fixed-point form yet: the alias refuses `q15` and
-`q31`. There the limiter will have to go inside, ahead of the convert back, which clips.
+`float`, `double` and Q4.27 hold a sum past full scale, so a limiter after the chain
+catches it. `q31` and `q15` end there and their last convert clips, so the limiter
+goes inside, ahead of it: [Fixed point](fixed_point.md) has that bus, a make-up's room
+and the cost.
 
 ### What is composed in a band
 
@@ -161,8 +163,7 @@ A band holds any stage of its width, so variations are compositions on catenae's
 `multiband_of`. A band that looks ahead holds the others back (CDY-MULTIBAND-009).
 
 A band of the alias hears the louder of its channels and reduces both alike. Two mono
-compressors in a band reduce each channel by itself, and the others go into a band the
-same way:
+compressors in a band reduce each channel by itself, and the rest go in the same way:
 
 ```cpp
 {{#include ../../examples/multiband.h:apart}}
@@ -225,5 +226,5 @@ The cards are on the pages of
 [`multiband_design.h`](api/multiband__design_8h.html), the words in the
 [glossary](glossary.md) and catenae's, and
 [its notebook](https://github.com/tap/catedyn/blob/main/notebooks/multiband.ipynb)
-measures the figures and the numbers beside them again, on the shipping code, by
+measures the figures and their numbers again, on the shipping code, by
 `python3 ../catenae/scripts/notebooks.py --root . check`.

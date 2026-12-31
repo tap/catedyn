@@ -12,8 +12,9 @@
 ///
 /// The crossover's last argument is written there: catenae's own default ramps and the alias's steps.
 /// `multiband_compressor_types<...>` names the parts by which a chain's stages are found, `crossover`,
-/// `bands` (the holder), `compressor` (each band's) and `chain`. The order is even, since an odd order's
-/// bands are not in phase and a band's gain would turn the phase of the sum.
+/// `bands` (the holder), `compressor` (each band's) and `chain`, and `work`, the format the parts run in.
+/// The order is even, since an odd order's bands are not in phase and a band's gain would turn the phase
+/// of the sum.
 /// `multiband_compressor_designer<...>` makes one: from a spec, with the first status where a part
 /// refuses; from designs; or from tables, a constant expression in either form. The form that ramps takes
 /// the length of its ramps in each, always written, 0 for a jump; the form that steps takes none; and
@@ -30,12 +31,24 @@
 /// chain of two multibands has two to choose from, so beside it is the form that is told,
 /// `reductions<T>(state)`, T the type whose state it is.
 ///
+/// In Q4.27 the parts run in it, and in q15 and q31 they run in Q4.27 between `convert<S, q4_27, Ch>` and
+/// its converse. A host's lines are the same in every format where it writes a band's design as
+/// `designer::band_design` and a crossover's as `designer::crossover_design`, from
+/// `spec.crossovers_in<types::work>()`. The last convert ends at 1.0, which the sum passes for nearly any
+/// signal at full scale with every band idle, so a ceiling goes ahead of it:
+///
+///     convert<q31, q4_27, 2> | multiband_compressor<q4_27, 2, 3> | limiter<q4_27, 2, 48> | convert<q4_27, q31, 2>
+///
+/// A host that moves a crossover in fixed point writes `redesign::ramps`, no shorter than the crossover's
+/// card asks, since a far step can pass Q4.27's 16.0; with many bands, or from the top of the range, a ramp
+/// of that length can pass it too (@reqref{CDY-MULTIBAND-035}): a longer one, or small moves.
+///
 /// | Contract  |                                                                                          |
 /// |-----------|------------------------------------------------------------------------------------------|
 /// | Is        | `crossover \| each_band<compressor<S, Ch>, ...> \| band_sum`: its calls, state and workspace |
 /// | Shapes    | `Ch` channels, one gain a band for them all; 2 to 16 bands; order 4 or 8, 24 or 48 dB an |
 /// |           | octave; in double at order 8 to 13 bands, or 12 where it ramps, by the crossover's 512 bytes |
-/// | Formats   | float and double                                                                         |
+/// | Formats   | float, double and Q4.27; q15 and q31 as Q4.27 between converts                           |
 /// | Designer  | the ramp's length, the crossovers, then each band from the lowest: the first status;     |
 /// |           | `refused_band(spec)` says the lowest band refused                                        |
 /// | Default   | `redesign::steps`: a set crossover steps; `redesign::ramps` ramps over the written length |
@@ -43,16 +56,20 @@
 /// | Tail      | the crossover's, exact and practical, a make-up not counted                              |
 /// | Idle      | `crossover \| band_sum`, bit for bit: an all-pass, flat                                   |
 /// | Observer  | `reductions(state)`: each band's `reduction_db()`, between calls on the chain's thread   |
-/// | Cost      | the parts' run; the designer in double and in S, outside the audio path                  |
+/// | Cost      | the parts' run; the designer in double and in S, or float for Q4.27's crossovers,        |
+/// |           | outside the audio path                                                                   |
 /// | Limits    | bands alike share a tone and reduce it less, at a crossover by up to 6.02 (1 - 1/R) dB,  |
 /// |           | over N bands by up to 20 log10 N (1 - 1/R), and the order narrows that; a wideband       |
 /// |           | threshold; bands held do not hold their sum; the input beside it nulls; a moved crossover |
 /// |           | overshoots until the band entered has attacked, a far move by its slowness; a step from  |
 /// |           | the top; a band back from a bypass; a neighbour's skirts; readings beside a look-ahead;  |
-/// |           | latency and tail; a sample not finite, and an infinite one at two bands                  |
+/// |           | latency and tail; a sample not finite, and an infinite one at two bands; in fixed point  |
+/// |           | the rounding, q15 and q31 at 1.0, Q4.27's room for a make-up and for a far move, and a   |
+/// |           | peak above 1.0                                                                           |
 ///
-/// Its requirements, @reqref{CDY-MULTIBAND-001} to @reqref{CDY-MULTIBAND-030}, are in
-/// `requirements/multiband.sdoc`, its limits from @reqref{CDY-MULTIBAND-016}.
+/// Its requirements, @reqref{CDY-MULTIBAND-001} to @reqref{CDY-MULTIBAND-036}, are in
+/// `requirements/multiband.sdoc`, its limits @reqref{CDY-MULTIBAND-016} to @reqref{CDY-MULTIBAND-030}
+/// and from @reqref{CDY-MULTIBAND-032}.
 //
 // Copyright 2026 Timothy Place
 
@@ -69,6 +86,7 @@
 #include "catedyn/compressor.h"
 #include "catedyn/multiband_design.h"
 #include "catedyn/namespace.h"
+#include "catenae/convert.h"
 #include "catenae/multiband.h"
 #include "catenae/named.h"
 #include "catenae/redesign.h"
@@ -85,13 +103,20 @@ namespace detail {
         format,
         channels,
         bands,
-        order,   ///< odd, or past 16
-        awaited, ///< even, and not catenae's crossover's yet
+        order,         ///< odd, or past 16
+        awaited,       ///< even, and not catenae's crossover's yet
+        awaited_fixed, ///< the same of its crossover in Q4.27
     };
+
+    /// Whether a multiband compressor runs in S.
+    template <typename S>
+    inline constexpr bool k_is_multiband_format =
+        std::is_same<S, float>::value || std::is_same<S, double>::value || std::is_same<S, catenae::q15>::value
+        || std::is_same<S, catenae::q31>::value || std::is_same<S, catenae::q4_27>::value;
 
     template <typename S, std::size_t Ch, std::size_t Bands, std::size_t Order>
     constexpr multiband_compressor_refusal multiband_compressor_refused() noexcept {
-        if (!std::is_same<S, float>::value && !std::is_same<S, double>::value) {
+        if (!k_is_multiband_format<S>) {
             return multiband_compressor_refusal::format;
         }
         if (Ch == 0) {
@@ -103,7 +128,11 @@ namespace detail {
         if (Order == 0 || Order > 16 || Order % 2 != 0) {
             return multiband_compressor_refusal::order;
         }
-        return Order == 4 || Order == 8 ? multiband_compressor_refusal::none : multiband_compressor_refusal::awaited;
+        if (Order == 4 || Order == 8) {
+            return multiband_compressor_refusal::none;
+        }
+        return std::is_floating_point<S>::value ? multiband_compressor_refusal::awaited
+                                                : multiband_compressor_refusal::awaited_fixed;
     }
 
     /// `Stage` at every index.
@@ -123,23 +152,37 @@ namespace detail {
         static constexpr std::size_t k_order    = Order == 8 ? 8 : 4;
     };
 
-    /// The parts.
-    template <typename S, std::size_t Ch, std::size_t Order, catenae::redesign Redesign, typename Index>
+    /// The parts in the format W they run in, and the multiband they make.
+    template <typename W, std::size_t Ch, std::size_t Order, catenae::redesign Redesign, typename Index>
     struct multiband_compressor_parts;
 
-    template <typename S, std::size_t Ch, std::size_t Order, catenae::redesign Redesign, std::size_t... I>
-    struct multiband_compressor_parts<S, Ch, Order, Redesign, std::index_sequence<I...>> {
-        using work       = S;
-        using crossover  = catenae::crossover<work, Ch, sizeof...(I), Order, Redesign>;
-        using compressor = catedyn::compressor<work, Ch>;
+    template <typename W, std::size_t Ch, std::size_t Order, catenae::redesign Redesign, std::size_t... I>
+    struct multiband_compressor_parts<W, Ch, Order, Redesign, std::index_sequence<I...>> {
+        using crossover  = catenae::crossover<W, Ch, sizeof...(I), Order, Redesign>;
+        using compressor = catedyn::compressor<W, Ch>;
         using bands      = catenae::each_band<at_every<compressor, I>...>;
-        using chain      = catenae::multiband<crossover, at_every<compressor, I>...>;
+        using stages     = catenae::multiband<crossover, at_every<compressor, I>...>;
+    };
+
+    /// The chain in S: the multiband itself where S is W, and between converts where it is not.
+    template <typename S, typename W, std::size_t Ch, typename Stages>
+    struct multiband_compressor_shape {
+        using into  = catenae::convert<S, W, Ch>; ///< S's words into W's
+        using outof = catenae::convert<W, S, Ch>; ///< and back
+        using chain = decltype(std::declval<into>() | std::declval<Stages>() | std::declval<outof>()); ///< all
+    };
+
+    template <typename S, std::size_t Ch, typename Stages>
+    struct multiband_compressor_shape<S, S, Ch, Stages> {
+        using chain = Stages;
     };
 
 } // namespace detail
 
 
-/// The parts of a multiband compressor, by whose types its stages are found, and the chain they make.
+/// The parts of a multiband compressor, by whose types its stages are found, and the chain they make. In
+/// float, double and Q4.27 the parts run in S; in q15 and q31 they run in Q4.27, between
+/// `convert<S, q4_27, Ch>` and `convert<q4_27, S, Ch>`.
 template <typename S, std::size_t Ch, std::size_t Bands, std::size_t Order = 4,
           catenae::redesign Redesign = catenae::redesign::steps>
 struct multiband_compressor_types {
@@ -147,8 +190,7 @@ struct multiband_compressor_types {
     using formed = detail::multiband_compressor_formed<S, Ch, Bands, Order>;
     static constexpr detail::multiband_compressor_refusal k_why = formed::k_why;
     static_assert(k_why != detail::multiband_compressor_refusal::format,
-                  "catedyn: a multiband compressor runs in float or double; q15, q31 and Q4.27 wait for a crossover "
-                  "and a band sum in Q4.27");
+                  "catedyn: a multiband compressor runs in float, double, q15, q31 or Q4.27");
     static_assert(k_why != detail::multiband_compressor_refusal::channels,
                   "catedyn: a multiband compressor has at least one channel");
     static_assert(k_why != detail::multiband_compressor_refusal::bands,
@@ -158,16 +200,29 @@ struct multiband_compressor_types {
                   "so a band's gain would turn the phase of the sum");
     static_assert(k_why != detail::multiband_compressor_refusal::awaited,
                   "catedyn: a multiband compressor's order is 4 or 8 until catenae's crossover has the others");
-
-    using parts = detail::multiband_compressor_parts<typename formed::format, formed::k_channels, formed::k_order,
-                                                     Redesign, std::make_index_sequence<formed::k_bands>>;
+    static_assert(k_why != detail::multiband_compressor_refusal::awaited_fixed,
+                  "catedyn: a multiband compressor's order in q15, q31 or Q4.27 is 4 or 8 until catenae's crossover "
+                  "has the others in Q4.27");
 
   public:
-    using work       = typename parts::work;       ///< the format the stages run in
+    /// The format of the chain's ports: S.
+    using format = typename formed::format;
+
+    /// The format the parts run in: S, or Q4.27 from q15 and q31.
+    using work = detail::multiband_work<format>;
+
+  private:
+    using parts = detail::multiband_compressor_parts<work, formed::k_channels, formed::k_order, Redesign,
+                                                     std::make_index_sequence<formed::k_bands>>;
+
+  public:
     using crossover  = typename parts::crossover;  ///< the split
     using compressor = typename parts::compressor; ///< each band's
     using bands      = typename parts::bands;      ///< the holder of the bands, reached by this type
-    using chain      = typename parts::chain;      ///< the chain
+
+    /// The chain.
+    using chain =
+        typename detail::multiband_compressor_shape<format, work, formed::k_channels, typename parts::stages>::chain;
 };
 
 
@@ -184,6 +239,7 @@ class multiband_compressor_designer {
     using formed = detail::multiband_compressor_formed<S, Ch, Bands, Order>;
     using types  = multiband_compressor_types<typename formed::format, formed::k_channels, formed::k_bands,
                                               formed::k_order, Redesign>;
+    using format = typename types::format;
     using work   = typename types::work;
     static constexpr bool k_ramps = Redesign == catenae::redesign::ramps;
 
@@ -335,7 +391,14 @@ class multiband_compressor_designer {
     template <std::size_t... I>
     static constexpr chain_type assembled(const crossover_design& split, const band_designs& band,
                                           std::index_sequence<I...>) noexcept {
-        return catenae::multiband_of(crossover_type{split}, typename types::compressor{band[I]}...);
+        if constexpr (std::is_same<work, format>::value) {
+            return catenae::multiband_of(crossover_type{split}, typename types::compressor{band[I]}...);
+        }
+        else {
+            return catenae::convert<format, work, formed::k_channels>{}
+                   | catenae::multiband_of(crossover_type{split}, typename types::compressor{band[I]}...)
+                   | catenae::convert<work, format, formed::k_channels>{};
+        }
     }
 };
 

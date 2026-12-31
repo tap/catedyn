@@ -1,13 +1,14 @@
 /// @file multiband.h
-/// @brief A stereo bus in three bands under a ceiling, the specs a host sends it as a band is bypassed
-/// and a crossover moves, and what is composed around the bands and inside them (guide: A multiband
-/// compressor).
+/// @brief A stereo bus in three bands under a ceiling, in float and in q31, the specs a host sends it as a
+/// band is bypassed and a crossover moves, and what is composed around the bands and inside them (guide: A
+/// multiband compressor).
 //
 // Copyright 2026 Timothy Place
 //
-// The bus's bands are the preset of multiband_presets.h and its ceiling dynamics_tables.h's, so the bus
-// is a constant. The compositions are functions over the stages a caller has, in float or double and of
-// any count of channels they allow: the battery composes with them (tests/test_multiband*.cpp).
+// The bus's bands are the preset of multiband_presets.h and its ceiling dynamics_tables.h's, or in q31
+// leveling_tables.h's in Q4.27, so either bus is a constant. The compositions are functions over the stages a caller
+// has, in float or double and of any count of channels they allow: the battery composes with them
+// (tests/test_multiband*.cpp).
 
 #ifndef CATEDYN_EXAMPLES_MULTIBAND_H
 #define CATEDYN_EXAMPLES_MULTIBAND_H
@@ -23,12 +24,15 @@
 #include "catedyn/limiter.h"
 #include "catedyn/multiband_compressor.h"
 #include "catenae/chain.h"
+#include "catenae/convert.h"
 #include "catenae/gain.h"
 #include "catenae/mix.h"
 #include "catenae/multiband.h"
 #include "catenae/parallel.h"
 #include "catenae/redesign.h"
+#include "catenae/sample_format.h"
 #include "dynamics_tables.h"
+#include "leveling_tables.h"
 #include "multiband_presets.h"
 
 namespace example {
@@ -41,6 +45,17 @@ namespace example {
     using multiband_bus_t      = std::remove_const_t<decltype(multiband_bus)>;
     using multiband_designer_t = catedyn::multiband_compressor_designer<float, 2, 3>;
     // ANCHOR_END: bus
+
+    // ANCHOR: bus_q31
+    /// The bus in q31, its bands and its ceiling in Q4.27 between two converts. The bands' sum can pass full
+    /// scale with nothing compressed, and the last convert ends there, so the ceiling goes ahead of it.
+    inline constexpr auto multiband_bus_q31 = catenae::convert<catenae::q31, catenae::q4_27, 2>{} | mix_multiband_q4_27
+                                              | catedyn::limiter<catenae::q4_27, 2, 48>{ceiling_design_q4_27}
+                                              | catenae::convert<catenae::q4_27, catenae::q31, 2>{};
+
+    using multiband_bus_q31_t      = std::remove_const_t<decltype(multiband_bus_q31)>;
+    using multiband_designer_q31_t = catedyn::multiband_compressor_designer<catenae::q31, 2, 3>;
+    // ANCHOR_END: bus_q31
 
     // ANCHOR: bypass
     /// A band's spec while it is bypassed: a ratio of 1 and no make-up, and both times short, since what

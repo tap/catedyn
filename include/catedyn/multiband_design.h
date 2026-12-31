@@ -30,7 +30,8 @@
 /// | Setters    | `with_crossover()`, `with_band()`: the whole, one by its place, a list of band centres |
 /// | A list     | in braces is whole, or does not compile                                                |
 /// | A place    | past the last reaches the handler with `check::argument_out_of_range`                  |
-/// | In S       | `crossovers_in<S>()`, the frequencies rounded to S, what the crossover is designed from |
+/// | In S       | `crossovers_in<S>()`, the frequencies rounded to S, or to float for Q4.27: what the    |
+/// |            | crossover of a chain whose parts run in S is designed from; q15 and q31 are refused    |
 /// | Checks     | none of a value: the crossover's designer and the compressor's say what they refuse     |
 ///
 /// Its requirements, @reqref{CDY-MULTIBAND-003} to @reqref{CDY-MULTIBAND-005}, are in
@@ -50,6 +51,7 @@
 #include "catenae/bands.h"
 #include "catenae/check.h"
 #include "catenae/crossover_design.h"
+#include "catenae/sample_format.h"
 #include "catenae/with.h"
 
 CATEDYN_BEGIN_NAMESPACE
@@ -65,6 +67,12 @@ namespace detail {
     inline constexpr std::size_t k_multiband_bands = Bands < 2                       ? 2
                                                      : Bands > k_multiband_max_bands ? k_multiband_max_bands
                                                                                      : Bands;
+
+    /// The format the parts of a multiband compressor in S run in: S, or Q4.27 from q15 and q31.
+    template <typename S>
+    using multiband_work =
+        std::conditional_t<std::is_same<S, catenae::q15>::value || std::is_same<S, catenae::q31>::value, catenae::q4_27,
+                           S>;
 
     /// `Bands` of one spec.
     template <std::size_t Bands>
@@ -212,14 +220,21 @@ struct multiband_compressor_spec {
         return copy;
     }
 
-    /// What a crossover in S is designed from: these frequencies, each rounded to S.
+    /// What a crossover in S is designed from: these frequencies, each rounded to the type its spec holds
+    /// them in, S itself or, for Q4.27, float. S is the format a chain's parts run in, so q15 and q31 are
+    /// refused: theirs run in Q4.27.
     template <typename S>
-    constexpr catenae::crossover_spec<S, Bands> crossovers_in() const noexcept {
-        std::array<S, Bands - 1> f{};
+    constexpr catenae::crossover_spec<detail::multiband_work<S>, Bands> crossovers_in() const noexcept {
+        static_assert(std::is_same<detail::multiband_work<S>, S>::value,
+                      "catedyn: a crossover of a multiband compressor in q15 or q31 runs in Q4.27: write "
+                      "crossovers_in<types::work>(), types its multiband_compressor_types");
+        using spec = catenae::crossover_spec<detail::multiband_work<S>, Bands>;
+        using real = typename spec::real;
+        std::array<real, Bands - 1> f{};
         for (std::size_t s = 0; s + 1 < Bands; ++s) {
-            f[s] = static_cast<S>(crossover[s]);
+            f[s] = static_cast<real>(crossover[s]);
         }
-        return catenae::crossover_spec<S, Bands>{}.with_frequency(f);
+        return spec{}.with_frequency(f);
     }
 };
 

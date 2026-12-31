@@ -20,6 +20,7 @@
     "callmax_design_q31_expander": 1952,
     "callmax_design_q31_gate": 1911,
     "callmax_design_q31_limiter": 1209,
+    "callmax_design_q31_multiband": 71457,
     "closed_gate_f32": 20087901,
     "closed_gate_q31": 7036905,
     "closed_hard_expander_f32": 19703901,
@@ -52,7 +53,9 @@
     "limiter_tp_f32": 32582673,
     "limiter_tp_q31": 22911453,
     "multiband_3_f32": 64226106,
-    "multiband_5_f32": 109531412
+    "multiband_3_q31": 79944076,
+    "multiband_5_f32": 109531412,
+    "multiband_5_q31": 169144481
   },
   "host": {
     "agc_f32": 12402424,
@@ -94,7 +97,9 @@
     "limiter_tp_f32": 41142120,
     "limiter_tp_q31": 44529153,
     "multiband_3_f32": 50090532,
-    "multiband_5_f32": 95547324
+    "multiband_3_q31": 169929634,
+    "multiband_5_f32": 95547324,
+    "multiband_5_q31": 361223050
   },
   "m33": {
     "agc_f32": 15619274,
@@ -117,6 +122,7 @@
     "callmax_design_q31_expander": 14221,
     "callmax_design_q31_gate": 12653,
     "callmax_design_q31_limiter": 12207,
+    "callmax_design_q31_multiband": 119548,
     "closed_gate_f32": 15405620,
     "closed_gate_q31": 14623045,
     "closed_hard_expander_f32": 15213620,
@@ -149,7 +155,9 @@
     "limiter_tp_f32": 41065557,
     "limiter_tp_q31": 59753845,
     "multiband_3_f32": 55725970,
-    "multiband_5_f32": 102433088
+    "multiband_3_q31": 228263145,
+    "multiband_5_f32": 102433088,
+    "multiband_5_q31": 474986436
   },
   "m4-softfp": {
     "agc_f32": 252908491,
@@ -172,6 +180,7 @@
     "callmax_design_q31_expander": 14185,
     "callmax_design_q31_gate": 12618,
     "callmax_design_q31_limiter": 12166,
+    "callmax_design_q31_multiband": 1139640,
     "closed_gate_f32": 223940659,
     "closed_gate_q31": 14685028,
     "closed_hard_expander_f32": 221219807,
@@ -204,7 +213,9 @@
     "limiter_tp_f32": 795031767,
     "limiter_tp_q31": 69990371,
     "multiband_3_f32": 1142195604,
-    "multiband_5_f32": 2194595050
+    "multiband_3_q31": 222502232,
+    "multiband_5_f32": 2194595050,
+    "multiband_5_q31": 466662535
   },
   "m4f": {
     "agc_f32": 15680237,
@@ -227,6 +238,7 @@
     "callmax_design_q31_expander": 14204,
     "callmax_design_q31_gate": 12633,
     "callmax_design_q31_limiter": 12197,
+    "callmax_design_q31_multiband": 120702,
     "closed_gate_f32": 15341613,
     "closed_gate_q31": 14685039,
     "closed_hard_expander_f32": 15149613,
@@ -259,7 +271,9 @@
     "limiter_tp_f32": 39470783,
     "limiter_tp_q31": 59177923,
     "multiband_3_f32": 55604485,
-    "multiband_5_f32": 101664155
+    "multiband_3_q31": 227177080,
+    "multiband_5_f32": 101664155,
+    "multiband_5_q31": 474796655
   },
   "m55": {
     "agc_f32": 10256269,
@@ -282,6 +296,7 @@
     "callmax_design_q31_expander": 1045,
     "callmax_design_q31_gate": 1132,
     "callmax_design_q31_limiter": 492,
+    "callmax_design_q31_multiband": 55200,
     "closed_gate_f32": 9254068,
     "closed_gate_q31": 15809838,
     "closed_hard_expander_f32": 9062068,
@@ -314,6 +329,8 @@
     "limiter_tp_f32": 35974777,
     "limiter_tp_q31": 53374376,
     "multiband_3_f32": 36716763,
-    "multiband_5_f32": 70965633
+    "multiband_3_q31": 234679865,
+    "multiband_5_f32": 70965633,
+    "multiband_5_q31": 498091378
   }
 }

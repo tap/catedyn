@@ -1,22 +1,25 @@
 /// @file multiband_tables.h
-/// @brief The multiband compressor's rows' chains as constants, of three bands and of five: every band
-/// a compressor at -40 dB, 4:1, a knee of 6 dB, attack 240 frames, release 4,800 and 6 dB of make-up,
-/// between the default's crossovers.
+/// @brief The multiband compressor's rows' chains as constants, of three bands and of five, in float and
+/// in q31: every band a compressor at -40 dB, 4:1, a knee of 6 dB, attack 240 frames, release 4,800 and
+/// 6 dB of make-up, between the default's crossovers.
 //
 // Copyright 2026 Timothy Place
 //
 // Written by tests/print_multiband_tables.cpp and not by hand: the numbers are the designers' own for
-// these specs, in hexadecimal so that a constant holds them bit for bit. The specs are the ratchet's and
-// no preset: every band is alike, at work on the counted signal. tests/test_multiband_design.cpp checks
-// each against from_spec().
+// these specs, the float ones in hexadecimal so that a constant holds them bit for bit and the Q4.27 ones
+// as integers. A chain in q31 runs in Q4.27 between converts, so its tables are Q4.27's. The specs are the
+// ratchet's and no preset: every band is alike, at work on the counted signal.
+// tests/test_multiband_design.cpp checks each against from_spec().
 
 #ifndef CATEDYN_EXAMPLES_MULTIBAND_TABLES_H
 #define CATEDYN_EXAMPLES_MULTIBAND_TABLES_H
 
 #include <array>
 #include <cstddef>
+#include <cstdint>
 
 #include "catedyn/multiband_compressor.h"
+#include "catenae/sample_format.h"
 
 namespace example {
 
@@ -66,6 +69,37 @@ namespace example {
             multiband_rows_5_g, multiband_rows_5_numbers,
             {{multiband_rows_band, multiband_rows_band, multiband_rows_band, multiband_rows_band,
               multiband_rows_band}});
+
+    /// The two crossovers' words for a chain in Q4.27, in Q5.26.
+    inline constexpr std::array<std::int32_t, 2> multiband_rows_3_g_q4_27 = {{1389154, 14091348}};
+
+    /// What the crossover they are of reports.
+    inline constexpr catenae::svf_numbers multiband_rows_3_numbers_q4_27 = {0x1.2c37dap+6f, 0x1.2ae9ccp+6f, 1509u, 811u,
+                                                                            0x0p+0f};
+
+    /// The four crossovers' words for a chain in Q4.27, in Q5.26.
+    inline constexpr std::array<std::int32_t, 4> multiband_rows_5_g_q4_27 = {{781103, 2471068, 7846134, 25878742}};
+
+    /// What the crossover they are of reports.
+    inline constexpr catenae::svf_numbers multiband_rows_5_numbers_q4_27 = {0x1.5f58a4p+7f, 0x1.5dc9acp+7f, 3176u,
+                                                                            1910u, 0x0p+0f};
+
+    /// The compressor's numbers in Q4.27, every band's.
+    inline constexpr catedyn::compressor_numbers<std::int32_t> multiband_rows_band_q4_27 = {
+        -111465410, 8359906, 805306368, 1077428293, 24, 16719812, 2138554415, 2147036302};
+
+    /// The rows' chain of three bands in q31, stereo, a constant: Q4.27 between converts.
+    inline constexpr catedyn::multiband_compressor<catenae::q31, 2, 3> multiband_rows_3_q31 =
+        catedyn::multiband_compressor_designer<catenae::q31, 2, 3>::from_table(
+            multiband_rows_3_g_q4_27, multiband_rows_3_numbers_q4_27,
+            {{multiband_rows_band_q4_27, multiband_rows_band_q4_27, multiband_rows_band_q4_27}});
+
+    /// And of five.
+    inline constexpr catedyn::multiband_compressor<catenae::q31, 2, 5> multiband_rows_5_q31 =
+        catedyn::multiband_compressor_designer<catenae::q31, 2, 5>::from_table(
+            multiband_rows_5_g_q4_27, multiband_rows_5_numbers_q4_27,
+            {{multiband_rows_band_q4_27, multiband_rows_band_q4_27, multiband_rows_band_q4_27,
+              multiband_rows_band_q4_27, multiband_rows_band_q4_27}});
 
 } // namespace example
 

@@ -75,6 +75,15 @@ catenae_add_test_image(catedyn_tests_multiband
 target_link_libraries(catedyn_tests_multiband PRIVATE catedyn)
 target_include_directories(catedyn_tests_multiband PRIVATE ../examples)
 
+# The same in fixed point, an image of its own: with the floating-point one it would come near the M55's 2 MB of code.
+catenae_add_test_image(catedyn_tests_multiband_fixed
+    SOURCES
+        test_multiband_fixed.cpp
+        test_multiband_fixed_generic.cpp
+        test_multiband_fixed_limits.cpp)
+target_link_libraries(catedyn_tests_multiband_fixed PRIVATE catedyn)
+target_include_directories(catedyn_tests_multiband_fixed PRIVATE ../examples)
+
 # examples/multiband_tables.h and multiband_presets.h are two programs' outputs, compared where their
 # double arithmetic and C library are the ones they were printed with, a hosted Linux on x86-64;
 # test_multiband_design.cpp holds the tables to the designers on every leg.

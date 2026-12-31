@@ -21,4 +21,4 @@ catedyn_add_example(dynamics)
 catedyn_add_example(leveling)
 catedyn_add_example(ducking)
 catedyn_add_example(broadcast TIMEOUT 600) # about 2 minutes on the M4 with soft float, 30 s of stereo twice
-catedyn_add_example(multiband)
+catedyn_add_example(multiband TIMEOUT 300) # about 50 s on the M4 with soft float, its tones made in double

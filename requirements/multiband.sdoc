@@ -20,15 +20,18 @@ UID: CDY-MULTIBAND-001
 TITLE: The chain's type
 KIND: Promise
 WHEN: >>>
-``multiband_compressor<S, Ch, Bands, Order, Redesign>`` in float or double, ``Order`` 4 and
-``Redesign`` ``redesign::steps`` by default.
+``multiband_compressor<S, Ch, Bands, Order, Redesign>``, ``Order`` 4 and ``Redesign``
+``redesign::steps`` by default.
 <<<
 THEN: >>>
-It is the type of ``crossover<S, Ch, Bands, Order, Redesign> | each_band<compressor<S, Ch>, ...> |
-band_sum<S, Ch, Bands>``, a compressor a band, and does what that chain written out does, bit for
-bit. It passes catenae's generic checks. ``multiband_compressor_types`` of the same arguments names
-its parts, ``crossover``, ``bands`` (the holder), ``compressor`` and ``chain``, and
-``multiband_compressor_designer``'s ``chain_type`` is the same type.
+In float, double and Q4.27 it is the type of ``crossover<S, Ch, Bands, Order, Redesign> |
+each_band<compressor<S, Ch>, ...> | band_sum<S, Ch, Bands>``, a compressor a band, and does what
+that chain written out does, bit for bit; in q15 and q31 it is that chain in Q4.27 between
+``convert<S, q4_27, Ch>`` and ``convert<q4_27, S, Ch>``, one chain with nothing nested. It passes
+catenae's generic checks. ``multiband_compressor_types`` of the same arguments names its parts,
+``crossover``, ``bands`` (the holder), ``compressor`` and ``chain``, with ``format``, which is S, and
+``work``, the format the parts run in; and ``multiband_compressor_designer``'s ``chain_type`` is the
+same type.
 <<<
 RATIONALE: >>>
 An alias over a catenae chain carries every contract of the chain, and each part is reached by its
@@ -41,16 +44,16 @@ TITLE: The shapes it takes
 KIND: Promise
 WHEN: The alias or its designer is formed.
 THEN: >>>
-It takes float and double, one channel or more, 2 to 16 bands and order 4 or 8. Any other format, no
-channel, another count of bands, an odd order or one past 16, and an even order that is not 4 or 8
-yet are each refused by one message of catedyn's, asked in that order. In double at order 8 the
+It takes float, double, q15, q31 and Q4.27, one channel or more, 2 to 16 bands and order 4 or 8. Any
+other format, no channel, another count of bands, an odd order or one past 16, and an even order that
+is not 4 or 8 yet are each refused by one message of catedyn's, asked in that order; the last says of
+which formats it speaks, float and double or the three of fixed point. In double at order 8 the
 crossover's design passes a stage's 512 bytes from 14 bands, and from 13 where it ramps on a 64-bit
 target, which catenae's crossover refuses. A stage that takes a key is refused in a band by catenae's holder.
 <<<
 RATIONALE: >>>
-An odd order's bands are not in phase, so a band's gain would turn the phase of the sum. Fixed point
-waits for a crossover and a band sum in Q4.27, and the other even orders for catenae's crossover to
-have them.
+An odd order's bands are not in phase, so a band's gain would turn the phase of the sum. The
+other even orders wait for catenae's crossover to have them.
 <<<
 
 [REQUIREMENT]
@@ -106,9 +109,10 @@ KIND: Promise
 WHEN: ``from_spec(spec)``, or ``from_spec(spec, ramp_frames)`` on the form that ramps.
 THEN: >>>
 It returns the chain made of each part's own designer's output, or the first status: a ramp's
-length, then the crossovers, rounded to S before they are checked, then each band's compressor from
-the lowest. Two crossovers that are one word of S are not ascending, and one above 0.49 of the rate
-is refused. ``refused_band(spec)`` is the lowest band whose compressor is refused, and ``Bands``
+length, then the crossovers, then each band's compressor from the lowest. The crossovers are rounded
+before they are checked, to S in float and double and to float in q15, q31 and Q4.27, whose
+crossover's spec is in float: two that are one number there are not ascending, and one above 0.49 of
+the rate is refused. ``refused_band(spec)`` is the lowest band whose compressor is refused, and ``Bands``
 where none is, whatever ``from_spec()`` returned.
 <<<
 RATIONALE: >>>
@@ -499,4 +503,139 @@ that band. A NaN there, and an infinity with three bands, leave every reduction 
 RATIONALE: >>>
 The low band of two is the one whose filter passes an infinity on as one, and a one-pole of decibels
 never leaves it; past it the filters make it a NaN, which the detector does not hear.
+<<<
+
+[REQUIREMENT]
+UID: CDY-MULTIBAND-031
+TITLE: Fixed point
+KIND: Promise
+WHEN: The chain in q15, q31 or Q4.27.
+THEN: >>>
+In Q4.27 its output is, bit for bit, the crossover's bands, each through its own compressor, added
+exactly and held once at the format's ends. In q15 and q31 it is that chain's between the two
+converts, to the last frame of its tail, with its latency and its tails. With every band idle it is
+``crossover | band_sum`` bit for bit, above full scale too; silence is 0 to the last word from
+storage of any bytes, and again after the exact tail. A band set by its place or by a number, a
+crossover stepped or ramped, and the reading of every band do what they do in float, and a host
+writes them in the same lines, the crossover's from ``crossovers_in<types::work>()``, which asked for
+in q15 or q31 does not compile and says so; ``reductions()`` gives floats.
+<<<
+RATIONALE: >>>
+Bands and their sum pass full scale where the input does not, so the narrower formats take their
+headroom from Q4.27 and add no arithmetic of their own.
+<<<
+
+[REQUIREMENT]
+UID: CDY-MULTIBAND-032
+TITLE: Fixed point against double
+KIND: Limit
+WHEN: >>>
+The fixed-point chains and the double chain on the same words of q15: noise and pink noise with a
+peak of 12 and 6 dB under full scale, 2 to 10 bands, crossovers and times as the spec's defaults have
+them.
+<<<
+THEN: >>>
+Idle, Q4.27 and q31 stand within -119 dBFS of double, and q15 within -95. At 4:1 above -40 dB they stand
+within -107 and -94, and at 10:1 above -30 dB with 12 dB of make-up within -86 and -85. That is of
+double's output held at 1.0 in q31 and q15: at the last setting double passes 1.0, their last convert
+clips it, and a clipped frame is as far off as double's is above 1.0, 0.35 of full scale at three bands
+of order 8. They hold the largest differences met on those signals, and bound no other's.
+
+A longer release stands further, some 20 dB for ten times the frames, where a loud passage follows a
+quiet one: at 4:1 with three bands of order 4, on bursts of the noise at half of full scale with twice
+the release between them 40 dB down, Q4.27 and q31 are within -106 dBFS of double at a release of 480
+frames, -87 at 4,800 and -68 at 48,000, and q15 within -93, -84 and -68.
+<<<
+RATIONALE: >>>
+Idle it is the crossover's rounding, at work the integer log domain's, which a make-up raises and
+more bands add to; q15's is its own words'. A release takes its gain back by steps, each rounded, and
+the longer it is the more of them the gain holds when the next burst comes.
+<<<
+
+[REQUIREMENT]
+UID: CDY-MULTIBAND-033
+TITLE: q31 and q15 end at 1.0
+KIND: Limit
+WHEN: The chain in q31 or q15 with every band idle, an input of peak -0.1 dBFS.
+THEN: >>>
+Its last convert clips most signals, and not a steady tone whose samples meet its peak. A square of
+100 Hz comes to +3.87 dBFS at two bands of order 4, +4.17 at three and +5.77 at three of order 8, and
+at three of order 4 more than half its frames are held at the word's ends; a tone at a quarter of the
+rate, begun an eighth of a turn in, comes to +4.30 dBFS there. A limiter at -1 dB in Q4.27 ahead of
+that convert holds each to -1.00 dBFS with no frame at the ends. One after it is too late: on the
+square, at three bands of order 4, its output is off that one's by an error 7 dB under it.
+<<<
+RATIONALE: >>>
+The idle sum is an all-pass, flat in magnitude and not in phase, so a wave's peak moves. Q4.27, float
+and double hold it, and a limiter after them is in time.
+<<<
+
+[REQUIREMENT]
+UID: CDY-MULTIBAND-034
+TITLE: The room for a make-up
+KIND: Limit
+WHEN: >>>
+Every band idle with one make-up, in Q4.27, under the input within full scale that the sum is
+loudest for; crossovers from 20 Hz to 20 kHz at 48 kHz.
+<<<
+THEN: >>>
+The sum ends at 16 full scales and is held there with its sign, and a make-up a tenth of a decibel past
+the room is held. With none it comes, at order 4, to 3.69 full scales at two bands, 5.82 at three, 6.92
+at four, 7.81 at five, 8.62 at six, 9.99 at eight, 11.22 at ten and 14.20 at 16, which leave 12.7, 8.7,
+7.2, 6.2, 5.3, 4.0, 3.0 and 1.0 dB for a make-up; and at order 8 to 4.82, 7.54, 9.12, 10.39, 11.60,
+13.80 and 15.69 at two to six, eight and ten, which leave 10.4, 6.5, 4.8, 3.7, 2.7, 1.2 and 0.1 dB, and
+to 20.10 at 16, held with no make-up at all. They are the largest that searches over crossovers met,
+which proves no largest. No designer refuses such a make-up: a compressor's takes up to 24.08 dB. Far
+past the room a band is held at 16 itself, ahead of the sum, which is then wrong in frames that are not
+past 16 too: with 24.08 dB two bands that meet at 20 Hz send out -1.02 for -17.8 and -0.004 for -15.9.
+<<<
+RATIONALE: >>>
+A band's designer knows neither the crossover nor the other bands, so what their sum has room for is
+the host's to know.
+<<<
+
+[REQUIREMENT]
+UID: CDY-MULTIBAND-035
+TITLE: A far move passes the end of Q4.27
+KIND: Limit
+WHEN: >>>
+Crossovers near the top of the range sent low in Q4.27, every band idle, under the input within full
+scale that is loudest at one frame of the move.
+<<<
+THEN: >>>
+The sum is held at 16 full scales, with its sign, where the move brings it past them, or a little under,
+15.90 met. A band's port is held there too, ahead of the sum, and then other frames of the move are
+wrong, past 16 or under it. In one step two bands of order 4 are asked for 99.1 from the highest corner
+and 12.7 from 20 kHz, three for 24.0 from 20 kHz, and six of order 8 for 106. A ramp of 480 frames
+brings the last to 10.2, but from the highest corner six bands of order 8 to 17.2 and ten to 42.7, and
+ten of order 4 pass 16 from 20 kHz; over 960 frames those six come to 12.6, and the ten of order 8 to
+21.0. Over those ramps no other frame is wrong; by a step six bands of order 8 from 20 kHz send out
+-13.1 for -16.1, and three of order 4 from the highest corner -5.1 for -16.0. Where every band and the
+sum stay under 16 the chain stands with double. These are the largest met and no bound.
+<<<
+RATIONALE: >>>
+The filters' memories are large near the top of the band. ``redesign::steps``, the default in every
+format, has no ramp to hold a move with; small moves, or a longer ramp, are what does.
+<<<
+
+[REQUIREMENT]
+UID: CDY-MULTIBAND-036
+TITLE: Q4.27 above full scale
+KIND: Limit
+WHEN: The chain in Q4.27 fed above 1.0.
+THEN: >>>
+It stands with double until the sum, or a band at the crossover's port, passes 16 full scales. Where the
+sum alone does it is held there with its sign, and no other frame is wrong. Under its loudest input
+three idle bands of order 4, with crossovers at 20 and 731.5 Hz, hold a peak of 2.74 full scales, and at
+5 % past what they hold 16.8 leaves as 16. Under that they are within -85 dBFS of double, and at full
+scale within -96, their crossover's rounded words being what differs. Pink noise 12 dB above full scale
+through three bands at 4:1 above -20 dB is within -90 dBFS. A band held at its port leaves the sum wrong
+however small the sum is, and its compressor has heard the held band and is off until it has come back:
+two bands of order 4 that meet at 1 kHz bring the high one to 2.63 times the input's peak, so past 6.09
+full scales it can be held, and at 8 full scales, 4:1 above -20 dB, the output is off by 0.76 in a frame
+that is 3.29 in double, and by more than 0.001 for hundreds of frames after.
+<<<
+RATIONALE: >>>
+The figures given for an input within 1.0 grow with its peak, so a hot input spends the room a
+make-up or a move would have.
 <<<

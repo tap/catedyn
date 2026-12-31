@@ -51,9 +51,9 @@ baselines are Bench run [51418230842](https://github.com/tap/catedyn/actions/run
 every other row counted as its baseline and checksum except `broadcast_f32` on `m4-softfp`, 36,909
 instructions more of 1,457,794,372, the same checksum, inside the gate's tolerance and left as it was.
 
-**The multiband compressor** (`multiband_main.cpp`, `multiband_design_main.cpp`), the chain in float at
-order 4, its crossover stepping, on uniform noise within half of full scale, 1000 calls of 64 stereo
-frames from the reset. Every band is 4:1 above -40 dB with a knee of 6 dB, an attack of 240 frames, a
+**The multiband compressor** (`multiband_main.cpp`, `multiband_design_main.cpp`), the chain in float and
+in q31 at order 4, its crossover stepping, on uniform noise within half of full scale, 1000 calls of 64
+stereo frames from the reset. Every band is 4:1 above -40 dB with a knee of 6 dB, an attack of 240 frames, a
 release of 4,800 and 6 dB of make-up, between the default's crossovers, and the noise holds every band
 in reduction. Each chain is a constant of `examples/multiband_tables.h`:
 
@@ -62,13 +62,22 @@ in reduction. Each chain is a constant of `examples/multiband_tables.h`:
 | `multiband_3_f32` | `multiband_compressor<float, 2, 3>` (`multiband_main.cpp`) |
 | `multiband_5_f32` | `multiband_compressor<float, 2, 5>` |
 | `callmax_design_multiband` | the worst single `multiband_compressor_designer<float, 2, Bands>::from_spec()` of ten, at three bands and at five: that spec at 44.1, 48, 96 and 192 kHz, and at 192 kHz with its lowest crossover at 20 Hz (`multiband_design_main.cpp`; QEMU keys only) |
+| `multiband_3_q31` | `multiband_compressor<catenae::q31, 2, 3>`, Q4.27 between converts, its tables the Q4.27 designers' of the same spec; the signal is the same draw halved, a word |
+| `multiband_5_q31` | `multiband_compressor<catenae::q31, 2, 5>` |
+| `callmax_design_q31_multiband` | the worst single `multiband_compressor_designer<catenae::q31, 2, Bands>::from_spec()` of the same ten (QEMU keys only) |
 
-They are Bench run [52578303783](https://github.com/tap/catedyn/actions/runs/52578303783)'s, on `01ac629`, as
+The rows in float are Bench run [52578303783](https://github.com/tap/catedyn/actions/runs/52578303783)'s, on `01ac629`, as
 the `multiband` probe set's ceilings are, over catenae's `c898a73`, where the pin moved; every other row counted as
 its baseline, but `broadcast_f32` on the soft-float M4, 0.0025 % more, its baseline kept. The `designers` set is
 recorded again from the same run: with the multiband's designer in it the image grows, and the
 compressor's designer, called from two places there, is no longer inlined into the one, so its call
 takes more stack.
+The three q31 rows' baselines and the `multiband_fixed` set's ceilings are Bench run
+[52881929643](https://github.com/tap/catedyn/actions/runs/52881929643)'s, on `5be8718`, over catenae's
+`101156b`, and the `designers_fixed` set, whose image grows by that designer, is recorded again from it. Each
+chain row printed one checksum on the six keys. Every other row counted as its baseline, but
+`broadcast_f32` on the soft-float M4, by the 36,909 above, and `callmax_design_multiband`, which the pin's
+move changed by -0.12 % to +1.05 % on the Arm keys; both baselines are kept.
 
 A baseline is never typed in: it is copied from the `measured-<key>.json` artifacts of the Bench run
 that measured it (`own-<key>.json` before the carry's retirement), and the run is named here. The
@@ -116,10 +125,11 @@ one-sided against its ceiling, the figure as recorded plus 3 %. The sets and the
 | `gate` | a stereo gate of `examples/gate_tables.h`, in float and in q31 |
 | `broadcast` | the programme of `examples/broadcast.h` in float and in q31, and its true-peak limiter alone, from the tables of `examples/broadcast_tables.h` |
 | `multiband` | the multiband compressor of three bands and of five in float, from the tables of `examples/multiband_tables.h` |
+| `multiband_fixed` | the same two in q31, from the Q4.27 tables there |
 | `designers` | one `from_spec()` each of the compressor, the limiter, the expander, the stereo leveler, the gate and a multiband compressor of five bands, in float |
-| `designers_fixed` | the first five in q31 |
+| `designers_fixed` | the same six in q31 |
 
-On the four Arm keys catenae's `scripts/link_gate.py` reads them too (CTest, `-L link_gate`): the seven
+On the four Arm keys catenae's `scripts/link_gate.py` reads them too (CTest, `-L link_gate`): the eight
 probes of a stage whose designs are tables link no software-double or double-libm routine; where
 double is software (the M4, the M4F, the M33) the `designers` probe is refused, the gate's proof on
 this tree's images; and neither library nor any probe's object references an allocator. A ceiling is
@@ -357,6 +367,38 @@ Probe `multiband`: each cell is the recorded figure / its ceiling, in bytes (sta
 | `code.process_5` | 6,182 / 6,400 | 3,674 / 3,840 | 3,662 / 3,776 | 2,964 / 3,072 |  |
 | `code.reset` | 298 / 320 | 298 / 320 | 298 / 320 | 298 / 320 |  |
 
+Probe `multiband_fixed`: each cell is the recorded figure / its ceiling, in bytes (start-up functions: a count).
+
+| figure | `m4-softfp` | `m4f` | `m33` | `m55` | `hexagon` |
+|---|--:|--:|--:|--:|--:|
+| `image.bss` | 10,096 / 10,432 | 10,096 / 10,432 | 10,096 / 10,432 | 10,096 / 10,432 | 9,364 / 9,664 |
+| `image.data` | 1,372 / 1,472 | 1,372 / 1,472 | 1,372 / 1,472 | 1,372 / 1,472 | 4 / 64 |
+| `image.rodata` | 532 / 576 | 532 / 576 | 532 / 576 | 532 / 576 | 455 / 512 |
+| `image.text` | 14,936 / 15,424 | 14,680 / 15,168 | 14,564 / 15,040 | 14,628 / 15,104 | 27,092 / 27,968 |
+| `core.bss` | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
+| `core.data` | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
+| `core.rodata` | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
+| `core.text` | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
+| `unit.bss` | 9,080 / 9,408 | 9,080 / 9,408 | 9,080 / 9,408 | 9,080 / 9,408 | 9,080 / 9,408 |
+| `unit.data` | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
+| `unit.rodata` | 444 / 512 | 444 / 512 | 444 / 512 | 444 / 512 | 444 / 512 |
+| `unit.text` | 7,540 / 7,808 | 7,302 / 7,552 | 7,290 / 7,552 | 7,358 / 7,616 | 19,896 / 20,544 |
+| `sizeof.five_q31_state` | 576 / 640 | 576 / 640 | 576 / 640 | 576 / 640 |  |
+| `sizeof.five_q31_workspace` | 4,628 / 4,800 | 4,628 / 4,800 | 4,628 / 4,800 | 4,628 / 4,800 |  |
+| `sizeof.three_q31_state` | 272 / 320 | 272 / 320 | 272 / 320 | 272 / 320 |  |
+| `sizeof.three_q31_workspace` | 3,600 / 3,712 | 3,600 / 3,712 | 3,600 / 3,712 | 3,600 / 3,712 |  |
+| `startup.functions` | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
+| `startup.stack` | 12 / 16 | 12 / 16 | 12 / 16 | 12 / 16 |  |
+| `stack.process_3_q31.measured` | 460 / 480 | 476 / 496 | 476 / 496 | 440 / 456 |  |
+| `stack.process_3_q31.static` | 460 / 480 | 476 / 496 | 476 / 496 | 440 / 456 |  |
+| `stack.process_5_q31.measured` | 652 / 672 | 668 / 696 | 668 / 696 | 640 / 664 |  |
+| `stack.process_5_q31.static` | 652 / 672 | 668 / 696 | 668 / 696 | 640 / 664 |  |
+| `stack.reset.measured` | 28 / 32 | 28 / 32 | 32 / 40 | 32 / 40 |  |
+| `stack.reset.static` | 28 / 32 | 28 / 32 | 32 / 40 | 32 / 40 |  |
+| `code.process_3_q31` | 3,460 / 3,584 | 3,362 / 3,520 | 3,358 / 3,520 | 3,376 / 3,520 |  |
+| `code.process_5_q31` | 5,288 / 5,504 | 5,158 / 5,376 | 5,150 / 5,312 | 5,124 / 5,312 |  |
+| `code.reset` | 314 / 384 | 314 / 384 | 314 / 384 | 314 / 384 |  |
+
 Probe `designers`: each cell is the recorded figure / its ceiling, in bytes (start-up functions: a count).
 
 | figure | `m4-softfp` | `m4f` | `m33` | `m55` | `hexagon` |
@@ -400,31 +442,34 @@ Probe `designers_fixed`: each cell is the recorded figure / its ceiling, in byte
 |---|--:|--:|--:|--:|--:|
 | `image.bss` | 1,016 / 1,088 | 1,016 / 1,088 | 1,016 / 1,088 | 1,016 / 1,088 | 284 / 320 |
 | `image.data` | 1,372 / 1,472 | 1,372 / 1,472 | 1,372 / 1,472 | 1,372 / 1,472 | 4 / 64 |
-| `image.rodata` | 396 / 448 | 396 / 448 | 396 / 448 | 6,660 / 6,912 | 6,416 / 6,656 |
-| `image.text` | 21,912 / 22,592 | 22,616 / 23,296 | 22,412 / 23,104 | 15,884 / 16,384 | 28,648 / 29,568 |
+| `image.rodata` | 1,688 / 1,792 | 1,680 / 1,792 | 1,680 / 1,792 | 8,532 / 8,832 | 7,696 / 7,936 |
+| `image.text` | 35,032 / 36,096 | 33,240 / 34,240 | 32,932 / 33,920 | 25,544 / 26,368 | 44,348 / 45,696 |
 | `core.bss` | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
 | `core.data` | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
 | `core.rodata` | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
-| `core.text` | 3,412 / 3,520 | 3,612 / 3,776 | 3,612 / 3,776 | 3,050 / 3,200 | 5,440 / 5,632 |
+| `core.text` | 7,272 / 7,552 | 6,958 / 7,168 | 6,944 / 7,168 | 6,450 / 6,656 | 9,852 / 10,176 |
 | `unit.bss` | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
 | `unit.data` | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
-| `unit.rodata` | 240 / 256 | 240 / 256 | 240 / 256 | 240 / 256 | 72 / 128 |
-| `unit.text` | 1,128 / 1,216 | 1,120 / 1,216 | 1,124 / 1,216 | 1,120 / 1,216 | 1,896 / 1,984 |
+| `unit.rodata` | 516 / 576 | 516 / 576 | 516 / 576 | 516 / 576 | 348 / 384 |
+| `unit.text` | 1,740 / 1,856 | 1,764 / 1,856 | 1,764 / 1,856 | 1,764 / 1,856 | 2,860 / 3,008 |
 | `startup.functions` | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
 | `startup.stack` | 12 / 16 | 12 / 16 | 12 / 16 | 12 / 16 |  |
 | `stack.agc_q31.measured` | 584 / 608 | 584 / 608 | 584 / 608 | 448 / 464 |  |
-| `stack.agc_q31.static` | 628 / 648 | 628 / 648 | 628 / 648 | 500 / 520 |  |
+| `stack.agc_q31.static` | 632 / 656 | 632 / 656 | 632 / 656 | 496 / 512 |  |
 | `stack.compressor_q31.measured` | 456 / 472 | 464 / 480 | 464 / 480 | 392 / 408 |  |
-| `stack.compressor_q31.static` | 476 / 496 | 484 / 504 | 484 / 504 | 416 / 432 |  |
+| `stack.compressor_q31.static` | 472 / 488 | 480 / 496 | 480 / 496 | 416 / 432 |  |
 | `stack.expander_q31.measured` | 480 / 496 | 488 / 504 | 488 / 504 | 424 / 440 |  |
-| `stack.expander_q31.static` | 500 / 520 | 508 / 528 | 508 / 528 | 448 / 464 |  |
+| `stack.expander_q31.static` | 496 / 512 | 504 / 520 | 504 / 520 | 448 / 464 |  |
 | `stack.gate_q31.measured` | 856 / 888 | 864 / 896 | 864 / 896 | 792 / 816 |  |
-| `stack.gate_q31.static` | 876 / 904 | 884 / 912 | 884 / 912 | 816 / 848 |  |
+| `stack.gate_q31.static` | 872 / 904 | 880 / 912 | 880 / 912 | 816 / 848 |  |
 | `stack.limiter_q31.measured` | 336 / 352 | 336 / 352 | 336 / 352 | 264 / 272 |  |
-| `stack.limiter_q31.static` | 380 / 392 | 380 / 392 | 380 / 392 | 288 / 304 |  |
+| `stack.limiter_q31.static` | 384 / 400 | 384 / 400 | 384 / 400 | 288 / 304 |  |
+| `stack.multiband_q31.measured` | 1,352 / 1,400 | 1,392 / 1,440 | 1,392 / 1,440 | 1,376 / 1,424 |  |
+| `stack.multiband_q31.static` | 1,560 / 1,608 | 1,536 / 1,584 | 1,536 / 1,584 | 1,536 / 1,584 |  |
 | `code.agc_q31` | 11,290 / 11,648 | 11,888 / 12,288 | 11,854 / 12,224 | 5,254 / 5,440 |  |
-| `code.compressor_q31` | 7,462 / 7,744 | 7,800 / 8,064 | 7,734 / 8,000 | 3,722 / 3,840 |  |
-| `code.expander_q31` | 7,506 / 7,744 | 7,856 / 8,128 | 7,790 / 8,064 | 3,766 / 3,904 |  |
-| `code.gate_q31` | 7,966 / 8,256 | 8,324 / 8,576 | 8,262 / 8,512 | 4,214 / 4,352 |  |
+| `code.compressor_q31` | 7,478 / 7,744 | 7,816 / 8,064 | 7,750 / 8,000 | 3,738 / 3,904 |  |
+| `code.expander_q31` | 7,594 / 7,872 | 7,944 / 8,192 | 7,878 / 8,128 | 3,854 / 4,032 |  |
+| `code.gate_q31` | 8,018 / 8,320 | 8,376 / 8,640 | 8,310 / 8,576 | 4,266 / 4,416 |  |
 | `code.limiter_q31` | 10,378 / 10,752 | 10,962 / 11,328 | 10,932 / 11,264 | 3,270 / 3,392 |  |
+| `code.multiband_q31` | 20,720 / 21,376 | 17,774 / 18,368 | 17,642 / 18,176 | 12,768 / 13,184 |  |
 <!-- ceilings:end -->
