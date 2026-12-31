@@ -1,8 +1,8 @@
 /// @file multiband.cpp
 /// @brief The bus of multiband.h at 48 kHz in callbacks of 64 frames: a threshold moved from a control
 /// thread, a band bypassed and brought back, the ceiling reached, a crossover moved far both ways, each
-/// band's reduction read, and each composition of multiband.h heard on tones (guide: A multiband
-/// compressor).
+/// band's reduction read, each composition of multiband.h heard on tones, and the bus in q31 beside the
+/// float one, its ceiling ahead of the last convert (guide: A multiband compressor).
 //
 // Copyright 2026 Timothy Place
 
@@ -22,11 +22,13 @@
 #include "catenae/chain.h"
 #include "catenae/compiler.h"
 #include "catenae/config.h"
+#include "catenae/convert.h"
 #include "catenae/crossover.h"
 #include "catenae/gain.h"
 #include "catenae/mailbox.h"
 #include "catenae/named.h"
 #include "catenae/redesign.h"
+#include "catenae/sample_format.h"
 #include "flush_to_zero.h"
 
 namespace {
@@ -491,6 +493,128 @@ namespace {
         return nulled < -40.0 && near(flat, 0.0, 0.001) && near(blended, want, 0.1);
     }
 
+    using words = std::array<std::int32_t, k_frames * 2>;
+
+    /// A buffer's samples as q31's words.
+    void as_words(const buffer& in, words& out) noexcept {
+        for (std::size_t i = 0; i < in.size(); ++i) {
+            out[i] = catenae::convert<float, catenae::q31, 2>::value(in[i]);
+        }
+    }
+
+    /// A word of q31 in full scales.
+    double full_scales(std::int32_t word) noexcept {
+        return std::ldexp(static_cast<double>(word), -31);
+    }
+
+    /// The largest sample a chain in q31 gave, dBFS, and how many it held at the format's ends.
+    struct at_the_end {
+        double peak_db = 0.0;
+        int    held    = 0;
+    };
+
+    /// What a chain in q31 makes of a square of 100 Hz and -0.1 dBFS over a second.
+    template <typename Chain>
+    at_the_end square_through(const Chain& chain) noexcept {
+        auto& memory = s_memory_of<Chain>;
+        chain.reset(memory.state);
+        const auto  high = static_cast<float>(std::pow(10.0, -0.1 / 20.0));
+        buffer      in{};
+        words       in_words{};
+        words       out{};
+        double      peak  = 0.0;
+        int         held  = 0;
+        std::size_t frame = 0;
+        for (int call = 0; call < 750; ++call) {
+            for (std::size_t f = 0; f < k_frames; ++f, ++frame) {
+                in[2 * f]     = frame % 480 < 240 ? high : -high;
+                in[2 * f + 1] = in[2 * f];
+            }
+            as_words(in, in_words);
+            chain.process(memory, in_words, out);
+            for (const std::int32_t y : out) {
+                peak = std::fmax(peak, std::fabs(full_scales(y)));
+                if (y == std::numeric_limits<std::int32_t>::max() || y == std::numeric_limits<std::int32_t>::min()) {
+                    ++held;
+                }
+            }
+        }
+        return {20.0 * std::log10(peak), held};
+    }
+
+    /// The bus as it ships in float and in q31, side by side on the programme, a band set in each by one line.
+    bool formats_passage() {
+        auto       bus        = example::multiband_bus;
+        auto       bus_q31    = example::multiband_bus_q31;
+        auto&      memory     = s_memory_of<example::multiband_bus_t>;
+        auto&      memory_q31 = s_memory_of<example::multiband_bus_q31_t>;
+        const auto lower      = example::mix_multiband_spec.band[1].with_threshold_db(-40.0);
+        const auto band       = example::multiband_designer_t::band_design::from_spec(lower);
+        if (!band) {
+            return false;
+        }
+        catedyn::set_band(bus, 1, *band);
+        // ANCHOR: set_q31
+        // The same lines in q31. The designer's band_design is in the format the bands run in, Q4.27.
+        const auto band_q31 = example::multiband_designer_q31_t::band_design::from_spec(lower);
+        if (!band_q31) {
+            return false;
+        }
+        catedyn::set_band(bus_q31, 1, *band_q31);
+        // ANCHOR_END: set_q31
+        bus.reset(memory.state);
+        bus_q31.reset(memory_q31.state);
+        programme same;
+        buffer    in{};
+        buffer    out{};
+        words     in_words{};
+        words     out_words{};
+        double    apart = 0.0;
+        for (int call = 0; call < 750; ++call) {
+            same.fill(in);
+            as_words(in, in_words);
+            bus.process(memory, in, out);
+            bus_q31.process(memory_q31, in_words, out_words);
+            for (std::size_t i = 0; i < out.size(); ++i) {
+                apart = std::fmax(apart, std::fabs(full_scales(out_words[i]) - static_cast<double>(out[i])));
+            }
+        }
+        const auto read = catedyn::reductions(memory.state);
+        // ANCHOR: read_q31
+        const std::array<float, 3> read_q31 = catedyn::reductions(memory_q31.state); // dB, each a float
+        // ANCHOR_END: read_q31
+        print("the bus in q31, each band's reduction", read_q31);
+        std::printf("  the largest difference from the float bus's output: %.0f dBFS\n", 20.0 * std::log10(apart));
+        bool ok = apart < 1e-4;
+        for (std::size_t b = 0; b < read.size(); ++b) {
+            ok = ok && near(static_cast<double>(read_q31[b]), static_cast<double>(read[b]), 0.01);
+        }
+        return ok;
+    }
+
+    /// Every band idle, whose sum stands over the input's peak: the chain in q31, which clips it, and the same with its
+    /// ceiling inside.
+    bool ends_passage() {
+        const auto idle = catedyn::multiband_compressor_spec<3>{}.with_band(catedyn::compressor_spec{}.with_ratio(1.0));
+        const auto plain = example::multiband_designer_q31_t::from_spec(idle);
+        const auto three = catedyn::multiband_compressor_designer<catenae::q4_27, 2, 3>::from_spec(idle);
+        const auto top   = catedyn::limiter<catenae::q4_27, 2, 48>::from_spec(catedyn::limiter_spec{});
+        if (!plain || !three || !top) {
+            return false;
+        }
+        const auto clipped = square_through(*plain);
+        // ANCHOR: use_ends
+        // The same idle bands with the ceiling where it holds, ahead of the last convert.
+        const auto held = catenae::convert<catenae::q31, catenae::q4_27, 2>{} | *three | *top
+                          | catenae::convert<catenae::q4_27, catenae::q31, 2>{};
+        // ANCHOR_END: use_ends
+        const auto limited = square_through(held);
+        std::printf("idle bands in q31 under a square at -0.1 dBFS: %.2f dBFS, %d samples of 96000 at the format's\n"
+                    "  ends; with the ceiling inside, %.2f dBFS and %d\n",
+                    clipped.peak_db, clipped.held, limited.peak_db, limited.held);
+        return clipped.held > 40000 && limited.held == 0 && near(limited.peak_db, -1.0, 0.01);
+    }
+
 } // namespace
 
 
@@ -508,6 +632,8 @@ int main() {
     ok      = two_passage() && ok;
     ok      = gate_passage() && ok;
     ok      = dry_passage() && ok;
+    ok      = formats_passage() && ok;
+    ok      = ends_passage() && ok;
     std::printf("CATENAE_EXAMPLE_DONE ok=%d\n", ok ? 1 : 0);
     return ok ? 0 : 1;
 }

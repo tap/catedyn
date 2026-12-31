@@ -87,17 +87,25 @@
     R(broadcast_f64, gain, float, 1) \
     R(broadcast_q31, gain, float, 1)
 
-/* notebooks/multiband.ipynb: the three bands of examples/multiband.h under their ceiling and alone, each
-   made from every band's numbers and its three reductions read; the bands whose crossovers ramp; the
-   input beside the bands and inside each, blended dry and wet; and one compressor. */
+/* notebooks/multiband.ipynb: the three bands of examples/multiband.h under their ceiling, in float and in q31, and
+   alone in float, each made from every band's numbers and its three reductions read; the bands whose crossovers ramp;
+   the input beside the bands and inside each, blended dry and wet; and one compressor. */
 #define CATEDYN_C_MULTIBAND(X, J, M, D, P, R, K, Y, B, BK, Q, E) \
     X(multiband_bus, float, 2, float, 2, 192, 16, 1152, 16, 2624, 16, multiband_bus) \
+    X(multiband_bus_q31, int32_t, 2, int32_t, 2, 256, 16, 1344, 16, 3648, 16, multiband_bus_q31) \
     X(multiband, float, 2, float, 2, 192, 16, 192, 16, 2624, 16, multiband) \
     X(multiband_ramps, float, 2, float, 2, 192, 16, 192, 16, 2624, 16, multiband_ramps) \
     X(multiband_beside, float, 2, float, 2, 256, 16, 384, 16, 6208, 16, multiband_beside) \
     X(multiband_inside, float, 2, float, 2, 448, 16, 896, 16, 13888, 16, multiband_inside) \
     X(multiband_one, float, 2, float, 2, 64, 16, 64, 16, 576, 16, multiband_one) \
     M(multiband_bus, make, (double lower, double upper, double knee, double low_threshold, double low_ratio, double low_attack, \
+      double low_release, double low_makeup, double mid_threshold, double mid_ratio, double mid_attack, \
+      double mid_release, double mid_makeup, double high_threshold, double high_ratio, double high_attack, \
+      double high_release, double high_makeup, double ceiling_db), \
+      (lower, upper, knee, low_threshold, low_ratio, low_attack, low_release, low_makeup, mid_threshold, mid_ratio, \
+      mid_attack, mid_release, mid_makeup, high_threshold, high_ratio, high_attack, high_release, high_makeup, \
+      ceiling_db)) \
+    M(multiband_bus_q31, make, (double lower, double upper, double knee, double low_threshold, double low_ratio, double low_attack, \
       double low_release, double low_makeup, double mid_threshold, double mid_ratio, double mid_attack, \
       double mid_release, double mid_makeup, double high_threshold, double high_ratio, double high_attack, \
       double high_release, double high_makeup, double ceiling_db), \
@@ -122,6 +130,7 @@
     M(multiband_one, make, (double threshold_db, double ratio, double knee, double attack_frames, \
       double release_frames, double makeup_db), (threshold_db, ratio, knee, attack_frames, release_frames, makeup_db)) \
     R(multiband_bus, reductions, float, 3) \
+    R(multiband_bus_q31, reductions, float, 3) \
     R(multiband, reductions, float, 3)
 
 /* Every section. */

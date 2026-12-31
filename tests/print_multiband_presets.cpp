@@ -1,7 +1,7 @@
 // Copyright 2026 Timothy Place
 //
-// Writes examples/multiband_presets.h: what the designers make of the two presets' specs, in
-// hexadecimal, so that a preset is a constant and runs no designer. It prints the whole header, in the
+// Writes examples/multiband_presets.h: what the designers make of the two presets' specs, in float and in
+// Q4.27, so that a preset is a constant and runs no designer. It prints the whole header, in the
 // layout clang-format holds, and CTest compares the two on the hosted Linux leg
 // (tables.TheMultibandPresetsAreThePrintersOutput); after a change that means to move them,
 //
@@ -12,6 +12,7 @@
 #include <string>
 
 #include "catedyn/multiband_compressor.h"
+#include "catenae/sample_format.h"
 #include "print_multiband_support.h"
 
 namespace {
@@ -43,19 +44,20 @@ namespace {
     const char* const k_opening =
         R"text(/// @file multiband_presets.h
 /// @brief Two multiband compressors to begin from, as constants at 48 kHz: three bands for a finished
-/// mix and five for a programme, stereo and in float (guide: A multiband compressor).
+/// mix and five for a programme, stereo, in float and in Q4.27 (guide: A multiband compressor).
 //
 // Copyright 2026 Timothy Place
 //
 // Written by tests/print_multiband_presets.cpp and not by hand: the numbers are the designers' own for
-// the specs beside them, in hexadecimal so that a constant holds them bit for bit, and
-// tests/test_multiband_design.cpp checks each against from_spec(). The times are in frames: at 48 kHz,
-// 48 frames is 1 ms.
+// the specs beside them, the float ones in hexadecimal so that a constant holds them bit for bit and the
+// Q4.27 ones as integers, and tests/test_multiband_design.cpp checks each against from_spec(). The times
+// are in frames: at 48 kHz, 48 frames is 1 ms. A chain in q31 or q15 takes the Q4.27 one between converts,
+// with its ceiling inside them.
 //
 // Each value is taken from published practice where some was found and is this file's own where none was.
 // None was chosen on a programme, and nothing was listened to. No band has make-up, so neither preset
-// lifts one. What each takes of pink noise at -18 dBFS RMS, the same on both channels, is measured and
-// held by tests/test_multiband_limits.cpp. The sources:
+// lifts one. What each takes of pink noise at -18 dBFS RMS, the same on both channels, is measured in
+// float and held by tests/test_multiband_limits.cpp. The sources:
 //
 // - [W] P. White, "Advanced Compression Techniques, Part 2", Sound On Sound, January 2001.
 // - [R] H. Robjohns and P. White, "Multi-band Compression", Sound On Sound, August 2002.
@@ -66,8 +68,10 @@ namespace {
 #define CATEDYN_EXAMPLES_MULTIBAND_PRESETS_H
 
 #include <array>
+#include <cstdint>
 
 #include "catedyn/multiband_compressor.h"
+#include "catenae/sample_format.h"
 
 namespace example {
 
@@ -141,7 +145,18 @@ namespace example {
 
 )text";
 
-    const char* const k_closing =
+    const char* const k_mix_chain_q4_27 =
+        R"text(    // ANCHOR: mix_preset_q4_27
+    /// The mix's three bands in Q4.27, a constant.
+    inline constexpr catedyn::multiband_compressor<catenae::q4_27, 2, 3> mix_multiband_q4_27 =
+        catedyn::multiband_compressor_designer<catenae::q4_27, 2, 3>::from_table(
+            mix_multiband_g_q4_27, mix_multiband_numbers_q4_27,
+            {{mix_multiband_band_0_q4_27, mix_multiband_band_1_q4_27, mix_multiband_band_2_q4_27}});
+    // ANCHOR_END: mix_preset_q4_27
+
+)text";
+
+    const char* const k_programme_chain =
         R"text(    /// The programme's five bands, a constant that runs no designer.
     inline constexpr catedyn::multiband_compressor<float, 2, 5> programme_multiband =
         catedyn::multiband_compressor_designer<float, 2, 5>::from_table(
@@ -149,19 +164,34 @@ namespace example {
             {{programme_multiband_band_0, programme_multiband_band_1, programme_multiband_band_2,
               programme_multiband_band_3, programme_multiband_band_4}});
 
+)text";
+
+    const char* const k_closing =
+        R"text(    /// The programme's five bands in Q4.27, a constant.
+    inline constexpr catedyn::multiband_compressor<catenae::q4_27, 2, 5> programme_multiband_q4_27 =
+        catedyn::multiband_compressor_designer<catenae::q4_27, 2, 5>::from_table(
+            programme_multiband_g_q4_27, programme_multiband_numbers_q4_27,
+            {{programme_multiband_band_0_q4_27, programme_multiband_band_1_q4_27, programme_multiband_band_2_q4_27,
+              programme_multiband_band_3_q4_27, programme_multiband_band_4_q4_27}});
+
 } // namespace example
 
 #endif // CATEDYN_EXAMPLES_MULTIBAND_PRESETS_H
 )text";
 
-    /// A preset's constants under `name`: its crossovers' and each band's.
-    template <std::size_t Bands>
+    /// A preset's constants in S under `name`: its crossovers' and each band's.
+    template <typename S, std::size_t Bands>
     bool preset(const catedyn::multiband_compressor_spec<Bands>& spec, const std::string& name, const char* words) {
-        bool made = catedyn_print::split(spec, name, words);
+        bool made = catedyn_print::split<S>(spec, name, words);
         for (std::size_t b = 0; b < Bands; ++b) {
-            const std::string number = std::to_string(b);
-            const std::string about  = "Its band " + number + "'s compressor.";
-            made = made && catedyn_print::band(spec.band[b], name + "_band_" + number, about.c_str());
+            const std::string at    = name + "_band_" + std::to_string(b);
+            const std::string about = "Its band " + std::to_string(b) + "'s compressor";
+            if constexpr (catedyn_print::k_is_fixed<S>) {
+                made = made && catedyn_print::fixed_band(spec.band[b], at, (about + " in Q4.27.").c_str());
+            }
+            else {
+                made = made && catedyn_print::band(spec.band[b], at, (about + ".").c_str());
+            }
         }
         return made;
     }
@@ -171,9 +201,13 @@ namespace example {
 
 int main() {
     std::printf("%s", k_opening);
-    bool made = preset(k_mix_spec, "mix_multiband", "two");
+    bool made = preset<float>(k_mix_spec, "mix_multiband", "two");
     std::printf("%s", k_mix_chain);
-    made = preset(k_programme_spec, "programme_multiband", "four") && made;
+    made = preset<catenae::q4_27>(k_mix_spec, "mix_multiband", "two") && made;
+    std::printf("%s", k_mix_chain_q4_27);
+    made = preset<float>(k_programme_spec, "programme_multiband", "four") && made;
+    std::printf("%s", k_programme_chain);
+    made = preset<catenae::q4_27>(k_programme_spec, "programme_multiband", "four") && made;
     std::printf("%s", k_closing);
     return made ? 0 : 1;
 }

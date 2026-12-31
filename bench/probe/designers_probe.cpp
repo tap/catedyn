@@ -11,7 +11,7 @@
 // spec of examples/gate_tables.h; the multiband compressor's is the whole chain's, five bands of
 // examples/multiband_tables.h's spec. This image links the designers' software double and libm; the
 // probes of the stages, whose designs are tables, are the ones the link-stage gate reads. The same
-// calls but the last in the other format are the designers_fixed probe's, in q31.
+// calls in the other format are the designers_fixed probe's, in q31.
 
 #include <cstddef>
 

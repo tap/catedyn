@@ -1,8 +1,8 @@
 /// @file test_capi.cpp
 /// @brief catedyn's C ABI battery: its capacities, its counts and exports, its build, that an
 /// entry is its chain bit for bit, the levelers, the ducking bus, the broadcast chain and the multiband
-/// compressor made from numbers, a key checked at the edge, and every entry run from the configuration it ships. The
-/// machinery is catenae's, and its requirements are catenae's C ABI's, here over catedyn's manifest.
+/// compressor, in q31 too, made from numbers, a key checked at the edge, and every entry run from the configuration it
+/// ships. The machinery is catenae's, and its requirements are catenae's C ABI's, here over catedyn's manifest.
 //
 // Copyright 2026 Timothy Place
 
@@ -13,6 +13,7 @@
 #include <cstdint>
 #include <cstring>
 #include <fstream>
+#include <limits>
 #include <map>
 #include <memory>
 #include <sstream>
@@ -26,11 +27,14 @@
 #include "catedyn/agc.h"
 #include "catedyn/broadcast.h"
 #include "catedyn/compressor.h"
+#include "catedyn/limiter.h"
 #include "catedyn/multiband_compressor.h"
 #include "catedyn_c.h"
 #include "catenae/chain.h"
 #include "catenae/config.h"
+#include "catenae/convert.h"
 #include "catenae/expected.h"
+#include "catenae/sample_format.h"
 #include "ducking.h"
 #include "dynamics_tables.h"
 #include "leveling.h"
@@ -571,12 +575,22 @@ namespace {
         }
     }
 
-    /// A float entry in stereo made by `make`, or as it ships, and `chain`, side by side over a programme
-    /// in calls of 480 frames: the same bits. `read` is given the entry's storages and the chain's state
-    /// after the last call.
-    template <typename Chain, typename Make, typename Read>
-    void runs_as(const char* name, const chain_entry<float, float>& e, const Chain& chain, const Make& make,
-                 const Read& read) {
+    /// A sample of a programme as an entry's value: itself, or q31's word.
+    template <typename V>
+    V value_of(float x) noexcept {
+        if constexpr (std::is_same<V, float>::value) {
+            return x;
+        }
+        else {
+            return catenae::convert<float, catenae::q31, 2>::value(x);
+        }
+    }
+
+    /// An entry in stereo, in float or q31, made by `make`, or as it ships, and `chain`, side by side over a
+    /// programme in calls of 480 frames: the same bits. `read` is given the entry's storages and the chain's
+    /// state after the last call.
+    template <typename V, typename Chain, typename Make, typename Read>
+    void runs_as(const char* name, const chain_entry<V, V>& e, const Chain& chain, const Make& make, const Read& read) {
         SCOPED_TRACE(name);
         catenae_c_layout l{};
         e.layout(&l);
@@ -590,12 +604,13 @@ namespace {
         std::vector<float> x(2 * 28800);
         programme(x, 11u);
         for (std::size_t at = 0; at < x.size(); at += 2 * 480) {
-            std::array<float, 2 * 480> in{};
-            std::array<float, 2 * 480> via_c{};
-            std::array<float, 2 * 480> direct{};
-            std::size_t                written = 0;
-            std::copy(x.begin() + static_cast<std::ptrdiff_t>(at),
-                      x.begin() + static_cast<std::ptrdiff_t>(at + in.size()), in.begin());
+            std::array<V, 2 * 480> in{};
+            std::array<V, 2 * 480> via_c{};
+            std::array<V, 2 * 480> direct{};
+            std::size_t            written = 0;
+            for (std::size_t i = 0; i < in.size(); ++i) {
+                in[i] = value_of<V>(x[at + i]);
+            }
             ASSERT_EQ(e.process(c.get(), l.configuration_size, s.get(), l.state_size, w.get(), l.workspace_size,
                                 in.data(), in.size(), via_c.data(), via_c.size(), &written),
                       CATENAE_C_OK);
@@ -606,8 +621,9 @@ namespace {
         read(l, c, s, mem->state);
     }
 
-#define CATEDYN_C_TEST_ENTRY(name)                                                                                     \
-    chain_entry<float, float> {                                                                                        \
+#define CATEDYN_C_TEST_ENTRY(name) CATEDYN_C_TEST_ENTRY_OF(float, name)
+#define CATEDYN_C_TEST_ENTRY_OF(type, name)                                                                            \
+    chain_entry<type, type> {                                                                                          \
         catedyn_c_##name##_layout, catedyn_c_##name##_configuration_copy, catedyn_c_##name##_init,                     \
             catedyn_c_##name##_outputs_for, catedyn_c_##name##_process                                                 \
     }
@@ -624,6 +640,8 @@ namespace {
         const auto              half = [](const auto& stage) { return example::with_dry<float, 2>(stage, 0.5f, 0.5f); };
         runs_as("multiband_bus", CATEDYN_C_TEST_ENTRY(multiband_bus), example::multiband_bus,
                 catedyn_c_multiband_bus_configuration_copy, k_unread);
+        runs_as("multiband_bus_q31", CATEDYN_C_TEST_ENTRY_OF(std::int32_t, multiband_bus_q31),
+                example::multiband_bus_q31, catedyn_c_multiband_bus_q31_configuration_copy, k_unread);
         runs_as("multiband", CATEDYN_C_TEST_ENTRY(multiband), three, catedyn_c_multiband_configuration_copy, k_unread);
         runs_as("multiband_beside", CATEDYN_C_TEST_ENTRY(multiband_beside),
                 example::dry_beside<float, 2>(three, 0.5f, 0.5f), catedyn_c_multiband_beside_configuration_copy,
@@ -742,7 +760,85 @@ namespace {
                                                  (1u << 24) + 1u),
                   as_said(example::moving_designer_t::from_spec(alike, (1u << 24) + 1u).error()));
     }
+
+    // The bus in q31 made from numbers is the designers' bands and ceiling in Q4.27 between two converts, bit for
+    // bit, and reads every band as they do; with its ceiling over full scale it is the bands in q31 alone, 48 frames
+    // later, which end at full scale; and what Q4.27 cannot hold is a status that changes nothing.
+    // @relation(CAT-CAPI-006, CAT-CAPI-007, CDY-MULTIBAND-031, CDY-MULTIBAND-033, scope=function)
+    TEST(capi, AMultibandBusInQ31MadeFromNumbersIsItsPartsBetweenConverts) {
+        const flushing_as_built flushing;
+        using to_wide         = catenae::convert<catenae::q31, catenae::q4_27, 2>;
+        using to_words        = catenae::convert<catenae::q4_27, catenae::q31, 2>;
+        using wide_designer   = catedyn::multiband_compressor_designer<catenae::q4_27, 2, 3>;
+        using ceiling         = catedyn::limiter<catenae::q4_27, 2, 48>;
+        constexpr double low  = 200.0 / 48000.0;
+        constexpr double top  = 5000.0 / 48000.0;
+        const auto       spec = catedyn::multiband_compressor_spec<3>{}
+                              .with_crossover({low, top})
+                              .with_band({{-30.0, 2.0, 6.0, 960.0, 9600.0, 1.0},
+                                          {-24.0, 4.0, 6.0, 480.0, 4800.0, 2.0},
+                                          {-36.0, 3.0, 6.0, 240.0, 2400.0, 3.0}});
+        const auto three = wide_designer::from_spec(spec);
+        const auto held  = ceiling::from_spec(catedyn::limiter_spec{}.with_threshold_db(-3.0));
+        ASSERT_TRUE(three.has_value() && held.has_value());
+        runs_as(
+            "multiband_bus_q31", CATEDYN_C_TEST_ENTRY_OF(std::int32_t, multiband_bus_q31),
+            to_wide{} | *three | *held | to_words{},
+            [](void* c, std::size_t size) {
+                return catedyn_c_multiband_bus_q31_make(c, size, low, top, 6.0, -30.0, 2.0, 960.0, 9600.0, 1.0, -24.0,
+                                                        4.0, 480.0, 4800.0, 2.0, -36.0, 3.0, 240.0, 2400.0, 3.0, -3.0);
+            },
+            [](const catenae_c_layout& l, storage& c, storage& s, const auto& state) {
+                std::array<float, 3> every{};
+                ASSERT_EQ(catedyn_c_multiband_bus_q31_reductions(c.get(), l.configuration_size, s.get(), l.state_size,
+                                                                 every.data(), every.size()),
+                          CATENAE_C_OK);
+                EXPECT_EQ(every, catedyn::reductions(state));
+                EXPECT_GT(every[1], 0.0f);
+            });
+
+        catenae_c_layout l{};
+        catedyn_c_multiband_bus_q31_layout(&l);
+        storage    c(l.configuration_size, l.configuration_align);
+        storage    s(l.state_size, l.state_align);
+        storage    w(l.workspace_size, l.workspace_align);
+        const auto idle = [&](double makeup, double ceiling_db) {
+            return catedyn_c_multiband_bus_q31_make(c.get(), l.configuration_size, low, top, 0.0, -30.0, 1.0, 480.0,
+                                                    4800.0, 0.0, -30.0, 1.0, 480.0, 4800.0, 0.0, -30.0, 1.0, 480.0,
+                                                    4800.0, makeup, ceiling_db);
+        };
+        ASSERT_EQ(idle(0.0, 12.0), CATENAE_C_OK);
+        std::vector<unsigned char> before(l.configuration_size);
+        std::memcpy(before.data(), c.get(), before.size());
+        EXPECT_EQ(idle(24.09, 12.0), CATENAE_C_OUT_OF_RANGE);
+        EXPECT_NE(idle(0.0, std::nan("")), CATENAE_C_OK);
+        EXPECT_EQ(std::memcmp(before.data(), c.get(), before.size()), 0);
+
+        const auto alone =
+            example::multiband_designer_q31_t::from_spec(spec.with_band(catedyn::compressor_spec{}.with_ratio(1.0)));
+        ASSERT_TRUE(alone.has_value());
+        auto mem = std::make_unique<catenae::memory_of<catedyn::multiband_compressor<catenae::q31, 2, 3>>>();
+        alone->reset(mem->state);
+        ASSERT_EQ(catedyn_c_multiband_bus_q31_init(c.get(), l.configuration_size, s.get(), l.state_size), CATENAE_C_OK);
+        constexpr std::size_t     frames = 9600;
+        constexpr std::ptrdiff_t  ahead  = 48;
+        std::vector<std::int32_t> square(2 * frames);
+        std::vector<std::int32_t> via_c(2 * frames);
+        std::vector<std::int32_t> direct(2 * frames);
+        for (std::size_t i = 0; i < square.size(); ++i) {
+            square[i] = value_of<std::int32_t>(i / 2 % 480 < 240 ? 0.9875f : -0.9875f);
+        }
+        std::size_t written = 0;
+        ASSERT_EQ(catedyn_c_multiband_bus_q31_process(c.get(), l.configuration_size, s.get(), l.state_size, w.get(),
+                                                      l.workspace_size, square.data(), square.size(), via_c.data(),
+                                                      via_c.size(), &written),
+                  CATENAE_C_OK);
+        ASSERT_EQ(alone->process(*mem, square, direct), frames);
+        EXPECT_TRUE(std::equal(via_c.begin() + 2 * ahead, via_c.end(), direct.begin()));
+        EXPECT_GT(std::count(direct.begin(), direct.end(), std::numeric_limits<std::int32_t>::max()), 1000);
+    }
 #undef CATEDYN_C_TEST_ENTRY
+#undef CATEDYN_C_TEST_ENTRY_OF
 
     // The ramping form made again under a running state goes to its new crossovers over the frames it was given: the
     // chain's own design of that length set between the same calls, bit for bit, at a length of 0, of 300 frames and

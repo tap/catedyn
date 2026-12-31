@@ -91,15 +91,22 @@ foreach(_row IN ITEMS broadcast_f32 limiter_tp_f32 broadcast_q31 limiter_tp_q31 
     target_link_libraries(catedyn_icount_${_row} PRIVATE catenae::trap_handler)
 endforeach()
 
-# The multiband compressor in float, three bands and five, each chain a constant of
-# examples/multiband_tables.h; and what one multiband_compressor_designer<float, 2, Bands>::from_spec()
-# costs, the worst of ten (QEMU keys only).
+# The multiband compressor in float and q31, three bands and five, each chain a constant of
+# examples/multiband_tables.h; and what one multiband_compressor_designer<S, 2, Bands>::from_spec()
+# costs in each, the worst of ten (QEMU keys only).
 catedyn_add_icount(multiband_3_f32 icount/multiband_main.cpp DEFINITIONS CATEDYN_MULTIBAND_BANDS=3)
 catedyn_add_icount(multiband_5_f32 icount/multiband_main.cpp DEFINITIONS CATEDYN_MULTIBAND_BANDS=5)
+catedyn_add_icount(multiband_3_q31 icount/multiband_main.cpp
+                   DEFINITIONS CATEDYN_MULTIBAND_BANDS=3 CATEDYN_MULTIBAND_Q31=1)
+catedyn_add_icount(multiband_5_q31 icount/multiband_main.cpp
+                   DEFINITIONS CATEDYN_MULTIBAND_BANDS=5 CATEDYN_MULTIBAND_Q31=1)
 catedyn_add_icount(callmax_design_multiband icount/multiband_design_main.cpp)
-# The designer unwraps the designs it makes, so its row links the check's handler; the chains' rows link it
+catedyn_add_icount(callmax_design_q31_multiband icount/multiband_design_main.cpp
+                   DEFINITIONS CATEDYN_MULTIBAND_DESIGN_Q31)
+# The designer unwraps the designs it makes, so its rows link the check's handler; the chains' rows link it
 # too, where a compiler keeps the chain's checks out of line.
-foreach(_row IN ITEMS multiband_3_f32 multiband_5_f32 callmax_design_multiband)
+foreach(_row IN ITEMS multiband_3_f32 multiband_5_f32 multiband_3_q31 multiband_5_q31 callmax_design_multiband
+                      callmax_design_q31_multiband)
     target_link_libraries(catedyn_icount_${_row} PRIVATE catenae::trap_handler)
 endforeach()
 
@@ -137,11 +144,14 @@ catedyn_add_probe(agc_fixed probe/agc_fixed_probe.cpp)
 catedyn_add_probe(gate probe/gate_probe.cpp)
 catedyn_add_probe(broadcast probe/broadcast_probe.cpp)
 catedyn_add_probe(multiband probe/multiband_probe.cpp)
+catedyn_add_probe(multiband_fixed probe/multiband_fixed_probe.cpp)
 catedyn_add_probe(designers probe/designers_probe.cpp)
 catedyn_add_probe(designers_fixed probe/designers_fixed_probe.cpp)
-# The multiband compressor's designer unwraps the designs it makes, so its probe links the check's handler.
-target_link_libraries(catedyn_probe_designers PRIVATE catenae::trap_handler)
-target_link_libraries(catedyn_stack_designers PRIVATE catenae::trap_handler)
+# The multiband compressor's designer unwraps the designs it makes, so its probes link the check's handler.
+foreach(_set IN ITEMS designers designers_fixed)
+    target_link_libraries(catedyn_probe_${_set} PRIVATE catenae::trap_handler)
+    target_link_libraries(catedyn_stack_${_set} PRIVATE catenae::trap_handler)
+endforeach()
 
 # --- The link-stage gate -----------------------------------------------------------------
 # catenae's scripts/link_gate.py over each probe of a stage whose designs are tables: an image of
@@ -152,7 +162,7 @@ target_link_libraries(catedyn_stack_designers PRIVATE catenae::trap_handler)
 if(CMAKE_SYSTEM_NAME STREQUAL "Generic" AND CMAKE_SYSTEM_PROCESSOR STREQUAL "arm")
     find_package(Python3 REQUIRED COMPONENTS Interpreter)
     foreach(_gate IN ITEMS dynamics:Dynamics dynamics_fixed:DynamicsFixed agc:Agc agc_fixed:AgcFixed gate:Gate
-                           broadcast:Broadcast multiband:Multiband)
+                           broadcast:Broadcast multiband:Multiband multiband_fixed:MultibandFixed)
         string(REPLACE ":" ";" _parts "${_gate}")
         list(GET _parts 0 _set)
         list(GET _parts 1 _name)
@@ -176,7 +186,8 @@ int main() { return 0; }" CATEDYN_HARDWARE_DOUBLE)
     # The second gate, no heap: neither compiled library and no probe's translation unit references
     # an allocator, read from the symbols each leaves undefined.
     set(_probe_objects)
-    foreach(_set IN ITEMS dynamics dynamics_fixed agc agc_fixed gate multiband designers designers_fixed)
+    foreach(_set IN ITEMS dynamics dynamics_fixed agc agc_fixed gate multiband multiband_fixed designers
+                          designers_fixed)
         list(APPEND _probe_objects $<TARGET_OBJECTS:catedyn_probe_${_set}>)
     endforeach()
     add_test(NAME link_gate.LibrariesAndProbesReferenceNoAllocator

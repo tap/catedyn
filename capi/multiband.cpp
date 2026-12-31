@@ -1,7 +1,8 @@
 /// @file multiband.cpp
 /// @brief The C ABI's section for notebooks/multiband.ipynb: the three bands of examples/multiband.h under
-/// their ceiling and alone, each made from every band's numbers too and read a band at a time; the bands
-/// in the form that ramps; the input beside the bands and inside each; and one compressor.
+/// their ceiling, in float and in q31, and alone in float, each made from every band's numbers too and
+/// read a band at a time; the bands in the form that ramps; the input beside the bands and inside each;
+/// and one compressor.
 //
 // Copyright 2026 Timothy Place
 
@@ -19,8 +20,10 @@
 #include "catedyn/multiband_compressor.h"
 #include "catedyn_c.h"
 #include "catenae/chain.h"
+#include "catenae/convert.h"
 #include "catenae/expected.h"
 #include "catenae/multiband.h"
+#include "catenae/sample_format.h"
 
 #define CATENAE_C_PREFIX catedyn_c_
 #include "catenae_c_definitions.h"
@@ -45,6 +48,27 @@ namespace catenae_c_types {
                 .with_band({{low_threshold, low_ratio, knee, low_attack, low_release, low_makeup},
                             {mid_threshold, mid_ratio, knee, mid_attack, mid_release, mid_makeup},
                             {high_threshold, high_ratio, knee, high_attack, high_release, high_makeup}});
+        }
+
+        /// Three bands and a ceiling after them, all in W.
+        template <typename W>
+        using under_ceiling_t = decltype(std::declval<const catedyn::multiband_compressor<W, 2, 3>&>()
+                                         | std::declval<const catedyn::limiter<W, 2, 48>&>());
+
+        /// The chain of a spec under a ceiling 48 frames ahead, or the first status.
+        template <typename W>
+        catenae::expected<under_ceiling_t<W>, catenae::status> under_ceiling(const spec& s,
+                                                                             double      ceiling_db) noexcept {
+            const auto three = catedyn::multiband_compressor_designer<W, 2, 3>::from_spec(s);
+            if (!three) {
+                return catenae::unexpected(three.error());
+            }
+            const auto top =
+                catedyn::limiter<W, 2, 48>::from_spec(catedyn::limiter_spec{}.with_threshold_db(ceiling_db));
+            if (!top) {
+                return catenae::unexpected(top.error());
+            }
+            return *three | *top;
         }
 
         /// Each band's reduction, dB, the lowest band first, from a chain's state.
@@ -101,19 +125,43 @@ namespace catenae_c_types {
              double low_release, double low_makeup, double mid_threshold, double mid_ratio, double mid_attack,
              double mid_release, double mid_makeup, double high_threshold, double high_ratio, double high_attack,
              double high_release, double high_makeup, double ceiling_db) noexcept {
-            const auto three = bands::designer::from_spec(
+            return bands::under_ceiling<float>(bands::spec_of(lower, upper, knee, low_threshold, low_ratio, low_attack,
+                                                              low_release, low_makeup, mid_threshold, mid_ratio,
+                                                              mid_attack, mid_release, mid_makeup, high_threshold,
+                                                              high_ratio, high_attack, high_release, high_makeup),
+                                               ceiling_db);
+        }
+
+        /// Each band's reduction, dB, the lowest band first.
+        static void reductions(const type&, const catenae::state_of<type>& st, float* out) noexcept {
+            bands::read(st, out);
+        }
+    };
+
+    /// The bus in q31, its bands and its ceiling in Q4.27 between two converts, made of the same numbers. A
+    /// ceiling over full scale leaves the sum to the last convert, which ends there.
+    struct multiband_bus_q31 {
+        using type = example::multiband_bus_q31_t;
+
+        static type shipped() noexcept {
+            return example::multiband_bus_q31;
+        }
+
+        static catenae::expected<type, catenae::status>
+        make(double lower, double upper, double knee, double low_threshold, double low_ratio, double low_attack,
+             double low_release, double low_makeup, double mid_threshold, double mid_ratio, double mid_attack,
+             double mid_release, double mid_makeup, double high_threshold, double high_ratio, double high_attack,
+             double high_release, double high_makeup, double ceiling_db) noexcept {
+            const auto inside = bands::under_ceiling<catenae::q4_27>(
                 bands::spec_of(lower, upper, knee, low_threshold, low_ratio, low_attack, low_release, low_makeup,
                                mid_threshold, mid_ratio, mid_attack, mid_release, mid_makeup, high_threshold,
-                               high_ratio, high_attack, high_release, high_makeup));
-            if (!three) {
-                return catenae::unexpected(three.error());
+                               high_ratio, high_attack, high_release, high_makeup),
+                ceiling_db);
+            if (!inside) {
+                return catenae::unexpected(inside.error());
             }
-            const auto top =
-                catedyn::limiter<float, 2, 48>::from_spec(catedyn::limiter_spec{}.with_threshold_db(ceiling_db));
-            if (!top) {
-                return catenae::unexpected(top.error());
-            }
-            return *three | *top;
+            return catenae::convert<catenae::q31, catenae::q4_27, 2>{} | *inside
+                   | catenae::convert<catenae::q4_27, catenae::q31, 2>{};
         }
 
         /// Each band's reduction, dB, the lowest band first.

@@ -1,18 +1,19 @@
 /// @file multiband_presets.h
 /// @brief Two multiband compressors to begin from, as constants at 48 kHz: three bands for a finished
-/// mix and five for a programme, stereo and in float (guide: A multiband compressor).
+/// mix and five for a programme, stereo, in float and in Q4.27 (guide: A multiband compressor).
 //
 // Copyright 2026 Timothy Place
 //
 // Written by tests/print_multiband_presets.cpp and not by hand: the numbers are the designers' own for
-// the specs beside them, in hexadecimal so that a constant holds them bit for bit, and
-// tests/test_multiband_design.cpp checks each against from_spec(). The times are in frames: at 48 kHz,
-// 48 frames is 1 ms.
+// the specs beside them, the float ones in hexadecimal so that a constant holds them bit for bit and the
+// Q4.27 ones as integers, and tests/test_multiband_design.cpp checks each against from_spec(). The times
+// are in frames: at 48 kHz, 48 frames is 1 ms. A chain in q31 or q15 takes the Q4.27 one between converts,
+// with its ceiling inside them.
 //
 // Each value is taken from published practice where some was found and is this file's own where none was.
 // None was chosen on a programme, and nothing was listened to. No band has make-up, so neither preset
-// lifts one. What each takes of pink noise at -18 dBFS RMS, the same on both channels, is measured and
-// held by tests/test_multiband_limits.cpp. The sources:
+// lifts one. What each takes of pink noise at -18 dBFS RMS, the same on both channels, is measured in
+// float and held by tests/test_multiband_limits.cpp. The sources:
 //
 // - [W] P. White, "Advanced Compression Techniques, Part 2", Sound On Sound, January 2001.
 // - [R] H. Robjohns and P. White, "Multi-band Compression", Sound On Sound, August 2002.
@@ -23,8 +24,10 @@
 #define CATEDYN_EXAMPLES_MULTIBAND_PRESETS_H
 
 #include <array>
+#include <cstdint>
 
 #include "catedyn/multiband_compressor.h"
+#include "catenae/sample_format.h"
 
 namespace example {
 
@@ -115,6 +118,33 @@ namespace example {
             {{mix_multiband_band_0, mix_multiband_band_1, mix_multiband_band_2}});
     // ANCHOR_END: mix_preset
 
+    /// The two crossovers' words for a chain in Q4.27, in Q5.26.
+    inline constexpr std::array<std::int32_t, 2> mix_multiband_g_q4_27 = {{702788, 27797402}};
+
+    /// What the crossover they are of reports.
+    inline constexpr catenae::svf_numbers mix_multiband_numbers_q4_27 = {0x1.14e9dap+7f, 0x1.13b658p+7f, 2946u, 1565u,
+                                                                         0x0p+0f};
+
+    /// Its band 0's compressor in Q4.27.
+    inline constexpr catedyn::compressor_numbers<std::int32_t> mix_multiband_band_0_q4_27 = {
+        -55732705, 8359906, 306783378, 1077428293, 24, 0, 2145247851, 2147409084};
+
+    /// Its band 1's compressor in Q4.27.
+    inline constexpr catedyn::compressor_numbers<std::int32_t> mix_multiband_band_1_q4_27 = {
+        -97532234, 8359906, 97612893, 1077428293, 24, 0, 2145247851, 2147334522};
+
+    /// Its band 2's compressor in Q4.27.
+    inline constexpr catedyn::compressor_numbers<std::int32_t> mix_multiband_band_2_q4_27 = {
+        -111465410, 8359906, 97612893, 1077428293, 24, 0, 2145247851, 2147185407};
+
+    // ANCHOR: mix_preset_q4_27
+    /// The mix's three bands in Q4.27, a constant.
+    inline constexpr catedyn::multiband_compressor<catenae::q4_27, 2, 3> mix_multiband_q4_27 =
+        catedyn::multiband_compressor_designer<catenae::q4_27, 2, 3>::from_table(
+            mix_multiband_g_q4_27, mix_multiband_numbers_q4_27,
+            {{mix_multiband_band_0_q4_27, mix_multiband_band_1_q4_27, mix_multiband_band_2_q4_27}});
+    // ANCHOR_END: mix_preset_q4_27
+
     /// The four crossovers' words.
     inline constexpr std::array<float, 4> programme_multiband_g = {
         {0x1.acf034p-8f, 0x1.16e9ep-5f, 0x1.e4cb28p-4f, 0x1.a8279ap-2f}};
@@ -154,6 +184,40 @@ namespace example {
             programme_multiband_g, programme_multiband_numbers,
             {{programme_multiband_band_0, programme_multiband_band_1, programme_multiband_band_2,
               programme_multiband_band_3, programme_multiband_band_4}});
+
+    /// The four crossovers' words for a chain in Q4.27, in Q5.26.
+    inline constexpr std::array<std::int32_t, 4> programme_multiband_g_q4_27 = {{439233, 2284860, 7942858, 27797402}};
+
+    /// What the crossover they are of reports.
+    inline constexpr catenae::svf_numbers programme_multiband_numbers_q4_27 = {0x1.10f8fap+8f, 0x1.102978p+8f, 5635u,
+                                                                               3384u, 0x0p+0f};
+
+    /// Its band 0's compressor in Q4.27.
+    inline constexpr catedyn::compressor_numbers<std::int32_t> programme_multiband_band_0_q4_27 = {
+        -55732705, 8359906, 357913941, 1077428293, 24, 0, 2146589050, 2147409084};
+
+    /// Its band 1's compressor in Q4.27.
+    inline constexpr catedyn::compressor_numbers<std::int32_t> programme_multiband_band_1_q4_27 = {
+        -55732705, 8359906, 357913941, 1077428293, 24, 0, 2145694824, 2147334522};
+
+    /// Its band 2's compressor in Q4.27.
+    inline constexpr catedyn::compressor_numbers<std::int32_t> programme_multiband_band_2_q4_27 = {
+        -66879246, 8359906, 357913941, 1077428293, 24, 0, 2145694824, 2147334522};
+
+    /// Its band 3's compressor in Q4.27.
+    inline constexpr catedyn::compressor_numbers<std::int32_t> programme_multiband_band_3_q4_27 = {
+        -78025787, 8359906, 357913941, 1077428293, 24, 0, 2145694824, 2147334522};
+
+    /// Its band 4's compressor in Q4.27.
+    inline constexpr catedyn::compressor_numbers<std::int32_t> programme_multiband_band_4_q4_27 = {
+        -89172328, 8359906, 357913941, 1077428293, 24, 0, 2145694824, 2147185407};
+
+    /// The programme's five bands in Q4.27, a constant.
+    inline constexpr catedyn::multiband_compressor<catenae::q4_27, 2, 5> programme_multiband_q4_27 =
+        catedyn::multiband_compressor_designer<catenae::q4_27, 2, 5>::from_table(
+            programme_multiband_g_q4_27, programme_multiband_numbers_q4_27,
+            {{programme_multiband_band_0_q4_27, programme_multiband_band_1_q4_27, programme_multiband_band_2_q4_27,
+              programme_multiband_band_3_q4_27, programme_multiband_band_4_q4_27}});
 
 } // namespace example
 

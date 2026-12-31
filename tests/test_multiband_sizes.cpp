@@ -77,6 +77,8 @@ namespace {
         static_assert(most_bands<float, 4, redesign::steps>(every) == 16, "");
         static_assert(most_bands<float, 8, redesign::ramps>(every) == 16, "");
         static_assert(most_bands<double, 4, redesign::ramps>(every) == 16, "");
+        static_assert(most_bands<catenae::q4_27, 8, redesign::steps>(every) == 16, "");
+        static_assert(most_bands<catenae::q4_27, 8, redesign::ramps>(every) == 16, "");
         static_assert(most_bands<double, 8, redesign::steps>(every) == 13, "");
         static_assert(most_bands<double, 8, redesign::ramps>(every) == (sizeof(void*) == 4 ? 13 : 12), "");
         const auto steps = multiband_compressor_designer<double, 1, 13, 8>::from_spec({});

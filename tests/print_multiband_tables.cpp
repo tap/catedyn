@@ -1,7 +1,7 @@
 // Copyright 2026 Timothy Place
 //
-// Writes examples/multiband_tables.h: what the designers make of the spec that header states, in
-// hexadecimal, so that a counted chain is a constant and runs no designer. It prints the whole header,
+// Writes examples/multiband_tables.h: what the designers make of the spec that header states, in float
+// and in Q4.27, so that a counted chain is a constant and runs no designer. It prints the whole header,
 // in the layout clang-format holds, and CTest compares the two on the hosted Linux leg
 // (tables.TheMultibandTablesAreThePrintersOutput); after a change that means to move them,
 //
@@ -10,6 +10,7 @@
 #include <cstdio>
 
 #include "catedyn/multiband_compressor.h"
+#include "catenae/sample_format.h"
 #include "print_multiband_support.h"
 
 namespace {
@@ -26,24 +27,27 @@ namespace {
 
     const char* const k_opening =
         R"text(/// @file multiband_tables.h
-/// @brief The multiband compressor's rows' chains as constants, of three bands and of five: every band
-/// a compressor at -40 dB, 4:1, a knee of 6 dB, attack 240 frames, release 4,800 and 6 dB of make-up,
-/// between the default's crossovers.
+/// @brief The multiband compressor's rows' chains as constants, of three bands and of five, in float and
+/// in q31: every band a compressor at -40 dB, 4:1, a knee of 6 dB, attack 240 frames, release 4,800 and
+/// 6 dB of make-up, between the default's crossovers.
 //
 // Copyright 2026 Timothy Place
 //
 // Written by tests/print_multiband_tables.cpp and not by hand: the numbers are the designers' own for
-// these specs, in hexadecimal so that a constant holds them bit for bit. The specs are the ratchet's and
-// no preset: every band is alike, at work on the counted signal. tests/test_multiband_design.cpp checks
-// each against from_spec().
+// these specs, the float ones in hexadecimal so that a constant holds them bit for bit and the Q4.27 ones
+// as integers. A chain in q31 runs in Q4.27 between converts, so its tables are Q4.27's. The specs are the
+// ratchet's and no preset: every band is alike, at work on the counted signal.
+// tests/test_multiband_design.cpp checks each against from_spec().
 
 #ifndef CATEDYN_EXAMPLES_MULTIBAND_TABLES_H
 #define CATEDYN_EXAMPLES_MULTIBAND_TABLES_H
 
 #include <array>
 #include <cstddef>
+#include <cstdint>
 
 #include "catedyn/multiband_compressor.h"
+#include "catenae/sample_format.h"
 
 namespace example {
 
@@ -63,7 +67,7 @@ namespace example {
 
 )text";
 
-    const char* const k_closing =
+    const char* const k_chains =
         R"text(    /// The rows' chain of three bands, stereo and in float, a constant.
     inline constexpr catedyn::multiband_compressor<float, 2, 3> multiband_rows_3 =
         catedyn::multiband_compressor_designer<float, 2, 3>::from_table(
@@ -77,6 +81,22 @@ namespace example {
             {{multiband_rows_band, multiband_rows_band, multiband_rows_band, multiband_rows_band,
               multiband_rows_band}});
 
+)text";
+
+    const char* const k_closing =
+        R"text(    /// The rows' chain of three bands in q31, stereo, a constant: Q4.27 between converts.
+    inline constexpr catedyn::multiband_compressor<catenae::q31, 2, 3> multiband_rows_3_q31 =
+        catedyn::multiband_compressor_designer<catenae::q31, 2, 3>::from_table(
+            multiband_rows_3_g_q4_27, multiband_rows_3_numbers_q4_27,
+            {{multiband_rows_band_q4_27, multiband_rows_band_q4_27, multiband_rows_band_q4_27}});
+
+    /// And of five.
+    inline constexpr catedyn::multiband_compressor<catenae::q31, 2, 5> multiband_rows_5_q31 =
+        catedyn::multiband_compressor_designer<catenae::q31, 2, 5>::from_table(
+            multiband_rows_5_g_q4_27, multiband_rows_5_numbers_q4_27,
+            {{multiband_rows_band_q4_27, multiband_rows_band_q4_27, multiband_rows_band_q4_27,
+              multiband_rows_band_q4_27, multiband_rows_band_q4_27}});
+
 } // namespace example
 
 #endif // CATEDYN_EXAMPLES_MULTIBAND_TABLES_H
@@ -87,9 +107,16 @@ namespace example {
 
 int main() {
     std::printf("%s", k_opening);
-    const bool made = catedyn_print::split(catedyn::multiband_compressor_spec<3>{}, "multiband_rows_3", "two")
-                      && catedyn_print::split(catedyn::multiband_compressor_spec<5>{}, "multiband_rows_5", "four")
-                      && catedyn_print::band(k_band, "multiband_rows_band", "The compressor's numbers, every band's.");
+    constexpr catedyn::multiband_compressor_spec<3> three{};
+    constexpr catedyn::multiband_compressor_spec<5> five{};
+    bool                                            made = catedyn_print::split(three, "multiband_rows_3", "two")
+                && catedyn_print::split(five, "multiband_rows_5", "four")
+                && catedyn_print::band(k_band, "multiband_rows_band", "The compressor's numbers, every band's.");
+    std::printf("%s", k_chains);
+    made =
+        made && catedyn_print::split<catenae::q4_27>(three, "multiband_rows_3", "two")
+        && catedyn_print::split<catenae::q4_27>(five, "multiband_rows_5", "four")
+        && catedyn_print::fixed_band(k_band, "multiband_rows_band", "The compressor's numbers in Q4.27, every band's.");
     std::printf("%s", k_closing);
     return made ? 0 : 1;
 }

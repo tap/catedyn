@@ -159,6 +159,19 @@ numbers with a reader of its three reductions, and what the notebook draws besid
 `multiband_beside`, `multiband_inside` and `multiband_one`); the notebook `notebooks/multiband.ipynb`, its six figures in
 `guide/src/figures/multiband/`; and the guide's two pages after Dynamics, A multiband compressor (`guide/src/multiband.md`)
 and Moving a band and a crossover (`guide/src/multiband_moves.md`): the two threads, the mute, the bypass and far moves.
+The fourth is written: fixed point, over catenae's pull request 189 at the pin. The chain runs in Q4.27, and in q15 and
+q31 as that chain between converts; `multiband_compressor_types` names `format`, the ports', and `work`, the parts', and a
+host's lines through them, `set_band()` and `reductions()` are one in every format; an even order other than 4 and 8 has
+a refusal of its own there, and `crossovers_in()` refuses q15 and q31, naming `types::work`. Its battery is an image of its
+own, `catedyn_tests_multiband_fixed` (`tests/test_multiband_fixed.cpp`, `_generic` and `_limits`, over
+`tests/multiband_fixed_support.h`); its requirements are CDY-MULTIBAND-031 to 036, 032 to 036 its limits (against double, a
+longer release further from it; q31 and q15 ending at 1.0 with every band idle, so a ceiling goes inside; a make-up's room;
+a far move; an input above 1.0), and the compile-fail cases are 53. `examples/multiband_tables.h` and
+`multiband_presets.h` hold the Q4.27 tables too, by the same printers; `example::multiband_bus_q31` is the bus with its
+limiter ahead of the last convert, a row of the C ABI, a section and a figure (`ends`) of the notebook and a section of the
+guide's Fixed point page. Its rows are `multiband_3_q31`, `multiband_5_q31` and `callmax_design_q31_multiband`, its probe
+set `multiband_fixed` with `link_gate.MultibandFixedImageHasNoSoftwareDouble`, and the chain's `from_spec()` in q31 is in
+`designers_fixed`; their baselines and ceilings are from the first Bench run that measures them.
 
 **The four specs have defaults** (Y15, catenae's rule CAT-STAGE-027 and the maintainer's choices of
 2026-12-18): `compressor_spec{}`, `limiter_spec{}` and `expander_spec{}` are made by their designers

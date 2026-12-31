@@ -20,6 +20,7 @@
 #include "catedyn/multiband_design.h"
 #include "catenae/bands.h"
 #include "catenae/crossover_design.h"
+#include "catenae/sample_format.h"
 #include "multiband_presets.h"
 #include "multiband_support.h"
 #include "multiband_tables.h"
@@ -59,9 +60,9 @@ namespace {
     // then the order.
     // @relation(CDY-MULTIBAND-002, scope=function)
     TEST(multiband_design, TheFirstArgumentRefusedIsTheOneNamed) {
-        using why   = catedyn::detail::multiband_compressor_refusal;
-        using fixed = catenae::q31;
-        static_assert(catedyn::detail::multiband_compressor_refused<fixed, 0, 1, 3>() == why::format, "the format");
+        using why  = catedyn::detail::multiband_compressor_refusal;
+        using none = catenae::q7_24; // a control's format, and no sample's
+        static_assert(catedyn::detail::multiband_compressor_refused<none, 0, 1, 3>() == why::format, "the format");
         static_assert(catedyn::detail::multiband_compressor_refused<float, 0, 1, 3>() == why::channels, "channels");
         static_assert(catedyn::detail::multiband_compressor_refused<float, 2, 17, 3>() == why::bands, "the bands");
         static_assert(catedyn::detail::multiband_compressor_refused<float, 2, 1, 6>() == why::bands, "the bands");
@@ -76,8 +77,17 @@ namespace {
                                catedyn::detail::multiband_compressor_refused<float, 2, 3, 16>()}) {
             EXPECT_EQ(each, why::awaited);
         }
+        for (const why each : {catedyn::detail::multiband_compressor_refused<catenae::q15, 2, 3, 2>(),
+                               catedyn::detail::multiband_compressor_refused<catenae::q31, 2, 3, 6>(),
+                               catedyn::detail::multiband_compressor_refused<catenae::q4_27, 2, 3, 12>(),
+                               catedyn::detail::multiband_compressor_refused<catenae::q4_27, 2, 3, 16>()}) {
+            EXPECT_EQ(each, why::awaited_fixed);
+        }
         for (const why each : {catedyn::detail::multiband_compressor_refused<float, 1, 2, 4>(),
-                               catedyn::detail::multiband_compressor_refused<double, 8, 16, 8>()}) {
+                               catedyn::detail::multiband_compressor_refused<double, 8, 16, 8>(),
+                               catedyn::detail::multiband_compressor_refused<catenae::q15, 1, 2, 4>(),
+                               catedyn::detail::multiband_compressor_refused<catenae::q31, 2, 3, 8>(),
+                               catedyn::detail::multiband_compressor_refused<catenae::q4_27, 8, 16, 8>()}) {
             EXPECT_EQ(each, why::none);
         }
     }
@@ -396,6 +406,16 @@ namespace {
         return within_an_ulp(made, table) && (!k_printed_here || std::memcmp(&made, &table, sizeof made) == 0);
     }
 
+    /// The same of a crossover's word in Q5.26, which is a float's nearest: there, or elsewhere as far as the next
+    /// float is, a word at least.
+    bool is_the_table_s(std::int32_t made, std::int32_t table) {
+        const auto  read = static_cast<float>(table);
+        const float ulp  = std::nextafter(read, std::numeric_limits<float>::infinity()) - read;
+        const auto  most = ulp > 1.0f ? static_cast<std::int64_t>(ulp) : std::int64_t{1};
+        const auto  off  = std::int64_t{made} - std::int64_t{table};
+        return k_printed_here ? off == 0 : off >= -most && off <= most;
+    }
+
     /// Whether a crossover's numbers are a table's but for another library's rounding of its words.
     bool within_rounding(const catenae::svf_numbers& made, const catenae::svf_numbers& table) {
         const auto frames = [](std::size_t a, std::size_t b) { return a + 1 >= b && a <= b + 1; };
@@ -417,11 +437,12 @@ namespace {
                && std::memcmp(&a.flush_residue, &b.flush_residue, sizeof(float)) == 0;
     }
 
-    template <std::size_t Bands>
-    void the_tables_are_the_designers(const multiband_compressor_spec<Bands>& asked,
-                                      const std::array<float, Bands - 1>& g, const catenae::svf_numbers& numbers) {
-        using design    = catenae::crossover_design<float, Bands, 4>;
-        const auto spec = asked.template crossovers_in<float>();
+    template <std::size_t Bands, typename S = float>
+    void the_tables_are_the_designers(const multiband_compressor_spec<Bands>&                         asked,
+                                      const typename catenae::crossover_design<S, Bands, 4>::gs_type& g,
+                                      const catenae::svf_numbers&                                     numbers) {
+        using design    = catenae::crossover_design<S, Bands, 4>;
+        const auto spec = asked.template crossovers_in<S>();
         const auto made = design::from_spec(spec);
         ASSERT_TRUE(made.has_value());
         for (std::size_t s = 0; s + 1 < Bands; ++s) {
@@ -434,12 +455,15 @@ namespace {
         }
 
         // What is allowed elsewhere, held on every target: a crossover a float off, either way, which moves its word by
-        // one float or a few, is within it, and one a thousandth off is not.
+        // one float or a few, is within it, and one a thousandth off is not. In Q4.27 it is 2^-18 of itself off, a
+        // word of the lowest or two, since a float there can be less than a word.
         bool moved = false;
         for (std::size_t s = 0; s + 1 < Bands; ++s) {
             for (const float to : {0.0f, 1.0f}) {
                 auto near         = spec;
-                near.frequency[s] = std::nextafter(spec.frequency[s], to);
+                near.frequency[s] = catenae::format_traits<S>::is_fixed_point
+                                        ? spec.frequency[s] * (to > 0.5f ? 1.0f + 0x1p-18f : 1.0f - 0x1p-18f)
+                                        : std::nextafter(spec.frequency[s], to);
                 const auto other  = design::from_spec(near);
                 ASSERT_TRUE(other.has_value());
                 moved = moved || !same_numbers(other->numbers(), n);
@@ -470,14 +494,34 @@ namespace {
         }
     }
 
+    /// The same of a table in Q4.27: exactly, but elsewhere for the one-poles, which another library's exponential
+    /// may round to the next word.
+    void the_band_is_the_designers(const compressor_spec& spec, const catedyn::compressor_numbers<std::int32_t>& x) {
+        const auto made = catedyn::compressor_design<catenae::q4_27>::from_spec(spec);
+        ASSERT_TRUE(made.has_value());
+        const auto& y = made->numbers();
+        EXPECT_EQ(y.threshold, x.threshold);
+        EXPECT_EQ(y.half_knee, x.half_knee);
+        EXPECT_EQ(y.above, x.above);
+        EXPECT_EQ(y.knee_inverse, x.knee_inverse);
+        EXPECT_EQ(y.knee_shift, x.knee_shift);
+        EXPECT_EQ(y.makeup, x.makeup);
+        for (const auto& [designed, table] :
+             {std::array<std::int64_t, 2>{y.attack, x.attack}, {y.release, x.release}}) {
+            const std::int64_t off = designed - table;
+            EXPECT_TRUE(k_printed_here ? off == 0 : off >= -1 && off <= 1) << designed << " and the table's " << table;
+        }
+    }
+
     /// Where the tables were printed, a constant chain is what its spec makes, bit for bit.
-    template <std::size_t Bands>
-    void the_chain_is_its_specs(const multiband_compressor<float, 2, Bands>& table,
-                                const multiband_compressor_spec<Bands>&      spec) {
-        const auto made = multiband_compressor_designer<float, 2, Bands>::from_spec(spec);
+    template <std::size_t Bands, typename S = float>
+    void the_chain_is_its_specs(const multiband_compressor<S, 2, Bands>& table,
+                                const multiband_compressor_spec<Bands>&  spec) {
+        const auto made = multiband_compressor_designer<S, 2, Bands>::from_spec(spec);
         ASSERT_TRUE(made.has_value());
         if constexpr (k_printed_here) {
-            const auto in = noise<float>(2000, 2);
+            using sample  = catenae::storage_t<S>;
+            const auto in = scaled_noise<sample>(std::ldexp(1.0, catenae::format_traits<S>::fraction_bits), 4000);
             EXPECT_TRUE(same_bits(run(table, in, 64), run(made.value(), in, 64)));
         }
     }
@@ -493,6 +537,22 @@ namespace {
         static_assert(is(five.band[4].threshold_db, -40.0), "every band's");
         the_chain_is_its_specs<3>(example::multiband_rows_3, three);
         the_chain_is_its_specs<5>(example::multiband_rows_5, five);
+    }
+
+    // The rows' chains in q31, whose tables are Q4.27's: every word the designers' in that format.
+    // @relation(CDY-MULTIBAND-007, scope=function)
+    TEST(multiband_design, TheRowsTablesInFixedPointAreTheDesignersOutput) {
+        using catenae::q31;
+        using catenae::q4_27;
+        constexpr auto three = example::multiband_rows_spec<3>;
+        constexpr auto five  = example::multiband_rows_spec<5>;
+        the_tables_are_the_designers<3, q4_27>(three, example::multiband_rows_3_g_q4_27,
+                                               example::multiband_rows_3_numbers_q4_27);
+        the_tables_are_the_designers<5, q4_27>(five, example::multiband_rows_5_g_q4_27,
+                                               example::multiband_rows_5_numbers_q4_27);
+        the_band_is_the_designers(example::multiband_rows_band_spec, example::multiband_rows_band_q4_27);
+        the_chain_is_its_specs<3, q31>(example::multiband_rows_3_q31, three);
+        the_chain_is_its_specs<5, q31>(example::multiband_rows_5_q31, five);
     }
 
     // examples/multiband_presets.h, the two presets: every number the designers' of the specs beside them, each band's
@@ -520,6 +580,28 @@ namespace {
         for (const auto& band : programme.band) {
             EXPECT_TRUE(is(band.makeup_db, 0.0));
         }
+    }
+
+    // And the presets' in Q4.27, of the same specs.
+    // @relation(CDY-MULTIBAND-007, scope=function)
+    TEST(multiband_design, ThePresetsInFixedPointAreTheDesignersOutput) {
+        using catenae::q4_27;
+        constexpr auto mix       = example::mix_multiband_spec;
+        constexpr auto programme = example::programme_multiband_spec;
+        the_tables_are_the_designers<3, q4_27>(mix, example::mix_multiband_g_q4_27,
+                                               example::mix_multiband_numbers_q4_27);
+        the_tables_are_the_designers<5, q4_27>(programme, example::programme_multiband_g_q4_27,
+                                               example::programme_multiband_numbers_q4_27);
+        the_band_is_the_designers(mix.band[0], example::mix_multiband_band_0_q4_27);
+        the_band_is_the_designers(mix.band[1], example::mix_multiband_band_1_q4_27);
+        the_band_is_the_designers(mix.band[2], example::mix_multiband_band_2_q4_27);
+        the_band_is_the_designers(programme.band[0], example::programme_multiband_band_0_q4_27);
+        the_band_is_the_designers(programme.band[1], example::programme_multiband_band_1_q4_27);
+        the_band_is_the_designers(programme.band[2], example::programme_multiband_band_2_q4_27);
+        the_band_is_the_designers(programme.band[3], example::programme_multiband_band_3_q4_27);
+        the_band_is_the_designers(programme.band[4], example::programme_multiband_band_4_q4_27);
+        the_chain_is_its_specs<3, q4_27>(example::mix_multiband_q4_27, mix);
+        the_chain_is_its_specs<5, q4_27>(example::programme_multiband_q4_27, programme);
     }
 
     // Handed the designs or the numbers that from_spec() makes, the two constant makers give its chain, bit for bit,

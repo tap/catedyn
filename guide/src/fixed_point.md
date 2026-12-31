@@ -5,7 +5,8 @@
 The compressor, the expander and the limiter of [Dynamics](dynamics.md) also run in
 `q15`, `q31` and Q4.27. When does that pay? On a core without a floating-point unit it is
 the only fast arithmetic. On a core with one it costs about what `float` costs, or more,
-and buys the same bits on every target.
+and buys the same bits on every target. The multiband compressor is the exception: with
+an FPU its fixed-point form costs four to seven times `float`.
 
 This page is the dynamics' part of the subject. catenae's
 [Fixed point](https://tap.github.io/catenae/fixed_point.html) has the rest, a codec's
@@ -100,14 +101,86 @@ The strip's probe image in q31 links no software `double` and no `double` routin
 maths library: `link_gate.DynamicsFixedImageHasNoSoftwareDouble` passes on every Arm
 core.
 
+### The multiband compressor
+
+[A multiband compressor](multiband.md)'s chain takes the same formats. In Q4.27 it is
+catenae's crossover, a compressor in each band and the band sum, each sum exact and
+rounded once. Q4.27 holds 16 full scales, and the bands use the room. With every ratio
+at 1 and no make-up they compress nothing, and their sum is an all-pass, flat in
+magnitude and not in phase, which moves a wave's peak: a 100 Hz square at -0.1 dBFS
+leaves three such bands at +4.17 dBFS.
+
+`q31` and `q15` end at full scale. There `multiband_compressor<catenae::q31, 2, 3>` is
+the Q4.27 chain between two converts, and the last convert clips: of that square's
+96,000 frames it holds 50,739 at the format's ends. A limiter after the chain is too
+late, so the bus puts its limiter inside, in Q4.27, ahead of the convert back. It then
+peaks at -1.00 dBFS and holds no frame (CDY-MULTIBAND-033):
+
+```cpp
+{{#include ../../examples/multiband.h:bus_q31}}
+```
+
+![A 100 Hz square through three bands that compress nothing: in float the sum passes full scale, in q31 it is clipped there, and with the limiter inside it stays under -1 dBFS.](figures/multiband/ends.svg)
+
+A host's lines are the `float` chain's. A band's design is made in the format the bands
+run in, Q4.27, and each reading is a `float`, in dB:
+
+```cpp
+{{#include ../../examples/multiband.cpp:set_q31}}
+{{#include ../../examples/multiband.cpp:read_q31}}
+```
+
+**A make-up has what room the sum leaves.** Under the input within full scale that
+their sum is loudest for, three idle bands of order 4 reach 5.82 full scales, which
+leaves 8.7 dB under 16. Five leave 6.2 dB and ten 3.0; at order 8 three leave 6.5 dB
+and ten 0.1. They are the largest that searches met (CDY-MULTIBAND-034). No designer
+refuses a make-up past its room, since a band's designer knows neither the crossover
+nor the other bands. The sum is held at 16 full scales, and far past its room a band is
+held there ahead of it, which leaves the sum wrong under 16 too. The room is the host's
+to know.
+
+**A crossover moved far can pass 16 full scales too**, even ramped:
+[Moving a band and a crossover](multiband_moves.md) has which moves.
+
+**It costs more than `float` wherever there is an FPU.** The rows are the harness's
+three and five stereo bands, every band reducing, over 1000 buffers of 64 frames:
+
+| Key | `multiband_3_f32` | `multiband_3_q31` | `multiband_5_f32` | `multiband_5_q31` |
+|---|--:|--:|--:|--:|
+| `m4-softfp` | 1,142,195,604 | 222,502,232 | 2,194,595,050 | 466,662,535 |
+| `m4f` | 55,604,485 | 227,177,080 | 101,664,155 | 474,796,655 |
+| `m33` | 55,725,970 | 228,263,145 | 102,433,088 | 474,986,436 |
+| `m55` | 36,716,763 | 234,679,865 | 70,965,633 | 498,091,378 |
+
+On the M33 three bands in q31 are 1,783 instructions a sample where `float` is 435, 4.1
+times, and five are 4.6 times; on the M55 they are 6.4 and 7.0 times. The crossover in
+Q4.27 keeps its filters' states in 64 bits and sums them exactly. Without an FPU the
+order turns: `float` costs 5.1 times q31 at three bands and 4.7 at five. The `float`
+columns are
+[bench run 52578303783](https://github.com/tap/catedyn/actions/runs/52578303783)'s; the
+q31 columns were counted on each key by the command above with that key's toolchain,
+and the Bench job records them in `bench/baselines.json`. Each q31 row printed one
+checksum on the four keys and on an x86-64 host.
+
+In q31 three stereo bands keep a state of 272 bytes and a workspace of 3,600, and five
+576 and 4,628, where `float` keeps 152 and 2,572, 312 and 3,600. The chain's probe
+image links no software `double`: `link_gate.MultibandFixedImageHasNoSoftwareDouble`
+passes on the four Arm cores.
+
 ### What was given up
 
-- **Speed on the M55.** Where the FPU has `double`, q31 costs half as much again as
-  `float`. It is chosen there for its bits, not its speed.
+- **Speed.** On the M55, whose FPU has `double`, the channel strip in q31 costs half as
+  much again as `float`, and the multiband compressor four to seven times `float` on every
+  core with an FPU. q31 is chosen there for its bits, not its speed.
 - **A little accuracy.** The compressor's, the expander's and the limiter's reductions are
   within 0.0006 dB, 0.0001 dB and 0.004 dB of `double`, in that order. A compression or a
   close comes to rest a step of its one-pole short of its goal: 0.0017 dB at 4,800 frames,
   0.0172 dB at 48,000 (`AFixedPointCompressionSettlesShortOfItsReduction`).
+- **A little of the multiband's.** On the notebook's bar of music the q31 bus reads each
+  band within 0.0022 dB of the `float` bus, and its output is within -80.4 dBFS of it.
+  The two part as the release grows: with every band 1.4:1 above -24 dB, -101.2 dBFS at
+  480 frames, -83.1 at 4,800 and -81.9 at 28,800. CDY-MULTIBAND-032 has each format
+  against `double`.
 - **Float's words.** The `float` strip and the q31 strip are two roundings of the same
   designs. A test that pins one does not pin the other.
 - **Some specs.** A fixed format's gain is applied in Q4.27, so `from_spec()` refuses a
@@ -126,4 +199,6 @@ The cards are on the pages of [`compressor.h`](api/compressor_8h.html),
 leveler in q31.
 
 [The Dynamics notebook](https://github.com/tap/catedyn/blob/main/notebooks/dynamics.ipynb)
-measures the q31 tables against the golden model again, on the shipping code.
+measures the q31 tables against the golden model again, on the shipping code, and
+[the multiband's](https://github.com/tap/catedyn/blob/main/notebooks/multiband.ipynb)
+the q31 bus beside the `float` one and the square at the format's ends.

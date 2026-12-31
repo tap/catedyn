@@ -4,12 +4,12 @@
 
 [A multiband compressor](multiband.md) made the chain. This page changes it while it
 plays: a band's design set from a control thread and its reduction read, a band brought
-back from its bypass, and a crossover moved. The last two, done in one step, are loud.
-This page measures how loud, and shows the code that is not.
+back from its bypass, and a crossover moved. The last two, in one step, are loud:
+this page measures how loud, and shows the code that is not.
 
 Every number is the notebook's, a requirement's or a named test's, in `float` at 48 kHz,
 order 4, the bands 4:1 above -24 dB with an attack of 480 frames, in buffers of 64
-frames, unless its sentence says otherwise.
+frames, unless it says otherwise.
 
 ## A knob turned
 
@@ -102,28 +102,28 @@ the button asks for.
 Going in, the make-up goes at once, so a band with some drops by it until the reduction
 has left, and the reduction leaves at the times of the design that was set. With the
 band's own times, a release of 4,800 frames, a band that read over 13 dB still reads
-13.04 dB 384 frames later. The battery measures it:
+13.04 dB 384 frames later, by the battery:
 
 ```sh
 build/tests/catedyn_tests_multiband --gtest_filter='*ABypassLeavesOverItsOwnShortTimes*'
 ```
 
 Coming back is worse. The make-up returns with the design, at once, and the reduction
-returns over the attack. Between the two the band is louder than either of its states: a
-tone at 1 kHz and -6 dBFS passes the louder state by 5.6 dB with 6 dB of make-up and by
-11.3 dB with 12 (CDY-MULTIBAND-025).
+over the attack. Between the two the band is louder than either of its states: a
+tone at 1 kHz and -6 dBFS passes the louder state by 5.6 dB with 6 dB of make-up and
+11.3 with 12 (CDY-MULTIBAND-025).
 
 ### What catedyn does instead
 
-The bypass's design shortens both times, so that what reduction there was leaves over
-them, and the way back is a run of designs, the make-up spread evenly in decibels over
-five attacks:
+The bypass's design shortens both times, so that the reduction leaves over them, and
+the way back is a run of designs, the make-up spread evenly in decibels over five
+attacks:
 
 ```cpp
 {{#include ../../examples/multiband.h:bypass}}
 ```
 
-With those short times the same test's band reads 0.04 dB after 384 frames. Going in is
+With them the same test's band reads 0.04 dB after 384 frames. Going in is
 one call of the example's `set_band(knob, spec)`, and what the band comes back to is the
 host's to keep:
 
@@ -173,44 +173,48 @@ bands at 20 kHz, set to between 5 and 50 Hz in a step, the sum reaches 24 full s
 worst input with the bands idle and 19 with them at work; over a ramp of 480 frames,
 under 5 idle (CDY-MULTIBAND-024).
 
+In fixed point the sum is held at Q4.27's 16 full scales, and `q31` and `q15` end at 1.0.
+Over 480 frames six idle bands of order 8 from 20 kHz reach 10.2, but from 0.49 of the
+rate 17.2, and ten 42.7; over 960, 12.6 and 21.0 (CDY-MULTIBAND-035).
+
 ### What catedyn does instead
 
 A host that moves a crossover writes the form that ramps, `catenae::redesign::ramps`,
-the type's last argument. Each design then carries the length of its ramp, always
+the type's last argument. Each design then carries its ramp's length, always
 written, 0 for a jump.
 
 ```cpp
 {{#include ../../examples/multiband.h:small_steps}}
 ```
 
-The chain goes through a mailbox whole, as the bus does, its memory reset once before
-the first callback. The crossover's design is made on the control thread and set there:
+The chain goes through a mailbox whole, as the bus does. The crossover's design is made
+on the control thread and set there:
 
 ```cpp
 {{#include ../../examples/multiband.cpp:moving_bus}}
 ```
 
-What cures the compressors' part is time, in one of two ways. The first is small steps,
-a design ahead of each callback, each ramped over the callback:
+What cures the compressors' part is time, in two ways. The first is small steps, a
+design ahead of each callback, ramped over it:
 
 ```cpp
 {{#include ../../examples/multiband.cpp:far_steps}}
 ```
 
-The second is one design whose ramp is the whole move:
+The second is one design, its ramp the whole move:
 
 ```cpp
 {{#include ../../examples/multiband.cpp:far_ramp}}
 ```
 
 On the measurement's move the 150 small steps, 9,600 frames, leave 4.4 dB over the
-settled level, and one ramp of 19,200 frames leaves 4.6 dB. Neither can do better than
-about 4.5 dB: that is what a tone at a crossover has at rest, by the page before, and
-the tone passes through a crossover on its way.
+settled level, and one ramp of 19,200 frames 4.6. Neither can do better than
+about 4.5 dB: that is what a tone at a crossover has at rest, and the tone passes
+one on its way.
 
 ![The level of a tone at 295 Hz as the crossovers go from 100 Hz and 1 kHz to 2 and 12 kHz: 12 dB over its settled level in one step and 11 over a ramp of 480 frames; 4.4 and 4.6 dB in 150 small steps or over one ramp of 19,200 frames.](figures/multiband/moves.svg)
 
-What that leaves a host to choose:
+A host's choices:
 
 - A crossover that never moves, or moves only in silence, is the alias's default, which
   steps.
@@ -220,24 +224,23 @@ What that leaves a host to choose:
   order 4 and forty at order 8: 9,600 and 19,200 frames at an attack of 480. Each step is
   a twelfth of an octave or less, so a longer buffer takes a longer move.
 - The simple way, up to 4.3 octaves, is one design whose ramp is forty attacks at order
-  4 and a hundred at order 8, 19,200 and 48,000 frames. Either way then stays within 0.8
+  4 and a hundred at order 8, 19,200 and 48,000 frames. Either way stays within 0.8
   dB of the 4.5 (CDY-MULTIBAND-023).
 - An attack shorter than 480 frames counts as 480. A longer one was not measured; by
   the rule the mix preset's 960 frames double each length.
 
 ### What was given up
 
-**Further moves take longer.** Past 4.3 octaves the small steps are the way and the one
-ramp is not. Over 8.1 octaves the same small steps pass the settled level by 6.0 dB at
+**Further moves take longer.** Past 4.3 octaves the small steps are the way, not the one
+ramp. Over 8.1 octaves the same small steps pass the settled level by 6.0 dB at
 order 4 and 6.5 at order 8, and over twice the frames by 5.1 and 5.4; one ramp of 19,200
 frames at order 4 passes it by 9.9 dB up and 13.9 down (CDY-MULTIBAND-023). One ramp
 moves the corner fastest, in octaves, where it is low.
 
 **The dip is the price of the way back.** The compressor's make-up does not ramp.
 
-**Nothing here is proven.** Each figure is a measurement of the tones and moves named,
+**Nothing here is proven.** Each figure measures the tones and moves named,
 and another tone can be louder.
 
-The figures' programme, moves and way back are measured again by
-[the notebook](https://github.com/tap/catedyn/blob/main/notebooks/multiband.ipynb), on
-the shipping code; requirements and tests hold the rest.
+[The notebook](https://github.com/tap/catedyn/blob/main/notebooks/multiband.ipynb)
+measures the figures again, on the shipping code; requirements and tests hold the rest.
