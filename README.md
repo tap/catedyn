@@ -13,8 +13,8 @@ at a pinned commit (`catenae.pin`) and is tested on every leg. catenae's `docs/d
 is the plan that made it, and [`PLAN.md`](PLAN.md) what is decided here. Next on the
 roadmap is a ducker.
 
-catedyn builds against a checkout of catenae, and is a library like any other written on it: it
-meets catenae's public contracts and uses nothing private to it.
+catedyn builds against a checkout of catenae, and is one of its *companion libraries*. Like any
+library built on catenae, it meets catenae's public contracts and uses nothing private to it.
 
 ```sh
 scripts/fetch_catenae.sh                         # catenae at the pin, into ../catenae

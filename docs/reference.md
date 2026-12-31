@@ -6,7 +6,7 @@ its requirements to their entries on the [requirements' own pages](../requiremen
 with the tests that pin them and their results.
 
 catedyn's stages are catenae's kind of stage: what a stage, a chain, a control and a key are, and
-the rules a library on catenae keeps, are catenae's contract pages, in
+the rules a library built on catenae keeps, are catenae's contract pages, in
 [catenae's reference](https://tap.github.io/catenae/api/index.html).
 
 The words are those of catenae's glossary and of catedyn's own, the @ref glossary, and what catedyn

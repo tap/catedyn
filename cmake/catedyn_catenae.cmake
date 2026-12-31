@@ -1,6 +1,6 @@
 # Copyright 2026 Timothy Place
 #
-# catenae, which catedyn is written on, from a checkout at the commit catenae.pin names
+# catenae, which catedyn is built on, from a checkout at the commit catenae.pin names
 # (catenae's docs/design/breakout.md, E26). No submodule and no FetchContent:
 #
 #   - a project that includes catedyn and already has catenae's target keeps its own, and nothing
