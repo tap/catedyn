@@ -103,7 +103,9 @@ core.
 
 ### The multiband compressor
 
-[A multiband compressor](multiband.md)'s chain takes the same formats. In Q4.27 it is
+[A multiband compressor](multiband.md)'s chain takes the same formats, at orders 4, 8,
+12 and 16: orders 2, 6, 10 and 14 are `float`'s and `double`'s alone, since catenae's
+crossover has no one-pole in fixed point (CDY-MULTIBAND-002). In Q4.27 it is
 catenae's crossover, a compressor in each band and the band sum, each sum exact and
 rounded once. Q4.27 holds 16 full scales, and the bands use the room. With every ratio
 at 1 and no make-up they compress nothing, and their sum is an all-pass, flat in
@@ -133,14 +135,18 @@ run in, Q4.27, and each reading is a `float`, in dB:
 **A make-up has what room the sum leaves.** Under the input within full scale that
 their sum is loudest for, three idle bands of order 4 reach 5.82 full scales, which
 leaves 8.7 dB under 16. Five leave 6.2 dB and ten 3.0; at order 8 three leave 6.5 dB
-and ten 0.1. They are the largest that searches met (CDY-MULTIBAND-034). No designer
+and ten 0.1; at order 12 three leave 5.2 dB and at order 16 4.0, and eight bands of
+order 12 or six of order 16 leave none. They are the largest that searches met
+(CDY-MULTIBAND-034). No designer
 refuses a make-up past its room, since a band's designer knows neither the crossover
 nor the other bands. The sum is held at 16 full scales, and far past its room a band is
 held there ahead of it, which leaves the sum wrong under 16 too. The room is the host's
 to know.
 
 **A crossover moved far can pass 16 full scales too**, even ramped:
-[Moving a band and a crossover](multiband_moves.md) has which moves.
+[Moving a band and a crossover](multiband_moves.md) has which moves at orders 4 and 8.
+A higher order asks for more: from 0.49 of the rate over 480 frames, four idle bands
+are asked for 16.7 full scales at order 12 and 25.5 at order 16 (CDY-MULTIBAND-035).
 
 **It costs more than `float` wherever there is an FPU.** The rows are the harness's
 three and five stereo bands, every band reducing, over 1000 buffers of 64 frames:

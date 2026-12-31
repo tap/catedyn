@@ -48,8 +48,7 @@ release of 4,800.
 - **A threshold for the whole is not a band's.** Each band hears its part of a programme
   alone. Of noise that is less than the whole: pink noise at -18 dBFS that one
   compressor of a default spec, 4:1 above -18 dB, lowers by more than 5 dB is lowered by
-  less than 3.5 dB in each of five bands. Of a square it can be more: one at 1 kHz falls
-  1.8 dB further in three bands than through the one compressor (CDY-MULTIBAND-019).
+  less than 3.5 dB in each of five bands (CDY-MULTIBAND-019).
 - **Bands held to a level do not hold their sum.** Three bands with an infinite ratio
   above -18 dBFS and an attack of 48 frames, a tone 6 dB over that in each: the three
   peaks meet, which is 20 log10 3 or 9.54 dB, and each compressor's reduction moves with
@@ -57,15 +56,14 @@ release of 4,800.
 - **The input beside the bands cancels.** The bands' sum is the input through an
   all-pass, not a delay, so near each crossover it stands half a turn from the input. At
   half and half, with the bands idle, the two fall more than 100 dB under either there.
-  With the bands taking 9 dB the least gain over frequency is -13.9 dB.
 - **It is three compressors and a crossover.** The harness runs the chain over 1000
   callbacks of 64 stereo frames of uniform noise within half of full scale, every band
   4:1 above -40 dB with 6 dB of make-up, so that every band is reducing. The counts are
   instructions executed, from
   [bench run 52578303783](https://github.com/tap/catedyn/actions/runs/52578303783),
   recorded in `bench/baselines.json`. `compressor_f32` is the one compressor's row,
-  over its own signal, a level that steps; [Dynamics](dynamics.md) prints an earlier
-  record of it.
+  over its own signal, a level that steps; [Dynamics](dynamics.md) has an earlier
+  record.
 
 | Target | `multiband_3_f32` | `multiband_5_f32` | `compressor_f32` | `callmax_design_multiband` |
 |---|--:|--:|--:|--:|
@@ -76,8 +74,8 @@ release of 4,800.
 
 On the M33 three bands are 435 instructions a sample and five are 800, where the one
 compressor is 120. The last column is the worst single `from_spec()` of the record's
-ten, at three bands and at five: on the M33 as much as a whole callback of five bands,
-102,433 instructions. These reproduce the M33's counts, by the plugin and the script of
+ten, at three bands and at five. These reproduce the M33's counts, by the plugin and the
+script of
 [Measuring](https://tap.github.io/catenae/measuring.html):
 
 ```sh
@@ -104,11 +102,11 @@ python3 ../catenae/scripts/ceilings.py measure --root . --key m33 --build-dir bu
 
 `catedyn::multiband_compressor<float, 2, 3>` is the type of a chain: catenae's crossover,
 a `catedyn::compressor<float, 2>` in each band, and the band sum. It is an alias with no
-wrapper. It takes 2 to 16 bands at a crossover of order 4 or 8, 24 or 48 dB an octave,
-in `float`, `double` and Q4.27, and in `q15` and `q31` as Q4.27 between converts; in
-`double` at order 8 to 13 bands, or 12 where the crossover ramps. With every band at a
-ratio of 1 and no make-up it is the crossover and the sum alone, bit for bit, flat in
-magnitude.
+wrapper. It takes 2 to 16 bands, or as many as the crossover's 512 bytes hold, 14 in
+`float` and 7 in `double` at order 16 (CDY-MULTIBAND-002). In `float` and `double` the
+order is even, 2 to 16, 12 to 96 dB an octave; in Q4.27, which `q15` and `q31` run
+between converts, 4, 8, 12 or 16. With every band at a ratio of 1 and no make-up it
+is the crossover and the sum alone, bit for bit, flat in magnitude.
 
 Its spec is the crossovers, in cycles per sample, and a `compressor_spec` for each band,
 so each band has its own threshold. The example begins from a preset for a finished mix:
@@ -140,6 +138,21 @@ The preset is a constant from tables, which runs no designer:
 {{#include ../../examples/multiband_presets.h:mix_preset}}
 ```
 
+### Choosing an order
+
+The order is the type's fourth argument, by default 4. catenae's
+[Choosing an order](https://tap.github.io/catenae/splitting_into_bands.html#choosing-an-order)
+has the slope, delay and cost of orders 2, 4, 8 and 16: a higher one is later and
+dearer. A compressor in each band adds this:
+
+- **A lower order shares more tones.** The 4.5 dB at a crossover is every even order's
+  (CDY-MULTIBAND-016); the order sets how far it reaches. At the middle of a default spec's five
+  bands a tone 12 dB over the threshold is reduced 3.16 dB less than by one compressor
+  at order 4 and 0.42 at order 8 (CDY-MULTIBAND-018).
+- **The input beside the bands loses its top** at orders 2, 6, 10 and 14 where their
+  count is even: a default spec's two of order 2 stand at -35.1 dB at 20 kHz
+  (CDY-MULTIBAND-021).
+
 ### A ceiling for the sum
 
 The bus puts a limiter after the bands, because the ceiling is the sum's:
@@ -163,7 +176,7 @@ A band holds any stage of its width, so variations are compositions on catenae's
 `multiband_of`. A band that looks ahead holds the others back (CDY-MULTIBAND-009).
 
 A band of the alias hears the louder of its channels and reduces both alike. Two mono
-compressors in a band reduce each channel by itself, and the rest go in the same way:
+compressors in a band reduce each channel by itself:
 
 ```cpp
 {{#include ../../examples/multiband.h:apart}}
@@ -184,13 +197,10 @@ A gate in the low band shuts on a hum and opens to a kick:
 
 It hears its neighbours through the crossover's slope. At order 4 a steady tone two
 octaves past the crossover is 48 dB down, and at -1 dB it opens a gate at -50 dB; at
-order 8 one at full scale does not. A tone that starts at once at -12 dB opens it by
-its click at either order, and over a hum at -60 dB order 4's skirt then holds it open
-(CDY-MULTIBAND-026).
+order 8 one at full scale does not (CDY-MULTIBAND-026).
 
 Parallel compression goes inside each band, where the dry signal and the compressed one
-have been through the same crossovers. One matrix copies the band's channels, `parallel`
-runs a gain beside the compressor, and a second matrix sums the two at their levels:
+have been through the same crossovers:
 
 ```cpp
 {{#include ../../examples/multiband.h:dry}}
@@ -211,14 +221,12 @@ default spec's six bands at 4:1, the tone 24 dB over the threshold (CDY-MULTIBAN
 **The latency is nominal.** It is the crossover's, an all-pass's: the chain's
 `latency()` reports a `nominal` and a `deviation`, and the delay varies over the band
 by about as much as the nominal figure at a default spec's crossovers, and by more than
-ten times it with one at 20 kHz (CDY-MULTIBAND-028). The chain has no exact latency for
-`parallel` to align by.
+ten times it with one at 20 kHz (CDY-MULTIBAND-028).
 
 **A sample that is not finite stays.** The crossover's filters are recursive, so a NaN
-or an infinity in one channel leaves that channel not finite until a reset. The other
-channel stays finite but loses the broken one's share of the reduction that links them,
-and at two bands an infinity shuts the low band on every channel (CDY-MULTIBAND-029 and
-030). A caller who cannot vouch for its input puts
+or an infinity in one channel leaves that channel not finite until a reset, and at two
+bands an infinity shuts the low band on every channel (CDY-MULTIBAND-029 and 030). A
+caller who cannot vouch for its input puts
 [`sanitize`](https://tap.github.io/catenae/edges.html) first.
 
 The cards are on the pages of
@@ -226,5 +234,5 @@ The cards are on the pages of
 [`multiband_design.h`](api/multiband__design_8h.html), the words in the
 [glossary](glossary.md) and catenae's, and
 [its notebook](https://github.com/tap/catedyn/blob/main/notebooks/multiband.ipynb)
-measures the figures and their numbers again, on the shipping code, by
+measures the figures and their numbers again, by
 `python3 ../catenae/scripts/notebooks.py --root . check`.
