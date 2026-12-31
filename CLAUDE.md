@@ -4,7 +4,7 @@ Guidance for Claude Code when working in this repository.
 
 ## What this is
 
-**catedyn**: dynamics processing for audio, written on
+**catedyn**: dynamics processing for audio, a companion library built on
 [catenae](https://github.com/tap/catenae). `PLAN.md` is the specification: its section 1 is
 decided, its section 3 lists the rules of catenae's it adopts by name, and its section 8 is the
 roadmap. catenae's `docs/design/breakout.md` is the plan that made it.

@@ -2,10 +2,10 @@
 
 catedyn controls audio dynamics using measurements of a signal or a key. A stage can change
 gain, redistribute energy in time through phase, or do both. It is catenae's breakout of its
-dynamics (catenae's decision D66 and its plan, `docs/design/breakout.md`, whose E1 to E37 are the
-maintainer's), and a library like any other written on catenae: it meets catenae's public
-contracts and uses nothing private to it. This file says what is decided for catedyn; catenae's
-`PLAN.md` and its breakout plan say why.
+dynamics (catenae's decision D66 and its plan, `docs/design/breakout.md`, whose E1 to E37 are
+the maintainer's), and a *companion library* of catenae's: like any library built on catenae, it
+meets catenae's public contracts and uses nothing private to it. This file says what is decided
+for catedyn; catenae's `PLAN.md` and its breakout plan say why.
 
 ## 1. Decisions
 

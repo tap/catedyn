@@ -7,10 +7,10 @@ their input or of a key, compute a gain from that level and apply it. It has a
 compressor, a look-ahead limiter, an expander, a gate and a leveler, and two chains made
 of them, a multiband compressor and a broadcast chain, in namespace `catedyn::`.
 
-It is written on [catenae](https://tap.github.io/catenae/), and its stages are catenae
-stages. A `catedyn::compressor<float, 2>` joins a `catenae::gain<float, 2>` with `|`, and
-the chain they make is a catenae chain. So most of what a reader needs is in catenae's
-guide, and is not repeated here:
+It is a companion library of [catenae](https://tap.github.io/catenae/), built on it, and
+its stages are catenae stages. A `catedyn::compressor<float, 2>` joins a
+`catenae::gain<float, 2>` with `|`, and the chain they make is a catenae chain. So most
+of what a reader needs is in catenae's guide, and is not repeated here:
 
 - **The contracts.** A [stage](https://tap.github.io/catenae/api/stage_contract.html)'s
   configuration, state and workspace, a
